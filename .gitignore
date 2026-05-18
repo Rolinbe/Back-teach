@@ -1,1 +1,6 @@
 node_modules
+.env
+.env.*
+/src/infrastructure/security/key/*.pem
+.gitignore
+cahier de charge

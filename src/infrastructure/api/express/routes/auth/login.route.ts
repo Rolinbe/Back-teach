@@ -1,0 +1,147 @@
+import type {
+    Request,
+    Response
+} from "express";
+
+import {
+    LoginUsecase
+} from "../../../../../usecases/auth_usecase/login.usecase.js";
+
+import {
+    HttpMethod,
+    type Route
+} from "../route.js";
+
+/**
+ * @swagger
+ * /auth/login:
+ *   post:
+ *     summary: Login user
+ *     tags:
+ *       - Auth
+ *
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - email
+ *               - password
+ *
+ *     responses:
+ *       200:
+ *         description: Login successful (sets cookies)
+ *
+ *     security: []
+ */
+export class LoginRoute
+implements Route {
+
+    private constructor(
+        private readonly path: string,
+        private readonly method: HttpMethod,
+        private readonly usecase: LoginUsecase
+    ) {}
+
+    public static create(
+        usecase: LoginUsecase
+    ): LoginRoute {
+
+        return new LoginRoute(
+            "/auth/login",
+            HttpMethod.POST,
+            usecase
+        );
+    }
+
+    public getHandler() {
+
+        return async (
+            request: Request,
+            response: Response
+        ): Promise<void> => {
+
+            try {
+
+                const {
+                    email,
+                    password
+                } = request.body;
+
+                const output =
+                    await this.usecase.execute({
+                        email,
+                        password,
+                    });
+
+                // ACCESS TOKEN COOKIE
+
+                response.cookie(
+                    "accessToken",
+                    output.accessToken,
+                    {
+                        httpOnly: true,
+
+                        secure:
+                            process.env.NODE_ENV
+                            === "production",
+
+                        sameSite:
+                            "strict" as const,
+
+                        maxAge:
+                            15 * 60 * 1000,
+                    }
+                );
+
+                // REFRESH TOKEN COOKIE
+
+                response.cookie(
+                    "refreshToken",
+                    output.refreshToken,
+                    {
+                        httpOnly: true,
+
+                        secure:
+                            process.env.NODE_ENV
+                            === "production",
+
+                        sameSite:
+                            "strict" as const,
+
+                        maxAge:
+                            7 * 24 * 60 * 60 * 1000,
+                    }
+                );
+
+                response
+                    .status(200)
+                    .json({
+                        message:
+                            "Login successful"
+                    });
+
+            } catch(error: any) {
+
+                response
+                    .status(401)
+                    .json({
+                        error:
+                            error.message
+                    });
+            }
+        };
+    }
+
+    public getPath(): string {
+
+        return this.path;
+    }
+
+    public getMethod(): HttpMethod {
+
+        return this.method;
+    }
+}

@@ -1,80 +1,130 @@
-// import { PrismaClient } from "@prisma/client";
+import { prisma }
+from "./package/prisma/prisma.js";
 
-// import { ApiExpress } from "./infrastructure/api/express/api.express";
+import { ApiExpress }
+from "./infrastructure/api/express/api.express.js";
 
-// import { RegisterUserUsecase }
-// from "./usecases/register-user/register-user.usecase";
+import { RegisterUseCase }
+from "./usecases/auth_usecase/register.usecase.js";
 
-// import { UserRepositoryPrisma }
-// from "./infrastructure/repositories/user/user.repository.prisma";
+import { LoginUsecase }
+from "./usecases/auth_usecase/login.usecase.js";
 
-// import { RegisterUserRoute }
-// from "./infrastructure/api/express/routes/user/register-user.route";
+import { UserRepositoryPrisma }
+from "./infrastructure/repositories/user.repository.js";
 
-// const prisma = new PrismaClient();
+import { RegisterUserRoute }
+from "./infrastructure/api/express/routes/auth/register-user.route.js";
 
-// const userRepository =
-//     UserRepositoryPrisma.create(prisma);
+import { LoginRoute }
+from "./infrastructure/api/express/routes/auth/login.route.js";
 
-// const registerUserUsecase =
-//     RegisterUserUsecase.create(userRepository);
+import { Argon2Hasher }
+from "./infrastructure/security/argon2-hasher.js";
 
-// const registerUserRoute =
-//     RegisterUserRoute.create(registerUserUsecase);
+import { JwtService }
+from "./infrastructure/security/jwt.service.js";
 
-// const api = ApiExpress.create([
-//     registerUserRoute
-// ]);
+async function main() {
 
-// api.start(8000);
+    try {
 
-import { prisma } from "./package/prisma/prisma";
+        console.log("🚀 Starting app...");
 
-import { ApiExpress } from "./infrastructure/api/express/api.express";
-import { RegisterUseCase } from "./usecases/auth_usecase/register.usecase";
-import { UserRepositoryPrisma } from "./infrastructure/repositories/user.repository";
-import { RegisterUserRoute } from "./infrastructure/api/express/routes/auth/register-user.route";
-import { Argon2Hasher } from "./infrastructure/security/argon2-hasher";
+        // ─────────────────────────────
+        // DATABASE
+        // ─────────────────────────────
 
-const hashService = new Argon2Hasher();
+        console.log("1. Prisma...");
 
+        // ─────────────────────────────
+        // REPOSITORIES
+        // ─────────────────────────────
 
+        console.log("2. Repositories...");
 
-function main() {
-  try {
-    console.log("🚀 Starting app...");
+        const userRepository =
+            UserRepositoryPrisma
+                .create(prisma);
 
-    console.log("1. Prisma OK");
+        // ─────────────────────────────
+        // SERVICES
+        // ─────────────────────────────
 
-    console.log("2. Repository...");
+        console.log("3. Services...");
 
-    const userRepository =
-      UserRepositoryPrisma.create(prisma);
+        const hashService =
+            Argon2Hasher.create();
 
-    console.log("3. Usecase...");
+        const jwtService =
+            JwtService.create();
 
-    const registerUserUsecase =
-    RegisterUseCase.create(userRepository, hashService);
+        // ─────────────────────────────
+        // USECASES
+        // ─────────────────────────────
 
-    console.log("4. Route...");
+        console.log("4. Usecases...");
 
-    const registerUserRoute =
-      RegisterUserRoute.create(registerUserUsecase);
+        const registerUsecase =
+            RegisterUseCase.create(
+                userRepository,
+                hashService
+            );
 
-    console.log("5. API init...");
+        const loginUsecase =
+            LoginUsecase.create(
+                userRepository,
+                hashService,
+                jwtService
+            );
 
-    const api = ApiExpress.create([
-      registerUserRoute
-    ]);
+        // ─────────────────────────────
+        // ROUTES
+        // ─────────────────────────────
 
-    console.log("6. Starting server...");
+        console.log("5. Routes...");
 
-    api.start(8000);
+        const registerRoute =
+            RegisterUserRoute.create(
+                registerUsecase
+            );
 
-    console.log("✅ SERVER RUNNING");
-  } catch (err) {
-    console.error("❌ ERROR:", err);
-  }
+        const loginRoute =
+            LoginRoute.create(
+                loginUsecase
+            );
+
+        // ─────────────────────────────
+        // API
+        // ─────────────────────────────
+
+        console.log("6. API...");
+
+        const api =
+            ApiExpress.create([
+                registerRoute,
+                loginRoute
+            ]);
+
+        // ─────────────────────────────
+        // START SERVER
+        // ─────────────────────────────
+
+        console.log("7. Server...");
+
+        api.start(8000);
+
+        console.log(
+            "✅ SERVER RUNNING"
+        );
+
+    } catch(error) {
+
+        console.error(
+            "❌ APPLICATION ERROR",
+            error
+        );
+    }
 }
 
 main();

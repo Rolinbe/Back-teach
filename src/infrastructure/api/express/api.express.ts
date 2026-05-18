@@ -21,10 +21,15 @@ export class ApiExpress implements Api {
         this.app.use(rateLimiter);
 
         this.app.use(
-            "/docs",
-            swaggerUi.serve,
-            swaggerUi.setup(swaggerSpec)
-        );
+    "/docs",
+    swaggerUi.serve,
+    swaggerUi.setup(swaggerSpec, {
+        swaggerOptions: {
+            persistAuthorization: true,
+            withCredentials: true,
+        },
+    })
+);
 
         this.addRoutes(routes);
       

@@ -4,6 +4,24 @@ import type { UserGateway } from "../../domain/gateways/user_gateway.js";
 import type { RegisterInputDTO } from "../../domain/dtos/AuthDTO.js";
 export class UserRepositoryPrisma implements UserGateway{
     private  constructor(private readonly prisma: PrismaClient){}
+    findByEmailVerificationToken(token: string): Promise<User | null> {
+        throw new Error("Method not implemented.");
+    }
+    findByPasswordResetToken(token: string): Promise<User | null> {
+        throw new Error("Method not implemented.");
+    }
+    update(user: User): Promise<User> {
+        throw new Error("Method not implemented.");
+    }
+    emailExist(email: string): Promise<Boolean> {
+        throw new Error("Method not implemented.");
+    }
+    findAll(page: number, limit: number): Promise<{ users: User[]; total: number; }> {
+        throw new Error("Method not implemented.");
+    }
+    list(): Promise<User[]> {
+        throw new Error("Method not implemented.");
+    }
     private toPersistence(user: User) {
   return {
     id: user.id,

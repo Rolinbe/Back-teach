@@ -67,8 +67,7 @@ import path from "path";
 
 import jwt from "jsonwebtoken";
 
-import { JwtGateway }
-from "../../domain/gateway/jwt.gateway";
+import type{ JwtGateway } from "../../domain/gateways/jwt.gateway.js";
 
 export class JwtService
 implements JwtGateway {
@@ -81,13 +80,13 @@ implements JwtGateway {
 
         this.privateKey = fs.readFileSync(
             path.resolve(
-                "src/infrastructure/security/keys/private.pem"
+                "src/infrastructure/security/key/private.pem"
             )
         );
 
         this.publicKey = fs.readFileSync(
             path.resolve(
-                "src/infrastructure/security/keys/public.pem"
+                "src/infrastructure/security/key/public.pem"
             )
         );
     }

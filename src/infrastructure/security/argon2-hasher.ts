@@ -1,5 +1,5 @@
 import argon2 from "argon2";
-import type { HashGateway } from "../../domain/gateways/hash.gateway";
+import type { HashGateway } from "../../domain/gateways/hash.gateway.js";
 
 export class Argon2Hasher
     implements HashGateway

@@ -5,7 +5,7 @@ import { HttpMethod, type Route } from "../route.js";
 
 /**
  * @swagger
- * /users/register:
+ * /auth/register:
  *   post:
  *     summary: Register a new user
  *     tags:
@@ -95,7 +95,7 @@ export class RegisterUserRoute implements Route {
 
     public static create(usecase: RegisterUseCase) {
         return new RegisterUserRoute(
-            "/users/register",
+            "/auth/register",
             HttpMethod.POST,
             usecase
         );

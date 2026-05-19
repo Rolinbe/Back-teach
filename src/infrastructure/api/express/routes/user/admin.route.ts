@@ -6,6 +6,18 @@ import { HttpMethod } from "../route.js";
 import { authMiddleware } from "../../middlewares/auth.middleware.js";
 import { rbacMiddleware } from "../../middlewares/role.middleware.js";
 
+
+/**
+ * @swagger
+ * /admin/dashboard:
+ *   get:
+ *     summary: Get adin dashboard
+ *     tags:
+ *       - User
+ *     security:
+ *       - cookieAuth: []
+ */
+
 export class AdminRoute implements Route {
 
     private constructor(

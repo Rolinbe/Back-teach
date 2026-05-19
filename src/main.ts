@@ -139,7 +139,9 @@ async function main() {
     ]);
 
 
-        api.start(8000);
+        const PORT = Number(process.env.PORT) || 8000;
+
+        api.start(PORT);
 
         console.log(
             "SERVER RUNNING"

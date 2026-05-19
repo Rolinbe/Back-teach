@@ -14,7 +14,7 @@ import {
 
 /**
  * @swagger
- * /auth/register:
+ * /auth/login:
  *   post:
  *     summary: Register a new user
  *     tags:

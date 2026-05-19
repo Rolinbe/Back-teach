@@ -7,7 +7,7 @@ import { authMiddleware } from "../../middlewares/auth.middleware.js";
 import { GetProfileUsecase } from "../../../../../usecases/user_usecase/profile.usecase.js";
 /**
  * @swagger
- * /users/me:
+ * /user/me:
  *   get:
  *     summary: Get current user profile
  *     tags:
@@ -26,7 +26,7 @@ export class ProfileRoute implements Route {
     public static create(usecase: GetProfileUsecase) {
 
         return new ProfileRoute(
-            "/users/me",
+            "/user/me",
             HttpMethod.GET,
             usecase
         );

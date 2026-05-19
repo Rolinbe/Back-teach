@@ -78,11 +78,11 @@ private addRoutes(routes: Route[]) {
 }
 
     public start(port: number) {
-        this.app.listen(port, () => {
-            console.log(` Server running on port ${port}`);
-            this.listRoutes();
-        });
-    }
+    this.app.listen(port, "0.0.0.0", () => {
+        console.log(`Server running on port ${port}`);
+        this.listRoutes();
+    });
+}
 
     private listRoutes() {
     const stack = this.app._router?.stack ?? [];

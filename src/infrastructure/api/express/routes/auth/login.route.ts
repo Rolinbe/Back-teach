@@ -14,11 +14,11 @@ import {
 
 /**
  * @swagger
- * /auth/login:
+ * /auth/register:
  *   post:
- *     summary: Login user
+ *     summary: Register a new user
  *     tags:
- *       - Auth
+ *       - Users
  *
  *     requestBody:
  *       required: true
@@ -26,9 +26,15 @@ import {
  *         application/json:
  *           schema:
  *             type: object
- *             required:
- *               - email
- *               - password
+ *             properties:
+ *
+ *               email:
+ *                 type: string
+ *                 example: julio@gmail.com
+ *
+ *               password:
+ *                 type: string
+ *                 example: "123456"
  *
  *     responses:
  *       200:

@@ -15,7 +15,7 @@ export const swaggerOptions = {
         },
         servers: [
             {
-                url: "https://teach-backends.onrender.com/"
+                url: ["https://teach-backends.onrender.com/","http://localhost:8000"]
             },
         ],
 

@@ -3,6 +3,8 @@
 
 import swaggerJSDoc from "swagger-jsdoc";
 
+const isProd = process.env.NODE_ENV === "production";
+
 export const swaggerOptions = {
     definition: {
         openapi: "3.0.0",
@@ -15,8 +17,13 @@ export const swaggerOptions = {
         },
         servers: [
             {
-                url: ["https://teach-backends.onrender.com/",
-                        "http://localhost:8000"]
+               servers: [
+    {
+      url: isProd
+        ? "https://teach-backends.onrender.com"
+        : "http://localhost:8000",
+    },
+  ],
             },
         ],
 

@@ -17,14 +17,14 @@ export const swaggerOptions = {
         },
         servers: [
             {
-               servers: [
-    {
+              
+    
       url: isProd
         ? "https://teach-backends.onrender.com"
         : "http://localhost:8000",
-    },
-  ],
-            },
+    
+  
+            }
         ],
 
         components: {

@@ -4,20 +4,8 @@ from "./package/prisma/prisma.js";
 import { ApiExpress }
 from "./infrastructure/api/express/api.express.js";
 
-import { RegisterUseCase }
-from "./usecases/auth_usecase/register.usecase.js";
-
-import { LoginUsecase }
-from "./usecases/auth_usecase/login.usecase.js";
-
 import { UserRepositoryPrisma }
 from "./infrastructure/repositories/user.repository.js";
-
-import { RegisterUserRoute }
-from "./infrastructure/api/express/routes/auth/register-user.route.js";
-
-import { LoginRoute }
-from "./infrastructure/api/express/routes/auth/login.route.js";
 
 import { Argon2Hasher }
 from "./infrastructure/security/argon2-hasher.js";
@@ -25,33 +13,60 @@ from "./infrastructure/security/argon2-hasher.js";
 import { JwtService }
 from "./infrastructure/security/jwt.service.js";
 
+import { RedisService }
+from "./infrastructure/cache/redis.service.js";
+
+import { RegisterUseCase }
+from "./usecases/auth_usecase/register.usecase.js";
+
+import { LoginUsecase }
+from "./usecases/auth_usecase/login.usecase.js";
+
+import { RefreshUsecase }
+from "./usecases/auth_usecase/refresh.usecase.js";
+
+import { LogoutUsecase }
+from "./usecases/auth_usecase/logout.usecase.js";
+
+import { RegisterUserRoute }
+from "./infrastructure/api/express/routes/auth/register-user.route.js";
+
+import { LoginRoute }
+from "./infrastructure/api/express/routes/auth/login.route.js";
+
+import { RefreshRoute }
+from "./infrastructure/api/express/routes/auth/refresh.route.js";
+
+import { LogoutRoute }
+from "./infrastructure/api/express/routes/auth/logout.route.js";
+import { GetProfileUsecase } from "./usecases/user_usecase/profile.usecase.js";
+import { ProfileRoute } from "./infrastructure/api/express/routes/user/profil.route.js";
+import { AdminRoute } from "./infrastructure/api/express/routes/user/admin.route.js";
+
 async function main() {
 
     try {
 
-        console.log("🚀 Starting app...");
+        console.log(
+            "🚀 Starting app..."
+        );
 
-        // ─────────────────────────────
-        // DATABASE
-        // ─────────────────────────────
-
-        console.log("1. Prisma...");
-
-        // ─────────────────────────────
-        // REPOSITORIES
-        // ─────────────────────────────
-
-        console.log("2. Repositories...");
+        // REPOSITORY
 
         const userRepository =
             UserRepositoryPrisma
                 .create(prisma);
+        
+        const profileUsecase =
+        GetProfileUsecase.create(userRepository);
 
-        // ─────────────────────────────
+        const profileRoute =
+            ProfileRoute.create(profileUsecase);
+
+        const adminRoute =
+            AdminRoute.create();
+
         // SERVICES
-        // ─────────────────────────────
-
-        console.log("3. Services...");
 
         const hashService =
             Argon2Hasher.create();
@@ -59,11 +74,10 @@ async function main() {
         const jwtService =
             JwtService.create();
 
-        // ─────────────────────────────
-        // USECASES
-        // ─────────────────────────────
+        const redisService =
+            RedisService.create();
 
-        console.log("4. Usecases...");
+        // USECASES
 
         const registerUsecase =
             RegisterUseCase.create(
@@ -75,14 +89,22 @@ async function main() {
             LoginUsecase.create(
                 userRepository,
                 hashService,
-                jwtService
+                jwtService,
+                redisService
             );
 
-        // ─────────────────────────────
-        // ROUTES
-        // ─────────────────────────────
+        const refreshUsecase =
+            RefreshUsecase.create(
+                jwtService,
+                redisService
+            );
 
-        console.log("5. Routes...");
+        const logoutUsecase =
+            LogoutUsecase.create(
+                redisService
+            );
+
+        // ROUTES
 
         const registerRoute =
             RegisterUserRoute.create(
@@ -94,34 +116,39 @@ async function main() {
                 loginUsecase
             );
 
-        // ─────────────────────────────
-        // API
-        // ─────────────────────────────
+        const refreshRoute =
+            RefreshRoute.create(
+                refreshUsecase
+            );
 
-        console.log("6. API...");
+        const logoutRoute =
+            LogoutRoute.create(
+                logoutUsecase
+            );
+
+        // API
 
         const api =
-            ApiExpress.create([
-                registerRoute,
-                loginRoute
-            ]);
+     ApiExpress.create([
+        registerRoute,
+        loginRoute,
+        refreshRoute,
+        logoutRoute,
+        profileRoute,
+        adminRoute
+    ]);
 
-        // ─────────────────────────────
-        // START SERVER
-        // ─────────────────────────────
-
-        console.log("7. Server...");
 
         api.start(8000);
 
         console.log(
-            "✅ SERVER RUNNING"
+            "SERVER RUNNING"
         );
 
     } catch(error) {
 
         console.error(
-            "❌ APPLICATION ERROR",
+            "APPLICATION ERROR",
             error
         );
     }

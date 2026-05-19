@@ -1,17 +1,24 @@
-import rateLimit from "express-rate-limit";
+import { RedisGateway } from "../../../../domain/gateways/redis.gateway";
 
-export const rateLimiter = rateLimit({
+export function rateLimiter(redis: RedisGateway) {
 
-    windowMs: 15 * 60 * 1000,
+    return async (req: any, res: any, next: any) => {
 
-    max: 100,
+        const key = `rate:${req.ip}`;
 
-    message: {
-        error:
-            "Too many requests, please try again later.",
-    },
+        const count =
+            await redis.incr(key);
 
-    standardHeaders: true,
+        if (count === 1) {
+            await redis.expire(key, 60);
+        }
 
-    legacyHeaders: false,
-});
+        if (count > 5) {
+            return res.status(429).json({
+                error: "Too many requests"
+            });
+        }
+
+        next();
+    };
+}

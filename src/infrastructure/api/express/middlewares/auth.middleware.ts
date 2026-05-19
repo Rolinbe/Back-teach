@@ -1,47 +1,49 @@
 import type {
-    NextFunction,
     Request,
-    Response
+    Response,
+    NextFunction
 } from "express";
 
-import { JwtService }
-from "../../../security/jwt.service.js";
+import { JwtService } from "../../../security/jwt.service.js";
 
-const jwtService =
-    JwtService.create();
+const jwtService = JwtService.create();
 
-export async function authMiddleware(
-    request: Request,
-    response: Response,
+export function authMiddleware(
+    req: Request,
+    res: Response,
     next: NextFunction
 ) {
-
     try {
 
-        const token =
-            request.cookies.accessToken;
+        const token = req.cookies?.accessToken;
 
-        if(!token){
-
-            response.status(401).json({
+        if (!token) {
+            return res.status(401).json({
                 error: "Unauthorized"
             });
-
-            return;
         }
 
         const payload =
-            jwtService
-                .verifyAccessToken(token);
+            jwtService.verifyAccessToken<any>(token);
 
-        request.user = payload;
+        if (!payload?.sub) {
+            return res.status(401).json({
+                error: "Invalid token payload"
+            });
+        }
+
+        req.user = {
+            sub: payload.sub,
+            email: payload.email,
+            role: payload.role
+        };
 
         next();
 
-    } catch {
+    } catch (error: any) {
 
-        response.status(401).json({
-            error: "Invalid token"
+        return res.status(401).json({
+            error: "Invalid or expired token"
         });
     }
 }

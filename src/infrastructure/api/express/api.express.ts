@@ -6,6 +6,7 @@ import swaggerUi from "swagger-ui-express";
 import { swaggerSpec } from "../../docs/swagger.js";
 import cookieParser from "cookie-parser";
 import cors from 'cors';
+import { authMiddleware } from "./middlewares/auth.middleware.js";
 export class ApiExpress implements Api {
     private app: Express;
      private addedRoutes: any[] = [];
@@ -21,9 +22,10 @@ export class ApiExpress implements Api {
   credentials: true
 }));
         this.app.use(express.json());
-
+        
         // ✅ FIX ICI
         this.app.use(cookieParser());
+
 
         this.app.use(rateLimiter);
 
@@ -37,6 +39,7 @@ export class ApiExpress implements Api {
         },
     })
 );
+    
 
         this.addRoutes(routes);
       
@@ -49,14 +52,28 @@ export class ApiExpress implements Api {
    
 
 private addRoutes(routes: Route[]) {
+
     routes.forEach((route) => {
+
         const path = route.getPath();
         const method = route.getMethod();
         const handler = route.getHandler();
 
-        this.app[method](path, handler);
+        // ✅ récupère middlewares si existent
+        const middlewares =
+            route.getMiddlewares?.() || [];
 
-        this.addedRoutes.push({ path, method });
+        // ✅ injection propre Express
+        this.app[method](
+            path,
+            ...middlewares,
+            handler
+        );
+
+        this.addedRoutes.push({
+            path,
+            method
+        });
     });
 }
 

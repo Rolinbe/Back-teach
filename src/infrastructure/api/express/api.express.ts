@@ -5,14 +5,21 @@ import { rateLimiter } from "./middlewares/rate-limit.js";
 import swaggerUi from "swagger-ui-express";
 import { swaggerSpec } from "../../docs/swagger.js";
 import cookieParser from "cookie-parser";
-
+import cors from 'cors';
 export class ApiExpress implements Api {
     private app: Express;
      private addedRoutes: any[] = [];
 
     private constructor(routes: Route[]) {
         this.app = express();
-
+        this.app.use(cors({
+  origin: [
+    "http://localhost:3000",
+    "http://localhost:8000",
+   
+  ],
+  credentials: true
+}));
         this.app.use(express.json());
 
         // ✅ FIX ICI

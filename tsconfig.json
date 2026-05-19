@@ -7,9 +7,10 @@
 
     // Environment Settings
     // See also https://aka.ms/tsconfig/module
-    "module": "nodenext",
+    "module": "commonjs",
     "target": "esnext",
     "types": [],
+    
     // For nodejs:
     // "lib": ["esnext"],
     // "types": ["node"],
@@ -35,14 +36,17 @@
     // Recommended Options
     "strict": true,
     "jsx": "react-jsx",
-    "verbatimModuleSyntax": true,
+    "verbatimModuleSyntax": false,
     "isolatedModules": true,
     "noUncheckedSideEffectImports": true,
     "moduleDetection": "force",
     "skipLibCheck": true,
     "outDir": "dist",
+    "rootDir": "src",
     
    
     "esModuleInterop": true
-  }
+  },
+    "include": ["src"],
+    "exclude": ["node_modules", "dist", "prisma.config.ts"],
 }

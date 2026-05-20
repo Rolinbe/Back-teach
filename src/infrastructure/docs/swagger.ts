@@ -19,9 +19,8 @@ export const swaggerOptions = {
             {
               
     
-      url: isProd
-        ? "https://teach-backends.onrender.com"
-        : "http://localhost:8000",
+      url: "https://teach-backends.onrender.com"
+        
     
   
             }

@@ -1,6 +1,3 @@
-
-
-
 import swaggerJSDoc from "swagger-jsdoc";
 
 const isProd = process.env.NODE_ENV === "production";
@@ -10,25 +7,21 @@ export const swaggerOptions = {
         openapi: "3.0.0",
 
         info: {
-             title: "Clean Architecture API",
+            title: "Clean Architecture API",
             version: "1.0.0",
-            description:
-                "API professionnelle avec Clean Architecture",
+            description: "API professionnelle avec Clean Architecture",
         },
+
         servers: [
             {
-              
-    
-      url: "https://teach-backends.onrender.com"
-        
-    
-  
+                url: isProd
+                    ? "https://teach-backends.onrender.com"
+                    : "http://localhost:8000",
             }
         ],
 
         components: {
             securitySchemes: {
-
                 cookieAuth: {
                     type: "apiKey",
                     in: "cookie",
@@ -37,11 +30,7 @@ export const swaggerOptions = {
             },
         },
 
-        security: [
-            {
-                cookieAuth: []
-            }
-        ],
+       
     },
 
     apis: [
@@ -49,5 +38,4 @@ export const swaggerOptions = {
     ],
 };
 
-export const swaggerSpec =
-    swaggerJSDoc(swaggerOptions);
+export const swaggerSpec = swaggerJSDoc(swaggerOptions);

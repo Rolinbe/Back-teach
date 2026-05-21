@@ -1,0 +1,82 @@
+model ModuleProgress {
+
+  id             String      @id @default(uuid())
+
+  enrollmentId   String
+
+  moduleId       String
+
+  isCompleted    Boolean     @default(false)
+
+  isUnlocked     Boolean     @default(false)
+
+  quizScore      Float?
+
+  timeSpentMin   Int         @default(0)
+
+  startedAt      DateTime?
+
+  completedAt    DateTime?
+
+  createdAt      DateTime    @default(now())
+
+  updatedAt      DateTime    @updatedAt
+
+  //
+  // Relations
+  //
+
+  enrollment     Enrollment  @relation(
+    fields: [enrollmentId],
+    references: [id],
+    onDelete: Cascade
+  )
+
+  @@index([enrollmentId])
+  @@index([moduleId])
+
+  @@unique([enrollmentId, moduleId])
+
+  @@map("module_progress")
+}
+
+model Enrollment {
+
+  id            String             @id @default(uuid())
+
+  userId        String
+
+  formationId   String
+
+  status        EnrollmentStatus   @default(ACTIVE)
+
+  progress      Float              @default(0) // %
+
+  startedAt     DateTime           @default(now())
+
+  completedAt   DateTime?
+
+  lastAccessAt  DateTime?
+
+  createdAt     DateTime          @default(now())
+
+  updatedAt     DateTime          @updatedAt
+
+  //
+  // Relations
+  //
+
+  formation     Formation         @relation(
+    fields: [formationId],
+    references: [id],
+    onDelete: Cascade
+  )
+
+  moduleProgress ModuleProgress[]
+
+  @@index([userId])
+  @@index([formationId])
+  @@unique([userId, formationId])
+
+  @@map("enrollments")
+}

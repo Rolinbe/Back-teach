@@ -28,6 +28,7 @@ export class UserRepositoryPrisma implements UserGateway{
     nom: user.nom,
     prenom: user.prenom,
     dateNaissance: user.dateNaissance,
+    
     cin: user.cin,
     adresse: user.adresse,
     email: user.email,
@@ -54,23 +55,27 @@ export class UserRepositoryPrisma implements UserGateway{
        return User.reconstitute(users);
     }
 
-    public async findByEmail(email: string): Promise<User | null> {
-        const user =  await this.prisma.user.findUnique({
-            where:{
-              email
-            } 
-        })
-        
+public async findByEmail(email: string): Promise<User | null> {
+    const user = await this.prisma.user.findUnique({
+        where: { email }
+    });
 
-        return user
-    }
+    if (!user) return null;
+
+    return User.reconstitute(user);
+}
 
     public async findById(id: string): Promise<User | null> {
-        const user = this.prisma.user.findUnique({
-            where: id
+        const user = await this.prisma.user.findUnique({
+            where: {
+              id
+            } 
         })
 
-        return user
+        if(!user) return null;
+       
+
+        return User.reconstitute(user)
         
     }
     

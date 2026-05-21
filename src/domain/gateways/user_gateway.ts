@@ -11,4 +11,5 @@ export interface UserGateway{
     emailExist(email:string): Promise<Boolean>;
     findAll(page: number, limit: number): Promise<{users: User[], total: number}>;
     list(): Promise<User[]>
+    
 }

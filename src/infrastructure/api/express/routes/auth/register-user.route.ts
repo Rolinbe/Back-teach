@@ -11,20 +11,34 @@ import { HttpMethod, type Route } from "../route.js";
  *     tags:
  *       - Users
  *
+ *     security: []
+ *
  *     requestBody:
  *       required: true
  *       content:
  *         application/json:
  *           schema:
  *             type: object
+ *
+ *             required:
+ *               - nom
+ *               - prenom
+ *               - dateNaissance
+ *               - cin
+ *               - adresse
+ *               - email
+ *               - password
+ *               - volet
+ *
  *             properties:
+ *
  *               nom:
  *                 type: string
- *                 example: bemazava
+ *                 example: Bemazava
  *
  *               prenom:
  *                 type: string
- *                 example: joe
+ *                 example: Julio
  *
  *               dateNaissance:
  *                 type: string
@@ -35,55 +49,100 @@ import { HttpMethod, type Route } from "../route.js";
  *                 type: string
  *                 example: "71742665523"
  *
+ *               volet:
+ *                 type: string
+ *                 enum:
+ *                   - BUSINESS
+ *                   - ENTREPREUNARIAT
+ *                 example: BUSINESS
+ *
  *               adresse:
  *                 type: string
- *                 example: Andrainjato cite
+ *                 example: Andrainjato cité
  *
  *               email:
  *                 type: string
+ *                 format: email
  *                 example: julio@gmail.com
  *
  *               pseudo:
  *                 type: string
- *                 example: joe123
+ *                 nullable: true
+ *                 example: julio123
  *
  *               telephone:
  *                 type: string
+ *                 nullable: true
  *                 example: "0326632544"
  *
  *               password:
  *                 type: string
- *                 example: "123456"
+ *                 format: password
+ *                 example: "Teach@2026"
  *
  *     responses:
+ *
  *       201:
  *         description: User created successfully
+ *
  *         content:
  *           application/json:
  *             schema:
  *               type: object
+ *
  *               properties:
+ *
  *                 id:
  *                   type: string
+ *                   example: 8f45d3b2-1a21-4c90-bf2d-48f5d8a2f521
+ *
  *                 nom:
  *                   type: string
+ *                   example: Bemazava
+ *
  *                 prenom:
  *                   type: string
+ *                   example: Julio
+ *
  *                 dateNaissance:
  *                   type: string
  *                   nullable: true
+ *                   example: 2002-02-21T00:00:00.000Z
+ *
  *                 cin:
  *                   type: string
+ *                   example: "71742665523"
+ *
+ *                 volet:
+ *                   type: string
+ *                   enum:
+ *                     - BUSINESS
+ *                     - ENTREPREUNARIAT
+ *                   example: BUSINESS
+ *
  *                 adresse:
  *                   type: string
+ *                   example: Andrainjato cité
+ *
  *                 email:
  *                   type: string
+ *                   example: julio@gmail.com
+ *
  *                 pseudo:
  *                   type: string
  *                   nullable: true
+ *                   example: julio123
+ *
  *                 telephone:
  *                   type: string
  *                   nullable: true
+ *                   example: "0326632544"
+ *
+ *       400:
+ *         description: Validation error
+ *
+ *       409:
+ *         description: Email already exists
  */
 export class RegisterUserRoute implements Route {
 

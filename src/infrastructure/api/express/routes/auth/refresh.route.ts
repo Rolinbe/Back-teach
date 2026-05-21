@@ -1,36 +1,21 @@
-import type {
-    Request,
-    Response
-} from "express";
-
-import {
-    RefreshUsecase
-} from "../../../../../usecases/auth_usecase/refresh.usecase.js";
-
-import {
-    HttpMethod,
-    type Route
-} from "../route.js";
+import type { Request, Response } from "express";
+import { RefreshUsecase } from "../../../../../usecases/auth_usecase/refresh.usecase.js";
+import { HttpMethod, type Route } from "../route.js";
 
 /**
  * @swagger
  * /auth/refresh:
  *   post:
  *     summary: Refresh access token
- *     tags:
- *       - Auth
- *
+ *     security:
+ *       - cookieAuth: []
  *     responses:
  *       200:
  *         description: Token refreshed
- *
  *       401:
  *         description: Invalid refresh token
- *
- *     security: []
  */
-export class RefreshRoute
-implements Route {
+export class RefreshRoute implements Route {
 
     private constructor(
         private readonly path: string,
@@ -38,109 +23,57 @@ implements Route {
         private readonly usecase: RefreshUsecase
     ) {}
 
-    public static create(
-        usecase: RefreshUsecase
-    ) {
-
-        return new RefreshRoute(
-            "/auth/refresh",
-            HttpMethod.POST,
-            usecase
-        );
+    public static create(usecase: RefreshUsecase) {
+        return new RefreshRoute("/auth/refresh", HttpMethod.POST, usecase);
     }
 
     public getHandler() {
+        const usecase = this.usecase;
 
-        return async (
-            request: Request,
-            response: Response
-        ): Promise<void> => {
-
+        return async (req: Request, res: Response): Promise<void> => {
             try {
-
-                const refreshToken =
-                    request.cookies
-                        ?.refreshToken;
+                const refreshToken = req.cookies?.refreshToken;
 
                 if (!refreshToken) {
-
-                    response
-                        .status(401)
-                        .json({
-                            error:
-                                "Refresh token missing"
-                        });
-
+                    res.status(401).json({ error: "Refresh token missing" });
                     return;
                 }
 
-                const output =
-                    await this.usecase.execute(
-                        refreshToken
-                    );
+                const output = await usecase.execute(refreshToken);
 
-                response.cookie(
-                    "accessToken",
-                    output.accessToken,
-                    {
-                        httpOnly: true,
+                const cookieOptions = {
+                    httpOnly: true,
+                    secure: process.env.NODE_ENV === "production",
+                    sameSite: "strict" as const,
+                };
 
-                        secure:
-                            process.env.NODE_ENV
-                            === "production",
+                res.cookie("accessToken", output.accessToken, {
+                    ...cookieOptions,
+                    maxAge: 15 * 60 * 1000
+                });
 
-                        sameSite:
-                            "strict",
+                res.cookie("refreshToken", output.refreshToken, {
+                    ...cookieOptions,
+                    maxAge: 7 * 24 * 60 * 60 * 1000
+                });
 
-                        maxAge:
-                            15 * 60 * 1000,
-                    }
-                );
+                res.status(200).json({
+                    message: "Token refreshed"
+                });
 
-                response.cookie(
-                    "refreshToken",
-                    output.refreshToken,
-                    {
-                        httpOnly: true,
-
-                        secure:
-                            process.env.NODE_ENV
-                            === "production",
-
-                        sameSite:
-                            "strict",
-
-                        maxAge:
-                            7 * 24 * 60 * 60 * 1000,
-                    }
-                );
-
-                response
-                    .status(200)
-                    .json({
-                        message:
-                            "Token refreshed"
-                    });
-
-            } catch(error: any) {
-
-                response
-                    .status(401)
-                    .json({
-                        error:
-                            error.message
-                    });
+            } catch (error: any) {
+                res.status(401).json({
+                    error: error.message
+                });
             }
         };
     }
 
-    public getPath(): string {
-
+    public getPath() {
         return this.path;
     }
 
-    public getMethod(): HttpMethod {
-
+    public getMethod() {
         return this.method;
     }
 }

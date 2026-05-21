@@ -42,14 +42,17 @@ from "./infrastructure/api/express/routes/auth/logout.route.js";
 import { GetProfileUsecase } from "./usecases/user_usecase/profile.usecase.js";
 import { ProfileRoute } from "./infrastructure/api/express/routes/user/profil.route.js";
 import { AdminRoute } from "./infrastructure/api/express/routes/user/admin.route.js";
+import { seedSystemUsers } from "./startup/seed.js";
 
 async function main() {
 
     try {
 
         console.log(
-            "🚀 Starting app..."
+            "Starting app..."
         );
+
+        // await seedSystemUsers();
 
         // REPOSITORY
 
@@ -64,7 +67,7 @@ async function main() {
             ProfileRoute.create(profileUsecase);
 
         const adminRoute =
-            AdminRoute.create();
+            AdminRoute.create(profileUsecase);
 
         // SERVICES
 

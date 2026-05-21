@@ -27,7 +27,7 @@ export class ApiExpress implements Api {
         this.app.use(cookieParser());
 
 
-        this.app.use(rateLimiter);
+        // this.app.use(rateLimiter);
 
         this.app.use(
     "/docs",

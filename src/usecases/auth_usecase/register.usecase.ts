@@ -5,8 +5,6 @@ import type { HashGateway } from "../../domain/gateways/hash.gateway.js";
 import type {  RegisterInputDTO, RegisterOutputDTO } from "../../domain/dtos/AuthDTO.js";
 
 
-
-
 export class RegisterUseCase {
 
   private constructor(
@@ -38,6 +36,7 @@ export class RegisterUseCase {
     const user = User.create({
       nom: dto.nom,
       prenom: dto.prenom,
+      volet: dto.volet,
       dateNaissance: dto.dateNaissance ? new Date(dto.dateNaissance): null,
       cin: dto.cin,
       adresse: dto.adresse,
@@ -53,6 +52,7 @@ export class RegisterUseCase {
       id: user.id,
       nom: user.nom,
       prenom: user.prenom,
+      volet: user.volet,
       dateNaissance: user.dateNaissance?.toISOString() ?? null,
       cin: user.cin,
       adresse: user.adresse,

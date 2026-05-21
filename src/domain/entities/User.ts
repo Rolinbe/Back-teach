@@ -1,7 +1,7 @@
 // src/domain/entities/User.ts
 // Entité domaine — Règles métier RG-UT-001 à 011, RG-AB-001 à 004
 
-import { type Role,type AccountStatus, ROLE_PERMISSIONS} from "../../shared/constant.js";
+import { type Role,type AccountStatus, type Volet} from "../../shared/constant.js";
 import crypto from 'crypto'
 
 
@@ -21,6 +21,7 @@ export interface UserProps {
 
   role: Role;
   statut: AccountStatus;
+  volet: Volet;
 
   password: string;
 
@@ -58,73 +59,62 @@ export class User {
   }
 
  
- public static create(props: {
-    nom: string;
-    prenom: string;
-    email: string;
-    password: string;
-    adresse: string;
-    cin: string;
-    pseudo?: string | null;
-    telephone?: string | null;
-    dateNaissance?: Date | null;
-}):User {
+public static create(props: {
+  nom: string;
+  prenom: string;
+  email: string;
+  password: string;
+  adresse: string;
+  volet: Volet;
+  cin: string;
+  pseudo?: string | null;
+  telephone?: string | null;
+  dateNaissance?: Date | null;
+}): User {
 
-    if(!this.isEmailValid(props.email)){
-        throw new Error("Invalid email");
-    }
+  if (!this.isEmailValid(props.email)) {
+    throw new Error("Invalid email");
+  }
 
-    if(!this.isPasswordStrong(props.password)){
-        throw new Error("Weak password");
-    }
+  if (!this.isPasswordStrong(props.password)) {
+    throw new Error("Weak password");
+  }
 
-    if(!this.isCinValid(props.cin)){
-        throw new Error("Invalid CIN");
-    }
+  if (!this.isCinValid(props.cin)) {
+    throw new Error("Invalid CIN");
+  }
 
-    if(
-        props.dateNaissance &&
-        !this.isOldEnough(props.dateNaissance)
-    ){
-        throw new Error('at least greater or equal 18 years old')
-    }
-    
-    const now = new Date()
-    return new User({
-        id: crypto.randomUUID(),
+  if (props.dateNaissance && !this.isOldEnough(props.dateNaissance)) {
+    throw new Error("Must be at least 18 years old");
+  }
 
-        nom: props.nom,
-        prenom: props.prenom,
+  return new User({
+    id: crypto.randomUUID(),
 
-        email: props.email,
+    nom: props.nom,
+    prenom: props.prenom,
+    email: props.email,
+    password: props.password,
 
-        password: props.password,
+    volet: props.volet, // ✅ FIX ICI
 
-        adresse: props.adresse,
+    adresse: props.adresse,
+    cin: props.cin,
 
-        cin: props.cin,
+    pseudo: props.pseudo ?? null,
+    telephone: props.telephone ?? null,
+    dateNaissance: props.dateNaissance ?? null,
 
-        pseudo: props.pseudo ?? null,
+    role: 'ABONNE',
+    statut: 'ACTIF',
 
-        telephone: props.telephone ?? null,
+    emailVerifie: false,
+    niveauGlobal: 0,
+    loginAttempts: 0,
 
-        dateNaissance:
-            props.dateNaissance ?? null,
-
-        role: 'ABONNE',
-
-        statut: 'ACTIF',
-
-        emailVerifie: false,
-
-        niveauGlobal: 0,
-
-        loginAttempts: 0,
-
-        createdAt: new Date(),
-
-        updatedAt: new Date(),
-    });
+    createdAt: new Date(),
+    updatedAt: new Date(),
+  });
 }
 
 public static reconstitute(props: UserProps): User {
@@ -136,6 +126,7 @@ public static reconstitute(props: UserProps): User {
   get email()             { return this.props.email; }
   get nom()               { return this.props.nom; }
   get prenom()            {return this.props.prenom;}
+  get volet()             {return this.props.volet}
   get pseudo()            { return this.props.pseudo; }
   get telephone()         { return this.props.telephone; }
   get password()          {return this.props.password}
@@ -171,6 +162,13 @@ public static reconstitute(props: UserProps): User {
   /** RG-UT-009 : compte actif */
   isActive(): boolean {
     return this.props.statut === 'ACTIF';
+  }
+  isFreelance(): boolean{
+    return this.props.volet === 'FREELANCE'
+  }
+
+  isBusiness(): boolean{
+    return this.props.volet === 'BUSINESS'
   }
 
   /** RG-AB-001 : âge minimum 16 ans */
@@ -233,6 +231,8 @@ private static isPasswordStrong(password: string) {
       pseudo: this.props.pseudo,
       telephone: this.props.telephone,
       role: this.props.role,
+      volet: this.props.volet,
+      cin: this.props.cin,
       statut: this.props.statut,
       emailVerifie: this.props.emailVerifie,
       bio: this.props.bio,
@@ -243,5 +243,24 @@ private static isPasswordStrong(password: string) {
       derniereConnexion: this.props.derniereConnexion,
       createdAt: this.props.createdAt,
     };
+  }
+
+  toOtherPublic(){
+    return {
+      id: this.props.id,
+      email: this.props.email,
+      nom: this.props.nom,
+      prenom: this.props.prenom,
+      pseudo: this.props.pseudo,
+      telephone: this.props.telephone,
+      cin: this.props.cin,
+      role: this.props.role,
+      statut: this.props.statut,
+      emailVerifie: this.props.emailVerifie,
+      photoUrl: this.props.photoUrl,
+      derniereConnexion: this.props.derniereConnexion,
+      createdAt: this.props.createdAt
+
+    }
   }
 }

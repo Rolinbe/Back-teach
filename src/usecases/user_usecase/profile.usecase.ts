@@ -6,24 +6,25 @@ export class GetProfileUsecase {
         private readonly userGateway: UserGateway
     ) {}
 
-    public static create(
-        userGateway: UserGateway
-    ) {
-
+    public static create(userGateway: UserGateway) {
         return new GetProfileUsecase(userGateway);
     }
 
     public async execute(userId: string) {
 
-        const user =
-            await this.userGateway
-                .findById(userId);
+        const user = await this.userGateway.findById(userId);
 
         if (!user) {
-
             throw new Error("User not found");
         }
+        if(user.role == 'ABONNE'){
+                 return user.toPublic();
+        }
+        else if(user.role == 'ADMIN' || 'MENTOR' || 'PEDAGOGIQUE' || 'FORMATEUR'){
+            return user.toOtherPublic();
 
-        return user.toPublic();
+        }
+
+       
     }
 }

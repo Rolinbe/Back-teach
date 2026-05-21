@@ -9,15 +9,11 @@ export const HttpMethod = {
 
 export interface Route {
 
-    getHandler(): (
-        request: Request,
-        response: Response
-    ) => Promise<void>;
+    getHandler(): RequestHandler;
 
     getPath(): string;
 
     getMethod(): HttpMethod;
 
-    // ✅ IMPORTANT : optionnel
     getMiddlewares?(): RequestHandler[];
 }

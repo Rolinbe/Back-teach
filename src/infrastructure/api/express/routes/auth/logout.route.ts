@@ -1,33 +1,21 @@
-import type {
-    Request,
-    Response
-} from "express";
-
+import type { Request, Response } from "express";
 import jwt from "jsonwebtoken";
 
-import {
-    LogoutUsecase
-} from "../../../../../usecases/auth_usecase/logout.usecase.js";
-
-import {
-    HttpMethod,
-    type Route
-} from "../route.js";
+import { LogoutUsecase } from "../../../../../usecases/auth_usecase/logout.usecase.js";
+import { HttpMethod, type Route } from "../route.js";
 
 /**
  * @swagger
  * /auth/logout:
  *   post:
  *     summary: Logout user
- *     tags:
- *       - Auth
- *
+ *     security:
+ *       - cookieAuth: []
  *     responses:
  *       200:
  *         description: Logout successful
  */
-export class LogoutRoute
-implements Route {
+export class LogoutRoute implements Route {
 
     private constructor(
         private readonly path: string,
@@ -35,99 +23,51 @@ implements Route {
         private readonly usecase: LogoutUsecase
     ) {}
 
-    public static create(
-        usecase: LogoutUsecase
-    ) {
-
-        return new LogoutRoute(
-            "/auth/logout",
-            HttpMethod.POST,
-            usecase
-        );
+    public static create(usecase: LogoutUsecase) {
+        return new LogoutRoute("/auth/logout", HttpMethod.POST, usecase);
     }
 
     public getHandler() {
+        const usecase = this.usecase;
 
-        return async (
-            request: Request,
-            response: Response
-        ): Promise<void> => {
-
+        return async (req: Request, res: Response): Promise<void> => {
             try {
-
-                const refreshToken =
-                    request.cookies
-                        ?.refreshToken;
+                const refreshToken = req.cookies?.refreshToken;
 
                 if (refreshToken) {
-
-                    const payload: any =
-                        jwt.decode(
-                            refreshToken
-                        );
+                    const payload: any = jwt.decode(refreshToken);
 
                     if (payload?.sub) {
-
-                        await this.usecase.execute(
-                            payload.sub
-                        );
+                        await usecase.execute(payload.sub);
                     }
                 }
 
-                response.clearCookie(
-                    "accessToken",
-                    {
-                        httpOnly: true,
+                const cookieOptions = {
+                    httpOnly: true,
+                    secure: process.env.NODE_ENV === "production",
+                    sameSite: "strict" as const
+                };
 
-                        secure:
-                            process.env.NODE_ENV
-                            === "production",
+                res.clearCookie("accessToken", cookieOptions);
+                res.clearCookie("refreshToken", cookieOptions);
 
-                        sameSite:
-                            "strict",
-                    }
-                );
+                res.status(200).json({
+                    message: "Logout successful"
+                });
 
-                response.clearCookie(
-                    "refreshToken",
-                    {
-                        httpOnly: true,
-
-                        secure:
-                            process.env.NODE_ENV
-                            === "production",
-
-                        sameSite:
-                            "strict",
-                    }
-                );
-
-                response
-                    .status(200)
-                    .json({
-                        message:
-                            "Logout successful"
-                    });
-
-            } catch(error: any) {
-
-                response
-                    .status(500)
-                    .json({
-                        error:
-                            error.message
-                    });
+            } catch (error: any) {
+                res.status(500).json({
+                    error: error.message
+                });
             }
         };
     }
 
-    public getPath(): string {
-
+    public getPath() {
         return this.path;
     }
 
-    public getMethod(): HttpMethod {
-
+    public getMethod() {
         return this.method;
     }
 }

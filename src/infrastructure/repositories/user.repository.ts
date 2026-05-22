@@ -31,7 +31,7 @@ export class UserRepositoryPrisma implements UserGateway{
 
     cin: user.cin,
     adresse: user.adresse,
-    email: user.email,
+    email: user.email.toLowerCase(),
     pseudo: user.pseudo,
     telephone: user.telephone,
     password: user.password,

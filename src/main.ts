@@ -42,7 +42,12 @@ from "./infrastructure/api/express/routes/auth/logout.route.js";
 import { GetProfileUsecase } from "./usecases/user_usecase/profile.usecase.js";
 import { ProfileRoute } from "./infrastructure/api/express/routes/user/profil.route.js";
 import { AdminRoute } from "./infrastructure/api/express/routes/user/admin.route.js";
+import { FormationRepositoryPrisma } 
+from "./infrastructure/repositories/formation.repository.js";
+import { CreateFormationUseCase } from "./usecases/formaation_usecase/create.formation.usecase.js";
+import { CreateFormationRoute } from "./infrastructure/api/express/routes/formation/create.formation.route.js";
 import { seedSystemUsers } from "./startup/seed.js";
+
 
 async function main() {
 
@@ -131,6 +136,11 @@ async function main() {
 
         // API
 
+        //For
+       const formationRepository = FormationRepositoryPrisma.create(prisma)
+       const createFormationUsecase = CreateFormationUseCase.create(formationRepository)
+       const createFormationRoute = CreateFormationRoute.create(createFormationUsecase)
+
         const api =
      ApiExpress.create([
         registerRoute,
@@ -138,7 +148,8 @@ async function main() {
         refreshRoute,
         logoutRoute,
         profileRoute,
-        adminRoute
+        adminRoute,
+        createFormationRoute
     ]);
 
 

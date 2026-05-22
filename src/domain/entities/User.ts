@@ -88,6 +88,7 @@ public static create(props: {
     throw new Error("Must be at least 18 years old");
   }
 
+
   return new User({
     id: crypto.randomUUID(),
 
@@ -184,6 +185,8 @@ public static reconstitute(props: UserProps): User {
 
     return age >= 18;
   }
+
+
 
 
   private static isEmailValid(email: string): boolean {

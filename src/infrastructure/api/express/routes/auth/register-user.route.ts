@@ -1,6 +1,6 @@
 import type { Request, Response } from "express";
 import { RegisterUseCase } from "../../../../../usecases/auth_usecase/register.usecase.js";
-import type{ RegisterInputDTO } from "../../../../../domain/dtos/AuthDTO.js";
+import type{ RegisterInputDTO } from "../../../../../domain/dtos/auth.dtos.js";
 import { HttpMethod, type Route } from "../route.js";
 
 /**

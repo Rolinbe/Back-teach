@@ -154,14 +154,24 @@ export class Formation {
     return new Formation(props);
   }
 
-  // ─────────────────────────────
-  // GETTERS (immutable domain)
-  // ─────────────────────────────
+ 
   get id() { return this.props.id; }
   get titre() { return this.props.titre; }
   get statut() { return this.props.statut; }
   get volet() { return this.props.volet; }
   get niveau() { return this.props.niveau; }
+  get objectifs() {return this.props.objectifs}
+  get description() {return this.props.description}
+  get dureeEstimee() {return this.props.dureeEstimee}
+  get imageUrl() {return this.props.imageUrl}
+  get previewUrl() {return this.props.previewUrl}
+  get createurId() {return this.props.createurId}
+  get validateurId() {return this.props.validateurId}
+  get dateValidation() {return this.props.dateValidation}
+  get totalInscrits() {return this.props.totalInscrits}
+  get noteMoyenne() {return this.props.noteMoyenne}
+  get createdAt() {return this.props.createdAt}
+  get updatedAt() {return this.props.updatedAt}
 
   // ─────────────────────────────
   // BUSINESS RULES

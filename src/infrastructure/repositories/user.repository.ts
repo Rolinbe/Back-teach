@@ -1,7 +1,7 @@
 import { PrismaClient, type PrismaClientExtends } from "@prisma/client/extension";
 import { User } from "../../domain/entities/User.js";
 import type { UserGateway } from "../../domain/gateways/user_gateway.js";
-import type { RegisterInputDTO } from "../../domain/dtos/AuthDTO.js";
+import type { RegisterInputDTO } from "../../domain/dtos/auth.dtos.js";
 export class UserRepositoryPrisma implements UserGateway{
     private  constructor(private readonly prisma: PrismaClient){}
     findByEmailVerificationToken(token: string): Promise<User | null> {
@@ -28,7 +28,7 @@ export class UserRepositoryPrisma implements UserGateway{
     nom: user.nom,
     prenom: user.prenom,
     dateNaissance: user.dateNaissance,
-    
+
     cin: user.cin,
     adresse: user.adresse,
     email: user.email,

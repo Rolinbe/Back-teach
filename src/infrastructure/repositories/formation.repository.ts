@@ -1,243 +1,327 @@
-// import {
-//     PrismaClient,
-//     Prisma,
-//     FormationStatus,
-//     FormationNiveau,
-//     Volet
-// } from "@prisma/client";
+import {
+    PrismaClient,
+    Prisma,
+    FormationStatus,
+    FormationNiveau,
+    Volet
+} from "@prisma/client";
 
-// import { Formation } from "../../domain/entities/Formation.js";
-// import type { FormationGateway, CatalogueFilters } from "../../domain/gateways/formation_gateway.js";
-// import type { PaginatedResult } from "../../shared/constant.js";
+import { Formation } from "../../domain/entities/Formation.js";
+import type {
+    FormationGateway,
+    CatalogueFilters
+} from "../../domain/gateways/formation_gateway.js";
+import type {
+    PaginatedResult
+} from "../../shared/constant.js";
 
-// export class FormationRepositoryPrisma implements FormationGateway {
+export class FormationRepositoryPrisma implements FormationGateway {
 
-//     private constructor(
-//         private readonly prisma: PrismaClient
-//     ) {}
+    private constructor(
+        private readonly prisma: PrismaClient
+    ) {}
 
-//     public static create(prisma: PrismaClient) {
-//         return new FormationRepositoryPrisma(prisma);
-//     }
+    public static create(prisma: PrismaClient) {
+        return new FormationRepositoryPrisma(prisma);
+    }
 
-//     // ─────────────────────────────────────────────
-//     // MAPPING (comme toPersistence UserRepository)
-//     // ─────────────────────────────────────────────
+    // ─────────────────────────────
+    // DOMAIN → DB
+    // ─────────────────────────────
+    private toPersistence(formation: Formation) {
+        return {
+            id: formation.id,
+            titre: formation.titre,
+            description: formation.description,
+            objectifs: formation.objectifs ?? [],
 
-//     private toPersistence(formation: Formation) {
-//         return {
-//             id: formation.id,
-//             titre: formation.titre,
-//             description: formation.description,
-//             objectifs: formation.objectifs,
+            volet: formation.volet as Volet,
+            niveau: formation.niveau as FormationNiveau,
+            statut: formation.statut as FormationStatus,
 
-//             volet: formation.volet as Volet,
-//             niveau: formation.niveau as FormationNiveau,
-//             statut: formation.statut as FormationStatus,
+            dureeEstimee: formation.dureeEstimee,
 
-//             dureeEstimee: formation.dureeEstimee,
-//             imageUrl: formation.imageUrl ?? null,
-//             previewUrl: formation.previewUrl ?? null,
+            imageUrl: formation.imageUrl ?? null,
+            previewUrl: formation.previewUrl ?? null,
 
-//             createurId: formation.createurId ?? null,
-//             validateurId: formation.validateurId ?? null,
-//             dateValidation: formation.dateValidation ?? null,
-//         };
-//     }
+            createurId: formation.createurId ?? null,
+            validateurId: formation.validateurId ?? null,
+            dateValidation: formation.dateValidation ?? null,
 
-//     private toDomain(raw: any): Formation {
-//         return Formation.reconstitute({
-//             id: raw.id,
-//             titre: raw.titre,
-//             description: raw.description,
-//             objectifs: raw.objectifs ?? [],
+            totalInscrits: formation.totalInscrits,
+            noteMoyenne: formation.noteMoyenne ?? null,
 
-//             volet: raw.volet,
-//             niveau: raw.niveau,
-//             statut: raw.statut,
+            createdAt: formation.createdAt,
+            updatedAt: formation.updatedAt
+        };
+    }
 
-//             dureeEstimee: raw.dureeEstimee,
-//             imageUrl: raw.imageUrl,
-//             previewUrl: raw.previewUrl,
+    // ─────────────────────────────
+    // DB → DOMAIN (FIXED TYPE)
+    // ─────────────────────────────
+    private toDomain(raw: any): Formation {
+        return Formation.reconstitute({
+            id: raw.id,
+            titre: raw.titre,
+            description: raw.description,
+            objectifs: raw.objectifs ?? [],
 
-//             createurId: raw.createurId,
-//             validateurId: raw.validateurId,
-//             dateValidation: raw.dateValidation,
+            volet: raw.volet,
+            niveau: raw.niveau,
+            statut: raw.statut,
 
-//             totalInscrits: raw.totalInscrits,
-//             noteMoyenne: raw.noteMoyenne,
+            dureeEstimee: raw.dureeEstimee,
 
-//             createdAt: raw.createdAt,
-//             updatedAt: raw.updatedAt,
-//         });
-//     }
+            imageUrl: raw.imageUrl ?? null,
+            previewUrl: raw.previewUrl ?? null,
 
-//     // ─────────────────────────────────────────────
-//     // SAVE (comme UserRepository.save)
-//     // ─────────────────────────────────────────────
+            createurId: raw.createurId ?? null,
+            validateurId: raw.validateurId ?? null,
+            dateValidation: raw.dateValidation ?? null,
 
-//     public async save(formation: Formation): Promise<Formation> {
-//         const created = await this.prisma.formation.create({
-//             data: this.toPersistence(formation)
-//         });
+            totalInscrits: raw.totalInscrits ?? 0,
+            noteMoyenne: raw.noteMoyenne ?? null,
 
-//         return this.toDomain(created);
-//     }
+            createdAt: raw.createdAt,
+            updatedAt: raw.updatedAt
+        });
+    }
 
-//     // ─────────────────────────────────────────────
-//     // FIND BY ID
-//     // ─────────────────────────────────────────────
+    // ─────────────────────────────
+    // SAVE
+    // ─────────────────────────────
+    public async save(formation: Formation): Promise<Formation> {
+        const created = await this.prisma.formation.create({
+            data: this.toPersistence(formation)
+        });
 
-//     public async findById(id: string): Promise<Formation | null> {
-//         const formation = await this.prisma.formation.findUnique({
-//             where: { id }
-//         });
+        return this.toDomain(created);
+    }
 
-//         return formation ? this.toDomain(formation) : null;
-//     }
+    // ─────────────────────────────
+    // FIND BY ID
+    // ─────────────────────────────
+    public async findById(id: string): Promise<Formation | null> {
+        const formation = await this.prisma.formation.findUnique({
+            where: { id }
+        });
 
-//     // ─────────────────────────────────────────────
-//     // FIND BY VOLET + PUBLIÉ
-//     // ─────────────────────────────────────────────
+        return formation ? this.toDomain(formation) : null;
+    }
 
-//     public async findByIdAndVolet(
-//         id: string,
-//         volet: Volet
-//     ): Promise<Formation | null> {
+    // ─────────────────────────────
+    // FIND BY ID + VOLET
+    // ─────────────────────────────
+    public async findByIdAndVolet(
+        id: string,
+        volet: Volet
+    ): Promise<Formation | null> {
 
-//         const formation = await this.prisma.formation.findFirst({
-//             where: {
-//                 id,
-//                 volet,
-//                 statut: FormationStatus.PUBLIE
-//             }
-//         });
+        const formation = await this.prisma.formation.findFirst({
+            where: {
+                id,
+                volet,
+                statut: FormationStatus.PUBLIE
+            }
+        });
 
-//         return formation ? this.toDomain(formation) : null;
-//     }
+        return formation ? this.toDomain(formation) : null;
+    }
 
-//     // ─────────────────────────────────────────────
-//     // UPDATE
-//     // ─────────────────────────────────────────────
+    // ─────────────────────────────
+    // UPDATE
+    // ─────────────────────────────
+    public async update(formation: Formation): Promise<Formation> {
 
-//     public async update(formation: Formation): Promise<Formation> {
+        const updated = await this.prisma.formation.update({
+            where: { id: formation.id },
 
-//         const updated = await this.prisma.formation.update({
-//             where: { id: formation.id },
+            data: {
+                titre: formation.titre,
+                description: formation.description,
+                objectifs: formation.objectifs,
 
-//             data: {
-//                 titre: formation.titre,
-//                 description: formation.description,
-//                 objectifs: formation.objectifs,
+                volet: formation.volet as Volet,
+                niveau: formation.niveau as FormationNiveau,
+                statut: formation.statut as FormationStatus,
 
-//                 volet: formation.volet as Volet,
-//                 niveau: formation.niveau as FormationNiveau,
-//                 statut: formation.statut as FormationStatus,
+                dureeEstimee: formation.dureeEstimee,
 
-//                 dureeEstimee: formation.dureeEstimee,
-//                 imageUrl: formation.imageUrl ?? null,
-//                 previewUrl: formation.previewUrl ?? null,
+                imageUrl: formation.imageUrl ?? null,
+                previewUrl: formation.previewUrl ?? null,
 
-//                 validateurId: formation.validateurId ?? null,
-//                 dateValidation: formation.dateValidation ?? null,
+                validateurId: formation.validateurId ?? null,
+                dateValidation: formation.dateValidation ?? null,
 
-//                 updatedAt: new Date()
-//             }
-//         });
+                totalInscrits: formation.totalInscrits,
+                noteMoyenne: formation.noteMoyenne ?? null,
 
-//         return this.toDomain(updated);
-//     }
+                updatedAt: new Date()
+            }
+        });
 
-//     // ─────────────────────────────────────────────
-//     // DELETE
-//     // ─────────────────────────────────────────────
+        return this.toDomain(updated);
+    }
 
-//     public async delete(id: string): Promise<void> {
-//         await this.prisma.formation.delete({
-//             where: { id }
-//         });
-//     }
+    // ─────────────────────────────
+    // DELETE
+    // ─────────────────────────────
+    public async delete(id: string): Promise<void> {
+        await this.prisma.formation.delete({
+            where: { id }
+        });
+    }
 
-//     // ─────────────────────────────────────────────
-//     // BUSINESS METHOD
-//     // ─────────────────────────────────────────────
+    // ─────────────────────────────
+    // FIND ALL (FIXED GATEWAY)
+    // ─────────────────────────────
+   public async findAll(
+    filters: Partial<CatalogueFilters> & { statut?: FormationStatus } = {}
+): Promise<PaginatedResult<Formation>> {
 
-//     public async incrementerInscrits(formationId: string): Promise<void> {
-//         await this.prisma.formation.update({
-//             where: { id: formationId },
-//             data: {
-//                 totalInscrits: {
-//                     increment: 1
-//                 }
-//             }
-//         });
-//     }
+    const {
+        volet,
+        niveau,
+        search,
+        statut,
+        page = 1,
+        limit = 12,
+        sortBy = "createdAt",
+        sortOrder = "desc"
+    } = filters;
 
-//     // ─────────────────────────────────────────────
-//     // LIST PAGINATED (OPTIONAL MAIS PRO PRE)
-//     // ─────────────────────────────────────────────
+    const skip = (page - 1) * limit;
 
-//     public async findPublieesByVolet(
-//         filters: CatalogueFilters
-//     ): Promise<PaginatedResult<Formation>> {
+    const where: Prisma.FormationWhereInput = {
+        ...(volet && { volet }),
+        ...(statut && { statut }),
+        ...(niveau && { niveau }),
 
-//         const {
-//             volet,
-//             niveau,
-//             search,
-//             page = 1,
-//             limit = 12,
-//             sortBy = "createdAt",
-//             sortOrder = "desc"
-//         } = filters;
+        ...(search && {
+            OR: [
+                {
+                    titre: {
+                        contains: search,
+                        mode: "insensitive"
+                    }
+                },
+                {
+                    description: {
+                        contains: search,
+                        mode: "insensitive"
+                    }
+                }
+            ]
+        })
+    };
 
-//         const skip = (page - 1) * limit;
+    const [data, total] = await Promise.all([
+        this.prisma.formation.findMany({
+            where,
+            skip,
+            take: limit,
+            orderBy: {
+                [sortBy]: sortOrder
+            }
+        }),
 
-//         const where: Prisma.FormationWhereInput = {
-//             volet,
-//             statut: FormationStatus.PUBLIE,
+        this.prisma.formation.count({ where })
+    ]);
 
-//             ...(niveau && { niveau }),
+    return {
+        data: data.map(f => this.toDomain(f)),
+        total,
+        page,
+        limit,
+        totalPages: Math.ceil(total / limit),
+        hasNextPage: page * limit < total,
+        hasPrevPage: page > 1
+    };
+}
 
-//             ...(search && {
-//                 OR: [
-//                     {
-//                         titre: {
-//                             contains: search,
-//                             mode: "insensitive"
-//                         }
-//                     },
-//                     {
-//                         description: {
-//                             contains: search,
-//                             mode: "insensitive"
-//                         }
-//                     }
-//                 ]
-//             })
-//         };
+    // ─────────────────────────────
+    // FIND PAGINATED
+    // ─────────────────────────────
+    public async findPublieesByVolet(
+        filters: CatalogueFilters
+    ): Promise<PaginatedResult<Formation>> {
 
-//         const [data, total] = await Promise.all([
-//             this.prisma.formation.findMany({
-//                 where,
-//                 skip,
-//                 take: limit,
-//                 orderBy: {
-//                     [sortBy]: sortOrder
-//                 }
-//             }),
+        const {
+            volet,
+            niveau,
+            search,
+            page = 1,
+            limit = 12,
+            sortBy = "createdAt",
+            sortOrder = "desc"
+        } = filters;
 
-//             this.prisma.formation.count({ where })
-//         ]);
+        const skip = (page - 1) * limit;
 
-//         return {
-//             data: data.map(this.toDomain),
-//             total,
-//             page,
-//             limit,
-//             totalPages: Math.ceil(total / limit),
-//             hasNextPage: page * limit < total,
-//             hasPrevPage: page > 1
-//         };
-//     }
-// }
+        const where: Prisma.FormationWhereInput = {
+            volet,
+            statut: FormationStatus.PUBLIE,
+
+            ...(niveau && { niveau }),
+
+            ...(search && {
+                OR: [
+                    {
+                        titre: {
+                            contains: search,
+                            mode: "insensitive"
+                        }
+                    },
+                    {
+                        description: {
+                            contains: search,
+                            mode: "insensitive"
+                        }
+                    }
+                ]
+            })
+        };
+
+        const [data, total] = await Promise.all([
+            this.prisma.formation.findMany({
+                where,
+                skip,
+                take: limit,
+                orderBy: { [sortBy]: sortOrder }
+            }),
+
+            this.prisma.formation.count({ where })
+        ]);
+
+        return {
+            data: data.map(f => this.toDomain(f)),
+            total,
+            page,
+            limit,
+            totalPages: Math.ceil(total / limit),
+            hasNextPage: page * limit < total,
+            hasPrevPage: page > 1
+        };
+    }
+
+    // ─────────────────────────────
+    // INSCRIPTION
+    // ─────────────────────────────
+    public async incrementerInscrits(formationId: string): Promise<void> {
+        await this.prisma.formation.update({
+            where: { id: formationId },
+            data: {
+                totalInscrits: { increment: 1 }
+            }
+        });
+    }
+
+    public async decrementerInscrits(formationId: string): Promise<void> {
+        await this.prisma.formation.update({
+            where: { id: formationId },
+            data: {
+                totalInscrits: { decrement: 1 }
+            }
+        });
+    }
+}

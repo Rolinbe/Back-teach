@@ -2,7 +2,7 @@ import { User } from "../../domain/entities/User.js";
 import type { UserGateway } from "../../domain/gateways/user_gateway.js";
 import type { HashGateway } from "../../domain/gateways/hash.gateway.js";
 
-import type {  RegisterInputDTO, RegisterOutputDTO } from "../../domain/dtos/AuthDTO.js";
+import type {  RegisterInputDTO, RegisterOutputDTO } from "../../domain/dtos/auth.dtos.js";
 
 
 export class RegisterUseCase {
@@ -40,7 +40,7 @@ export class RegisterUseCase {
       dateNaissance: dto.dateNaissance ? new Date(dto.dateNaissance): null,
       cin: dto.cin,
       adresse: dto.adresse,
-      email: dto.email,
+      email: dto.email.toLowerCase(),
       pseudo: dto.pseudo ?? null,
       telephone: dto.telephone ?? null,
       password: hash_password
@@ -56,7 +56,7 @@ export class RegisterUseCase {
       dateNaissance: user.dateNaissance?.toISOString() ?? null,
       cin: user.cin,
       adresse: user.adresse,
-      email: user.email,
+      email: user.email.toLowerCase(),
       pseudo: user.pseudo ?? null,
       telephone: user.telephone ?? null
     };

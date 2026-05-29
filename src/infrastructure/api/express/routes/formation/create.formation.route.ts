@@ -54,11 +54,7 @@ import { VoletValues, FormationNiveauValues } from "../../../../../shared/runtim
  *
  *               volet:
  *                 type: string
-<<<<<<< HEAD
  *                 enum: [BUSINESS, FREELANCE]
-=======
- *                 enum: [BUSINESS, ENTREPRENEURIAT]
->>>>>>> 2b1e1d9d1ada6c3d5f84d44ad82c7b0ceabfe4a8
  *                 example: BUSINESS
  *
  *               niveau:
@@ -72,19 +68,11 @@ import { VoletValues, FormationNiveauValues } from "../../../../../shared/runtim
  *
  *               imageUrl:
  *                 type: string
-<<<<<<< HEAD
  *                 example: "https://res.cloudinary.com/.../image.jpg"
  *
  *               previewUrl:
  *                 type: string
  *                 example: "https://res.cloudinary.com/.../video.mp4"
-=======
- *                 nullable: true
- *
- *               previewUrl:
- *                 type: string
- *                 nullable: true
->>>>>>> 2b1e1d9d1ada6c3d5f84d44ad82c7b0ceabfe4a8
  *
  *     responses:
  *       201:

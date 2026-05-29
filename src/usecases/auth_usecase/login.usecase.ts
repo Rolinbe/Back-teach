@@ -21,16 +21,16 @@ export class LoginUsecase {
         private readonly userGateway: UserGateway,
         private readonly hashGateway: HashGateway,
         private readonly jwtGateway: JwtGateway,
-        private readonly redis: RedisGateway
+        // private readonly redis: RedisGateway
     ) {}
 
     public static create(
         userGateway: UserGateway,
         hashGateway: HashGateway,
         jwtGateway: JwtGateway,
-        redis: RedisGateway
+        // redis: RedisGateway
     ) {
-        return new LoginUsecase(userGateway, hashGateway, jwtGateway, redis);
+        return new LoginUsecase(userGateway, hashGateway, jwtGateway);
     }
 
     public async execute({

@@ -14,17 +14,17 @@ export class RefreshUsecase {
 
     private constructor(
         private readonly jwtGateway: JwtGateway,
-        private readonly redis: RedisGateway
+        // private readonly redis: RedisGateway
     ) {}
 
     public static create(
         jwtGateway: JwtGateway,
-        redis: RedisGateway
+        // redis: RedisGateway
     ) {
 
         return new RefreshUsecase(
-            jwtGateway,
-            redis
+            jwtGateway
+            // redis
         );
     }
 
@@ -38,27 +38,27 @@ export class RefreshUsecase {
                     refreshToken
                 );
 
-        const storedHash =
-            await this.redis.get(
-                `session:${payload.sub}`
-            );
+        // const storedHash =
+        //     await this.redis.get(
+        //         `session:${payload.sub}`
+        //     );
 
-        if (!storedHash) {
+        // if (!storedHash) {
 
-            throw new Error(
-                "Session expired"
-            );
-        }
+        //     throw new Error(
+        //         "Session expired"
+        //     );
+        // }
 
-        if (
-            storedHash !==
-            hashToken(refreshToken)
-        ) {
+        // if (
+        //     storedHash !==
+        //     hashToken(refreshToken)
+        // ) {
 
-            throw new Error(
-                "Token reuse detected"
-            );
-        }
+        //     throw new Error(
+        //         "Token reuse detected"
+        //     );
+        // }
 
         const newPayload = {
 

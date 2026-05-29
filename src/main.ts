@@ -109,7 +109,7 @@ async function main() {
 
         const logoutUsecase =
             LogoutUsecase.create(
-                // redisService
+            
             );
 
         // ROUTES

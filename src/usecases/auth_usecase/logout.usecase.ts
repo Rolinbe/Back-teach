@@ -5,15 +5,15 @@ import type {
 export class LogoutUsecase {
 
     private constructor(
-        private readonly redis: RedisGateway
+        // private readonly redis: RedisGateway
     ) {}
 
     public static create(
-        redis: RedisGateway
+        // redis: RedisGateway
     ) {
 
         return new LogoutUsecase(
-            redis
+            // redis
         );
     }
 

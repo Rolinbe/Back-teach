@@ -1,0 +1,41 @@
+[
+    {
+  "titre": "Gestion de projet et leadership",
+  "description": "Formation complète sur la gestion efficace de projets, le leadership d’équipe et la prise de décision stratégique en entreprise.",
+  "objectifs": [
+    "Planifier un projet efficacement",
+    "Gérer une équipe",
+    "Utiliser des méthodes agiles",
+    "Améliorer la prise de décision"
+  ],
+  "volet": "BUSINESS",
+  "niveau": "INTERMEDIAIRE",
+  "dureeEstimee": 200
+},
+{
+  "titre": "Développement personnel et confiance en soi",
+  "description": "Cette formation aide à développer la confiance en soi, mieux gérer ses émotions et améliorer ses relations personnelles et professionnelles.",
+  "objectifs": [
+    "Renforcer la confiance en soi",
+    "Apprendre à gérer le stress",
+    "Améliorer la communication",
+    "Développer l’intelligence émotionnelle"
+  ],
+  "volet": "ENTREPRENEURIAT",
+  "niveau": "DEBUTANT",
+  "dureeEstimee": 120
+},
+{
+  "titre": "Stratégies de croissance personnelle et professionnelle",
+  "description": "Formation avancée pour optimiser son potentiel personnel, améliorer ses performances et atteindre des objectifs ambitieux.",
+  "objectifs": [
+    "Développer une vision stratégique",
+    "Optimiser la productivité personnelle",
+    "Construire un plan de carrière",
+    "Améliorer le mindset entrepreneurial"
+  ],
+  "volet": "ENTREPRENEURIAT",
+  "niveau": "AVANCE",
+  "dureeEstimee": 300
+}
+]

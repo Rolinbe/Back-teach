@@ -1,0 +1,269 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  ADMIN
+  MENTOR
+  ABONNE
+  FORMATEUR
+  PEDAGOGIQUE
+}
+
+enum AccountStatus {
+  ACTIF
+  SUSPENDU
+  BLOQUE
+  INACTIF
+}
+
+enum Volet {
+  BUSINESS
+  FREELANCE
+}
+
+enum EnrollmentStatus {
+  ACTIVE
+  COMPLETED
+  SUSPENDED
+  CANCELLED
+}
+
+enum  FormationNiveau {
+
+  DEBUTANT
+  INTERMEDIAIRE
+  AVANCE
+
+}
+enum FormationStatus {
+  BROUILLON
+  EN_REVUE
+  PUBLIE
+  ARCHIVE
+  EN_MAINTENANCE
+  RECTIFIE
+}
+
+enum TypeSupport {
+  VIDEO
+  PDF
+  AUDIO
+  TEXTE
+  SLIDES
+  EXERCICE_PRATIQUE
+}
+
+enum NiveauProgression {
+  NON_DEMARRE
+  DEBUTANT
+  INTERMEDIAIRE
+  AVANCE
+  COMPLETE
+}
+
+model User {
+  id                String        @id @default(uuid())
+  email             String        @unique
+  nom               String
+  prenom            String
+  pseudo            String?       @unique
+  telephone         String?
+  adresse           String?
+  cin               String?        @unique
+  volet             Volet         @default(FREELANCE)
+  password          String
+  role              Role          @default(ABONNE)
+  statut            AccountStatus @default(ACTIF)
+  emailVerifie      Boolean       @default(false)
+  emailVerifToken   String?
+  emailVerifExpires DateTime?
+  resetPassToken    String?
+  resetPassExpires  DateTime?
+  bio               String?       @db.VarChar(500)
+  photoUrl          String?
+  dateNaissance     DateTime?
+  niveauGlobal      Int           @default(0)
+  noteMoyenne       Float?
+  derniereConnexion DateTime?     
+  derniereActivite  DateTime?     
+  loginAttempts     Int           @default(0)
+  lockUntil         DateTime?
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+
+  @@map("users")
+}
+
+
+model Formation {
+
+  id               String             @id @default(uuid())
+
+  titre            String
+  description      String             @db.Text
+
+  objectifs        String[]
+
+
+  volet            Volet
+
+  niveau           FormationNiveau   @default(DEBUTANT)
+
+  statut           FormationStatus    @default(BROUILLON)
+
+  dureeEstimee     Int
+
+  imageUrl         String?
+  previewUrl       String?
+
+  createurId       String?
+  validateurId     String?
+
+  dateValidation   DateTime?
+
+  totalInscrits    Int                @default(0)
+
+  noteMoyenne      Float?
+
+  createdAt        DateTime           @default(now())
+
+  updatedAt        DateTime           @updatedAt
+
+  //
+  // Relations
+  //
+
+  modules Module[]
+
+  progressions     Progression[]
+
+  @@map("formations")
+}
+
+//
+// MODULE
+//
+
+model Module {
+
+  id               String      @id @default(uuid())
+
+  formationId      String
+
+  titre            String
+
+  description      String?     @db.Text
+
+  ordre            Int
+
+  duree            Int
+
+  prerequisIds     String[]
+
+  estGratuit       Boolean     @default(false)
+
+  createdAt        DateTime    @default(now())
+
+  updatedAt        DateTime    @updatedAt
+
+  //
+  // Relations
+  //
+
+  formation Formation @relation(fields: [formationId], references: [id], onDelete: Cascade)
+
+  supports Support[]
+
+  @@index([formationId])
+
+  @@map("modules")
+}
+
+//
+// SUPPORT
+//
+
+model Support {
+
+  id                        String       @id @default(uuid())
+
+  moduleId                  String
+
+  titre                     String
+
+  type                      TypeSupport
+
+  urlFichier                String
+
+  horsConnexionAutorise     Boolean      @default(false)
+
+  tailleMo                  Float?
+
+  dureeSecondes             Int?
+
+  ordre                     Int
+
+  createdAt                 DateTime     @default(now())
+
+  updatedAt                 DateTime     @updatedAt
+
+  //
+  // Relations
+  //
+module Module @relation(fields: [moduleId],references: [id],onDelete: Cascade)
+  @@index([moduleId])
+
+  @@map("supports")
+}
+
+//
+// PROGRESSION
+//
+
+model Progression {
+
+  id                    String                @id @default(uuid())
+
+  userId                String
+
+  formationId           String
+
+  pourcentage           Float                 @default(0)
+
+  niveau                NiveauProgression     @default(NON_DEMARRE)
+
+  validationMentor      Boolean               @default(false)
+
+  dateDebut             DateTime              @default(now())
+
+  dateFin               DateTime?
+
+  dureeFormationMin     Int
+
+  modules               Json
+
+  createdAt             DateTime              @default(now())
+
+  updatedAt             DateTime              @updatedAt
+
+  //
+  // Relations
+  //
+
+  formation Formation @relation(fields: [formationId],references: [id], onDelete: Cascade)
+
+  @@index([userId])
+
+  @@index([formationId])
+
+  @@map("progressions")
+}
+
+
+
+

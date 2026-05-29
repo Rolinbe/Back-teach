@@ -1,0 +1,3 @@
+-- AlterTable
+ALTER TABLE "users" ALTER COLUMN "adresse" DROP NOT NULL,
+ALTER COLUMN "cin" DROP NOT NULL;

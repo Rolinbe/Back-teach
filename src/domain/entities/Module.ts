@@ -1,0 +1,213 @@
+// src/domain/entities/module.entity.ts
+
+import crypto from "crypto";
+
+export interface ModuleProps {
+    id: string;
+    formationId: string;
+
+    titre: string;
+    description: string | null;
+
+    ordre: number;
+    duree: number;
+
+    prerequisIds: string[];
+
+    estGratuit: boolean;
+
+    createdAt: Date;
+    updatedAt: Date;
+}
+
+export class Module {
+
+    private constructor(
+        private readonly props: ModuleProps
+    ) {}
+
+    public static create(input: {
+        formationId: string;
+
+        titre: string;
+        description?: string | null;
+
+        ordre: number;
+        duree: number;
+
+        prerequisIds?: string[];
+
+        estGratuit?: boolean;
+    }): Module {
+
+        if (input.titre.trim().length < 3) {
+
+            throw new Error(
+                "Le titre du module est invalide"
+            );
+        }
+
+        if (input.ordre <= 0) {
+
+            throw new Error(
+                "L'ordre du module doit être supérieur à 0"
+            );
+        }
+
+        if (input.duree <= 0) {
+
+            throw new Error(
+                "La durée du module est invalide"
+            );
+        }
+
+        return new Module({
+            id: crypto.randomUUID(),
+
+            formationId: input.formationId,
+
+            titre: input.titre.trim(),
+
+            description:
+                input.description?.trim() ?? null,
+
+            ordre: input.ordre,
+
+            duree: input.duree,
+
+            prerequisIds:
+                input.prerequisIds ?? [],
+
+            estGratuit:
+                input.estGratuit ?? false,
+
+            createdAt: new Date(),
+
+            updatedAt: new Date(),
+        });
+    }
+
+    public static reconstitute(
+        props: ModuleProps
+    ): Module {
+
+        return new Module(props);
+    }
+
+    get id() {
+        return this.props.id;
+    }
+
+    get formationId() {
+        return this.props.formationId;
+    }
+
+    get titre() {
+        return this.props.titre;
+    }
+
+    get description() {
+        return this.props.description;
+    }
+
+    get ordre() {
+        return this.props.ordre;
+    }
+
+    get duree() {
+        return this.props.duree;
+    }
+
+    get prerequisIds() {
+        return this.props.prerequisIds;
+    }
+
+    get estGratuit() {
+        return this.props.estGratuit;
+    }
+
+    get createdAt() {
+        return this.props.createdAt;
+    }
+
+    get updatedAt() {
+        return this.props.updatedAt;
+    }
+
+    public estAccessible(
+        modulesCompletes: string[]
+    ): boolean {
+
+        if (
+            this.props.prerequisIds.length === 0
+        ) {
+
+            return true;
+        }
+
+        return this.props.prerequisIds.every(
+            (moduleId) =>
+                modulesCompletes.includes(
+                    moduleId
+                )
+        );
+    }
+
+    public mettreAJour(input: {
+        titre?: string;
+        description?: string | null;
+        duree?: number;
+        estGratuit?: boolean;
+    }): Module {
+
+        return Module.reconstitute({
+            ...this.props,
+
+            titre:
+                input.titre?.trim() ??
+                this.props.titre,
+
+            description:
+                input.description ??
+                this.props.description,
+
+            duree:
+                input.duree ??
+                this.props.duree,
+
+            estGratuit:
+                input.estGratuit ??
+                this.props.estGratuit,
+
+            updatedAt: new Date(),
+        });
+    }
+
+    public toPublic() {
+
+        return {
+            id: this.props.id,
+
+            formationId:
+                this.props.formationId,
+
+            titre: this.props.titre,
+
+            description:
+                this.props.description,
+
+            ordre: this.props.ordre,
+
+            duree: this.props.duree,
+
+            prerequisIds:
+                this.props.prerequisIds,
+
+            estGratuit:
+                this.props.estGratuit,
+
+            createdAt:
+                this.props.createdAt,
+        };
+    }
+}

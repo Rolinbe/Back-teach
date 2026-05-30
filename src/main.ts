@@ -8,6 +8,8 @@ import { ApiExpress } from "./infrastructure/api/express/api.express.js";
 import { UserRepositoryPrisma } from "./infrastructure/repositories/user.repository.js";
 import { Argon2Hasher } from "./infrastructure/security/argon2-hasher.js";
 import { JwtService } from "./infrastructure/security/jwt.service.js";
+import { UpdateFormationUseCase } from "./usecases/formaation_usecase/update.formation.usecase.js";
+import { UpdateFormationRoute } from "./infrastructure/api/express/routes/formation/update.formation.route.js";
 
 import { RegisterUseCase } from "./usecases/auth_usecase/register.usecase.js";
 import { LoginUsecase } from "./usecases/auth_usecase/login.usecase.js";
@@ -40,6 +42,7 @@ async function main() {
         // ─────────────────────────────
         const userRepository = UserRepositoryPrisma.create(prisma);
         const formationRepository = FormationRepositoryPrisma.create(prisma);
+        
 
         // ─────────────────────────────
         // SERVICES
@@ -54,6 +57,10 @@ async function main() {
         const loginUsecase = LoginUsecase.create(userRepository, hashService, jwtService);
         const refreshUsecase = RefreshUsecase.create(jwtService);
         const logoutUsecase = LogoutUsecase.create();
+        const updateFormationUsecase =
+                      UpdateFormationUseCase.create(formationRepository);
+        const updateFormationRoute =
+        UpdateFormationRoute.create(updateFormationUsecase);
 
         // ─────────────────────────────
         // USECASES FORMATION
@@ -99,7 +106,8 @@ async function main() {
             adminRoute,
 
             createFormationRoute,
-            listFormationRoute // ✅ AJOUT IMPORTANT
+            listFormationRoute,
+            updateFormationRoute // ✅ AJOUT IMPORTANT
         ]);
 
         const PORT = Number(process.env.PORT) || 8000;

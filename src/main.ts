@@ -30,6 +30,10 @@ import { CreateFormationUseCase } from "./usecases/formaation_usecase/create.for
 import { CreateFormationRoute } from "./infrastructure/api/express/routes/formation/create.formation.route.js";
 import { ListFormationUseCase } from "./usecases/formaation_usecase/list.formation.usecase.js";
 import { ListFormationRoute } from "./infrastructure/api/express/routes/formation/list.formation.route.js";
+import { GetDetailFormationUseCase } from "./usecases/formaation_usecase/detail.formation.usecase.js";
+
+import { DetailFormationRoute } from "./infrastructure/api/express/routes/formation/detail.formation.route.js";
+import { GetProfileUsecase } from "./usecases/user_usecase/profile.usecase.js";
 
 async function main() {
 
@@ -57,10 +61,14 @@ async function main() {
         const loginUsecase = LoginUsecase.create(userRepository, hashService, jwtService);
         const refreshUsecase = RefreshUsecase.create(jwtService);
         const logoutUsecase = LogoutUsecase.create();
+        const detailFormationUsecase =
+        GetDetailFormationUseCase.create(formationRepository);
         const updateFormationUsecase =
                       UpdateFormationUseCase.create(formationRepository);
         const updateFormationRoute =
         UpdateFormationRoute.create(updateFormationUsecase);
+        const detailFormationRoute =
+    DetailFormationRoute.create(detailFormationUsecase);
 
         // ─────────────────────────────
         // USECASES FORMATION
@@ -70,6 +78,7 @@ async function main() {
 
         const listFormationUsecase =
             ListFormationUseCase.create(formationRepository);
+            const getProfileUsecase = GetProfileUsecase.create(userRepository);
 
         // ─────────────────────────────
         // ROUTES AUTH
@@ -79,10 +88,11 @@ async function main() {
         const refreshRoute = RefreshRoute.create(refreshUsecase);
         const logoutRoute = LogoutRoute.create(logoutUsecase);
 
+
         // ─────────────────────────────
         // ROUTES USER
         // ─────────────────────────────
-        const profileRoute = ProfileRoute.create(userRepository as any);
+        const profileRoute = ProfileRoute.create(getProfileUsecase);
         const adminRoute = AdminRoute.create(userRepository as any);
 
         // ─────────────────────────────
@@ -107,7 +117,8 @@ async function main() {
 
             createFormationRoute,
             listFormationRoute,
-            updateFormationRoute // ✅ AJOUT IMPORTANT
+            updateFormationRoute,
+            detailFormationRoute // ✅ AJOUT IMPORTANT
         ]);
 
         const PORT = Number(process.env.PORT) || 8000;

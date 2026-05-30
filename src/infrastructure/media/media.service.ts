@@ -1,36 +1,67 @@
+// infrastructure/media/media.service.ts
 
-
-import { fileTypeFromFile } from "file-type";
+import { fileTypeFromBuffer } from "file-type";
 
 export class MediaValidator {
 
-    static async validateImage(buffer: Buffer) {
-        const type = await fileTypeFromBuffer(buffer);
+  static async validateImage(
+    buffer: Buffer
+  ): Promise<void> {
 
-        if (!type) throw new Error("Invalid image");
+    const type = await fileTypeFromBuffer(buffer);
 
-        const allowed = ["image/png", "image/jpeg", "image/webp"];
-
-        if (!allowed.includes(type.mime)) {
-            throw new Error("Unsupported image format");
-        }
+    if (!type) {
+      throw new Error("Unknown image type");
     }
 
-    static async validateVideo(buffer: Buffer) {
-        const type = await fileTypeFromBuffer(buffer);
+    const allowed = [
+      "image/png",
+      "image/jpeg",
+      "image/jpg",
+      "image/webp",
+      "image/svg+xml"
+    ];
 
-        const allowed = ["video/mp4", "video/webm"];
+    if (!allowed.includes(type.mime)) {
+      throw new Error(
+        `Unsupported image format: ${type.mime}`
+      );
+    }
+  }
 
-        if (!type || !allowed.includes(type.mime)) {
-            throw new Error("Unsupported video format");
-        }
+  static async validateVideo(
+    buffer: Buffer
+  ): Promise<void> {
+
+    const type = await fileTypeFromBuffer(buffer);
+
+    if (!type) {
+      throw new Error("Unknown video type");
     }
 
-    static async validatePdf(buffer: Buffer) {
-        const type = await fileTypeFromBuffer(buffer);
+    const allowed = [
+      "video/mp4",
+      "video/webm"
+    ];
 
-        if (type?.mime !== "application/pdf") {
-            throw new Error("Invalid PDF");
-        }
+    if (!allowed.includes(type.mime)) {
+      throw new Error(
+        `Unsupported video format: ${type.mime}`
+      );
     }
+  }
+
+  static async validatePdf(
+    buffer: Buffer
+  ): Promise<void> {
+
+    const type = await fileTypeFromBuffer(buffer);
+
+    if (
+      !type ||
+      type.mime !== "application/pdf"
+    ) {
+      throw new Error("Invalid PDF");
+    }
+  }
 }

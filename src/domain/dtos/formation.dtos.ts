@@ -33,3 +33,24 @@ export type CreateFormationOutputDTO = {
 
     createdAt: Date;
 };
+
+export interface UpdateFormationDTO {
+
+    formationId: string;
+
+    titre?: string;
+
+    description?: string;
+
+    objectifs?: string[];
+
+    volet?: Volet;
+
+    niveau?: FormationNiveau;
+
+    dureeEstimee?: number;
+
+    imageUrl?: string;
+
+    previewUrl?: string;
+}

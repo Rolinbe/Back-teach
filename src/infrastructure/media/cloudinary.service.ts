@@ -1,26 +1,27 @@
 import { cloudinary } from "../storage/cloudinary.service.js";
 
 
-export class CloudinarySignatureService {
+export class CloudinaryService {
 
-  static generateUploadSignature(folder: string) {
+  static async uploadFile(
+    filePath: string,
+    folder: string,
+    resourceType: "image" | "video" | "raw"
+  ): Promise<string> {
 
-    const timestamp = Math.round(Date.now() / 1000);
-
-    const signature = cloudinary.utils.api_sign_request(
+    const result = await cloudinary.uploader.upload(
+      filePath,
       {
-        timestamp,
         folder,
-      },
-      process.env.CLOUDINARY_API_SECRET!
+        resource_type: resourceType,
+      }
     );
 
-    return {
-      timestamp,
-      signature,
-      folder,
-      cloudName: process.env.CLOUDINARY_CLOUD_NAME!,
-      apiKey: process.env.CLOUDINARY_API_KEY!,
-    };
+    return result.secure_url;
+  }
+
+  static async deleteFile(publicId: string) {
+
+    return cloudinary.uploader.destroy(publicId);
   }
 }

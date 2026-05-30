@@ -54,8 +54,8 @@ export class RegisterUseCase {
       prenom: user.prenom,
       volet: user.volet,
       dateNaissance: user.dateNaissance?.toISOString() ?? null,
-      cin: user.cin,
-      adresse: user.adresse,
+      cin: user.cin!,
+      adresse: user.adresse!,
       email: user.email.toLowerCase(),
       pseudo: user.pseudo ?? null,
       telephone: user.telephone ?? null

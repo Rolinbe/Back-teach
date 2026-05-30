@@ -9,7 +9,7 @@ import {
 import { Formation } from "../../domain/entities/Formation.js";
 import type {
     FormationGateway,
-    CatalogueFilters
+    FormationQueryFilters
 } from "../../domain/gateways/formation_gateway.js";
 import type {
     PaginatedResult
@@ -175,8 +175,8 @@ export class FormationRepositoryPrisma implements FormationGateway {
     // ─────────────────────────────
     // FIND ALL (FIXED GATEWAY)
     // ─────────────────────────────
-   public async findAll(
-    filters: Partial<CatalogueFilters> & { statut?: FormationStatus } = {}
+public async findAll(
+  filters: FormationQueryFilters = {}
 ): Promise<PaginatedResult<Formation>> {
 
     const {
@@ -242,12 +242,13 @@ export class FormationRepositoryPrisma implements FormationGateway {
     // ─────────────────────────────
     // FIND PAGINATED
     // ─────────────────────────────
-    public async findPublieesByVolet(
-        filters: CatalogueFilters
-    ): Promise<PaginatedResult<Formation>> {
+public async findPublishedByVolet(
+  volet: Volet,
+  filters: Partial<FormationQueryFilters> = {}
+): Promise<PaginatedResult<Formation>> {
 
         const {
-            volet,
+            
             niveau,
             search,
             page = 1,

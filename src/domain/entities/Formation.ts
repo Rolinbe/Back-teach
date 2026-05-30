@@ -82,16 +82,17 @@ export interface FormationProps {
   dureeEstimee:   number;          // minutes — RG-FO-005
   imageUrl?:      string | null;
   previewUrl?:    string | null;   // RG-FO-012
-  createurId?:    string | null;
-  validateurId?:  string | null;
-  dateValidation?: Date | null;
+  createurId:    string | null;
+  validateurId:  string | null;
+  dateValidation: Date | null;
   totalInscrits:  number;
-  noteMoyenne?:   number | null;
+  noteMoyenne:   number | null;
   createdAt:      Date;
   updatedAt:      Date;
 }
 
 export class Formation {
+ 
 
   private constructor(private readonly props: FormationProps) {}
 
@@ -294,4 +295,52 @@ export class Formation {
       dureeEstimee: this.props.dureeEstimee
     };
   }
+
+
+ public update(props: Partial<{
+  titre: string;
+  description: string;
+  objectifs: string[];
+  volet: Volet;
+  niveau: FormationNiveau;
+  dureeEstimee: number;
+  imageUrl: string | null;
+  previewUrl: string | null;
+}>): Formation {
+
+  return Formation.reconstitute({
+    id: this.props.id,
+
+    titre: props.titre ?? this.props.titre,
+    description: props.description ?? this.props.description,
+    objectifs: props.objectifs ?? this.props.objectifs,
+
+    volet: props.volet ?? this.props.volet,
+    niveau: props.niveau ?? this.props.niveau,
+
+    statut: this.props.statut,
+
+    dureeEstimee: props.dureeEstimee ?? this.props.dureeEstimee,
+
+    imageUrl:
+      props.imageUrl !== undefined
+        ? props.imageUrl
+        : this.props.imageUrl ?? null,
+
+    previewUrl:
+      props.previewUrl !== undefined
+        ? props.previewUrl
+        : this.props.previewUrl ?? null,
+
+    createurId: this.props.createurId,
+    validateurId: this.props.validateurId,
+    dateValidation: this.props.dateValidation,
+
+    totalInscrits: this.props.totalInscrits,
+    noteMoyenne: this.props.noteMoyenne,
+
+    createdAt: this.props.createdAt,
+    updatedAt: new Date(),
+  });
+}
 }

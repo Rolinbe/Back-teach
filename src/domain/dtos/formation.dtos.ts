@@ -35,22 +35,17 @@ export type CreateFormationOutputDTO = {
 };
 
 export interface UpdateFormationDTO {
+  formationId: string;
 
-    formationId: string;
+  titre?: string;
+  description?: string;
+  objectifs?: string[];
 
-    titre?: string;
+  volet?: Volet;
+  niveau?: FormationNiveau;
 
-    description?: string;
+  dureeEstimee?: number;
 
-    objectifs?: string[];
-
-    volet?: Volet;
-
-    niveau?: FormationNiveau;
-
-    dureeEstimee?: number;
-
-    imageUrl?: string;
-
-    previewUrl?: string;
+  imageUrl?: string | null;
+  previewUrl?: string | null;
 }

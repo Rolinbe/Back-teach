@@ -164,6 +164,8 @@ model Module {
   duree            Int
 
   prerequisIds     String[]
+  image            String?
+  tuto             String?
 
   estGratuit       Boolean     @default(false)
 

@@ -47,6 +47,8 @@ import { GetDetailModuleUseCase } from "./usecases/module_usecase/detail.module.
 import { DetailModuleRoute } from "./infrastructure/api/express/routes/module/detail.module.route.js";
 import { UpdateModuleUseCase } from "./usecases/module_usecase/update.module.usecase.js";
 import { UpdateModuleRoute } from "./infrastructure/api/express/routes/module/update.module.route.js";
+import { DeleteModuleUseCase } from "./usecases/module_usecase/delete.module.usecase.js";
+import { DeleteModuleRoute } from "./infrastructure/api/express/routes/module/delete.module.route.js";
 
 async function main() {
 
@@ -94,7 +96,8 @@ async function main() {
     DetailFormationRoute.create(detailFormationUsecase);
         const deleteFormationRoute = DeleteFormationRoute.create(deleteFormationUsecase)
         const detailModuleRoute = DetailModuleRoute.create(detailModuleUsecase)
-
+        const deleteModuleUseCase = DeleteModuleUseCase.create(moduleRepository)
+        const deletemoduleroute = DeleteModuleRoute.create(deleteModuleUseCase)
         // ─────────────────────────────
         // USECASES FORMATION
         // ─────────────────────────────
@@ -158,7 +161,8 @@ async function main() {
             createModuleRoute,
             listModuleRoute,
             detailModuleRoute,
-            updateModuleRoute
+            updateModuleRoute,
+            deletemoduleroute
             
         ]);
 

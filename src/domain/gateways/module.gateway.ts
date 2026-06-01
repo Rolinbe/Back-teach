@@ -11,9 +11,12 @@ export interface ModuleQueryFilters {
 
   search?: string;
 
-  estGratuit?: boolean;
+ 
 }
 export interface ModuleGateway {
+
+  
+  findAll(filter:ModuleQueryFilters): Promise<PaginatedResult<Module>>;
 
   create(
     module: Module

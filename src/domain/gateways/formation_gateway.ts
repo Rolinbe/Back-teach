@@ -42,14 +42,9 @@ export interface FormationGateway {
     volet: Volet,
     filters: FormationQueryFilters
   ): Promise<PaginatedResult<Formation>>;
-
   findByIdAndVolet(id: string, volet: Volet): Promise<Formation | null>;
-
   save(formation: Formation): Promise<Formation>;
-
   update(formation: Formation): Promise<Formation>;
-
   delete(id: string): Promise<void>;
-
   incrementerInscrits(formationId: string): Promise<void>;
 }

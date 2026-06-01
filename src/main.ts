@@ -41,6 +41,8 @@ import { DetailFormationRoute } from "./infrastructure/api/express/routes/format
 import { GetProfileUsecase } from "./usecases/user_usecase/profile.usecase.js";
 import { DeleteFormationUseCase } from "./usecases/formaation_usecase/delete.formation.usecase.js";
 import { DeleteFormationRoute } from "./infrastructure/api/express/routes/formation/delete.formation.route.js";
+import { ListModuleUseCase } from "./usecases/module_usecase/list.module.usecase.js";
+import { ListModuleRoute } from "./infrastructure/api/express/routes/module/list.module.route.js";
 
 async function main() {
 
@@ -95,6 +97,10 @@ async function main() {
             const getProfileUsecase = GetProfileUsecase.create(userRepository);
         const createModuleUsecase =
   CreateModuleUseCase.create(moduleRepository);
+     const listModuleUsecase = ListModuleUseCase.create(moduleRepository);
+
+     const listModuleRoute = ListModuleRoute.create(listModuleUsecase)
+
 
         // ─────────────────────────────
         // ROUTES AUTH
@@ -140,7 +146,8 @@ async function main() {
             detailFormationRoute,
             deleteFormationRoute, // ✅ AJOUT IMPORTANT
         //Module
-            createModuleRoute
+            createModuleRoute,
+            listModuleRoute
         ]);
 
         const PORT = Number(process.env.PORT) || 8000;

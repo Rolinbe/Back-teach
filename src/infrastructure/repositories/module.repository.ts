@@ -1,4 +1,4 @@
-import type { PrismaClient } from "@prisma/client";
+import type { Prisma, PrismaClient } from "@prisma/client";
 
 import type {
   ModuleGateway,
@@ -6,6 +6,7 @@ import type {
 } from "../../domain/gateways/module.gateway.js";
 
 import { Module } from "../../domain/entities/Module.js";
+import { PaginatedResult } from "../../shared/constant.js";
 
 export class ModuleRepositoryPrisma
 implements ModuleGateway {
@@ -14,6 +15,8 @@ implements ModuleGateway {
     private readonly prisma: PrismaClient
   ) {}
 
+    
+
   public static create(prisma: PrismaClient) {
     return new ModuleRepositoryPrisma(prisma);
   }
@@ -21,6 +24,62 @@ implements ModuleGateway {
   // ─────────────────────────────
   // CREATE
   // ─────────────────────────────
+public async findAll(
+  filters: ModuleQueryFilters = {}
+): Promise<PaginatedResult<Module>> {
+
+    const {
+       
+        search,
+      
+        page = 1,
+        limit = 12,
+       
+    } = filters;
+
+    const skip = (page - 1) * limit;
+
+    const where: Prisma.ModuleWhereInput = {
+    
+
+        ...(search && {
+            OR: [
+                {
+                    titre: {
+                        contains: search,
+                        mode: "insensitive"
+                    }
+                },
+                {
+                    description: {
+                        contains: search,
+                        mode: "insensitive"
+                    }
+                }
+            ]
+        })
+    };
+
+    const [data, total] = await Promise.all([
+        this.prisma.module.findMany({
+            where,
+            skip,
+            take: limit
+        }),
+
+        this.prisma.module.count({ where })
+    ]);
+
+    return {
+        data: data.map(f => this.toDomain(f)),
+        total,
+        page,
+        limit,
+        totalPages: Math.ceil(total / limit),
+        hasNextPage: page * limit < total,
+        hasPrevPage: page > 1
+    };
+}
 
   public async create(module: Module): Promise<Module> {
     const created = await this.prisma.module.create({
@@ -54,9 +113,7 @@ implements ModuleGateway {
     const data = await this.prisma.module.findMany({
       where: {
         formationId,
-        ...(filters?.estGratuit !== undefined && {
-          estGratuit: filters.estGratuit
-        }),
+      
         ...(filters?.search && {
           titre: {
             contains: filters.search,

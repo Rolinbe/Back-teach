@@ -16,6 +16,11 @@ import { LoginUsecase } from "./usecases/auth_usecase/login.usecase.js";
 import { RefreshUsecase } from "./usecases/auth_usecase/refresh.usecase.js";
 import { LogoutUsecase } from "./usecases/auth_usecase/logout.usecase.js";
 
+import { CreateModuleUseCase } from "./usecases/module_usecase/create_module_usecase.js";
+
+import { CreateModuleRoute } from "./infrastructure/api/express/routes/module/create.module.route.js";
+import { ModuleRepositoryPrisma } from "./infrastructure/repositories/module.repository.js";
+
 import { RegisterUserRoute } from "./infrastructure/api/express/routes/auth/register-user.route.js";
 import { LoginRoute } from "./infrastructure/api/express/routes/auth/login.route.js";
 import { RefreshRoute } from "./infrastructure/api/express/routes/auth/refresh.route.js";
@@ -48,6 +53,11 @@ async function main() {
         // ─────────────────────────────
         const userRepository = UserRepositoryPrisma.create(prisma);
         const formationRepository = FormationRepositoryPrisma.create(prisma);
+        const moduleRepository = ModuleRepositoryPrisma.create(prisma);
+
+
+
+
         
 
         // ─────────────────────────────
@@ -83,6 +93,8 @@ async function main() {
         const listFormationUsecase =
             ListFormationUseCase.create(formationRepository);
             const getProfileUsecase = GetProfileUsecase.create(userRepository);
+        const createModuleUsecase =
+  CreateModuleUseCase.create(moduleRepository);
 
         // ─────────────────────────────
         // ROUTES AUTH
@@ -107,6 +119,9 @@ async function main() {
 
         const listFormationRoute =
             ListFormationRoute.create(listFormationUsecase);
+        
+        const createModuleRoute =
+  CreateModuleRoute.create(createModuleUsecase);
 
         // ─────────────────────────────
         // API BOOTSTRAP
@@ -118,12 +133,14 @@ async function main() {
             logoutRoute,
             profileRoute,
             adminRoute,
-
+         //Formations
             createFormationRoute,
             listFormationRoute,
             updateFormationRoute,
             detailFormationRoute,
-            deleteFormationRoute // ✅ AJOUT IMPORTANT
+            deleteFormationRoute, // ✅ AJOUT IMPORTANT
+        //Module
+            createModuleRoute
         ]);
 
         const PORT = Number(process.env.PORT) || 8000;

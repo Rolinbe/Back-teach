@@ -15,9 +15,15 @@ export interface ModuleProps {
     prerequisIds: string[];
 
     estGratuit: boolean;
+    image?: string | null; 
+    tuto?:   string | null;
+      // RG-FO-012
+        // RG-FO-012
+    
 
     createdAt: Date;
     updatedAt: Date;
+
 }
 
 export class Module {
@@ -30,14 +36,16 @@ export class Module {
         formationId: string;
 
         titre: string;
-        description?: string | null;
+        description?: string | null | undefined;
 
         ordre: number;
         duree: number;
+        image?: string | null;
+        tuto?: string | null;
 
-        prerequisIds?: string[];
+        prerequisIds?: string[] | undefined;
 
-        estGratuit?: boolean;
+        estGratuit?: boolean | undefined;
     }): Module {
 
         if (input.titre.trim().length < 3) {
@@ -74,6 +82,8 @@ export class Module {
             ordre: input.ordre,
 
             duree: input.duree,
+            image: input.image ?? null,
+            tuto: input.tuto ?? null,
 
             prerequisIds:
                 input.prerequisIds ?? [],
@@ -87,12 +97,9 @@ export class Module {
         });
     }
 
-    public static reconstitute(
-        props: ModuleProps
-    ): Module {
-
-        return new Module(props);
-    }
+    public static reconstitute(props: ModuleProps): Module {
+       return new Module(props);
+     }
 
     get id() {
         return this.props.id;
@@ -133,6 +140,8 @@ export class Module {
     get updatedAt() {
         return this.props.updatedAt;
     }
+    get image(){ return this.props.image;}
+    get tuto(){return this.props.tuto;}
 
     public estAccessible(
         modulesCompletes: string[]
@@ -153,35 +162,68 @@ export class Module {
         );
     }
 
-    public mettreAJour(input: {
-        titre?: string;
-        description?: string | null;
-        duree?: number;
-        estGratuit?: boolean;
-    }): Module {
+    public update(props: Partial<{
+    titre: string;
+    description: string | null;
 
-        return Module.reconstitute({
-            ...this.props,
+    ordre: number;
+    duree: number;
 
-            titre:
-                input.titre?.trim() ??
-                this.props.titre,
+    prerequisIds: string[];
 
-            description:
-                input.description ??
-                this.props.description,
+    estGratuit: boolean;
 
-            duree:
-                input.duree ??
-                this.props.duree,
+    image: string | null;
+    tuto: string | null;
+}>): Module {
 
-            estGratuit:
-                input.estGratuit ??
-                this.props.estGratuit,
+    return Module.reconstitute({
+        id: this.props.id,
 
-            updatedAt: new Date(),
-        });
-    }
+        formationId: this.props.formationId,
+
+        titre:
+            props.titre?.trim() ??
+            this.props.titre,
+
+        description:
+            props.description !== undefined
+                ? props.description
+                : this.props.description,
+
+        ordre:
+            props.ordre ??
+            this.props.ordre,
+
+        duree:
+            props.duree ??
+            this.props.duree,
+
+        prerequisIds:
+            props.prerequisIds ??
+            this.props.prerequisIds,
+
+        estGratuit:
+            props.estGratuit ??
+            this.props.estGratuit,
+
+        image:
+            props.image !== undefined
+                ? props.image
+                : this.props.image ?? null,
+
+        tuto:
+            props.tuto !== undefined
+                ? props.tuto
+                : this.props.tuto ?? null,
+
+        createdAt:
+            this.props.createdAt,
+
+        updatedAt:
+            new Date(),
+    });
+}
 
     public toPublic() {
 
@@ -202,6 +244,8 @@ export class Module {
 
             prerequisIds:
                 this.props.prerequisIds,
+            image: this.props.image,
+            tuto: this.props.tuto,
 
             estGratuit:
                 this.props.estGratuit,

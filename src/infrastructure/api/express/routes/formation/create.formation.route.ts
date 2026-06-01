@@ -11,6 +11,7 @@ import { upload } from "../../../../storage/multi.config.js";
 
 import { Volet, FormationNiveau } from "../../../../../shared/constant.js";
 import { VoletValues, FormationNiveauValues } from "../../../../../shared/runtime.js";
+import { CloudinaryValidator } from "../../../../media/cloudinary.validator.js";
 
 /**
  * @swagger
@@ -112,10 +113,7 @@ export class CreateFormationRoute implements Route {
             rbacMiddleware(["ADMIN", "PEDAGOGIQUE", "FORMATEUR"]),
 
             // ⚠️ IMPORTANT: field names MUST match frontend/swagger
-            upload.fields([
-                { name: "imageUrl", maxCount: 1 },
-                { name: "previewUrl", maxCount: 1 }
-            ])
+          
         ];
     }
 
@@ -127,6 +125,17 @@ export class CreateFormationRoute implements Route {
     try {
 
       const user = req.user as any;
+       const files = req.files as any;
+      
+            const imageRaw =
+              files?.imageUrl?.[0]?.path ?? req.body.imageUrl ?? null;
+      
+            const tutoRaw =
+              files?.previewUrl?.[0]?.path ?? req.body.previewUrl ?? null;
+      
+            // ⚠️ IMPORTANT: await obligatoire (sinon Promise<void>)
+            const imageUrl = await CloudinaryValidator.validateImage(imageRaw);
+            const previewUrl = await CloudinaryValidator.validateVideo(tutoRaw);
 
       const {
         titre,
@@ -135,8 +144,7 @@ export class CreateFormationRoute implements Route {
         volet,
         niveau,
         dureeEstimee,
-        imageUrl,
-        previewUrl,
+       
       } = req.body;
 
       const objectifsArray =

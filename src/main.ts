@@ -43,6 +43,8 @@ import { DeleteFormationUseCase } from "./usecases/formaation_usecase/delete.for
 import { DeleteFormationRoute } from "./infrastructure/api/express/routes/formation/delete.formation.route.js";
 import { ListModuleUseCase } from "./usecases/module_usecase/list.module.usecase.js";
 import { ListModuleRoute } from "./infrastructure/api/express/routes/module/list.module.route.js";
+import { GetDetailModuleUseCase } from "./usecases/module_usecase/detail.module.usecase.js";
+import { DetailModuleRoute } from "./infrastructure/api/express/routes/module/detail.module.route.js";
 
 async function main() {
 
@@ -77,6 +79,7 @@ async function main() {
         const logoutUsecase = LogoutUsecase.create();
         const detailFormationUsecase =
         GetDetailFormationUseCase.create(formationRepository);
+        const detailModuleUsecase = GetDetailModuleUseCase.create(moduleRepository);
         const updateFormationUsecase =
                       UpdateFormationUseCase.create(formationRepository);
         const deleteFormationUsecase = DeleteFormationUseCase.create(formationRepository)
@@ -85,6 +88,7 @@ async function main() {
         const detailFormationRoute =
     DetailFormationRoute.create(detailFormationUsecase);
         const deleteFormationRoute = DeleteFormationRoute.create(deleteFormationUsecase)
+        const detailModuleRoute = DetailModuleRoute.create(detailModuleUsecase)
 
         // ─────────────────────────────
         // USECASES FORMATION
@@ -147,7 +151,9 @@ async function main() {
             deleteFormationRoute, // ✅ AJOUT IMPORTANT
         //Module
             createModuleRoute,
-            listModuleRoute
+            listModuleRoute,
+            detailModuleRoute
+            
         ]);
 
         const PORT = Number(process.env.PORT) || 8000;

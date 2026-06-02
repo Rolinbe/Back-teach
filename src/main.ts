@@ -52,6 +52,8 @@ import { DeleteModuleRoute } from "./infrastructure/api/express/routes/module/de
 import { SupportRepositoryPrisma } from "./infrastructure/repositories/support.repository.js";
 import { CreateSupportUseCase } from "./usecases/support_usecase/support.usecase.js";
 import { CreateSupportRoute } from "./infrastructure/api/express/routes/support/add.support.route.js";
+import { ListSupportUsecase } from "./usecases/support_usecase/list.support.usecase.js";
+import { ListSupportRoute } from "./infrastructure/api/express/routes/support/list.support.route.js";
 
 async function main() {
 
@@ -93,6 +95,7 @@ async function main() {
         const updateModuleRoute = UpdateModuleRoute.create(updateModuleUseCase)
         const updateFormationUsecase =
                       UpdateFormationUseCase.create(formationRepository);
+        const listSupportUseCase = ListSupportUsecase.create(supportRepository);
         const deleteFormationUsecase = DeleteFormationUseCase.create(formationRepository)
         const updateFormationRoute =
         UpdateFormationRoute.create(updateFormationUsecase);
@@ -102,6 +105,7 @@ async function main() {
         const detailModuleRoute = DetailModuleRoute.create(detailModuleUsecase)
         const deleteModuleUseCase = DeleteModuleUseCase.create(moduleRepository)
         const deletemoduleroute = DeleteModuleRoute.create(deleteModuleUseCase)
+        const listSupportRoute = ListSupportRoute.create(listSupportUseCase)
         // ─────────────────────────────
         // USECASES FORMATION
         // ─────────────────────────────
@@ -171,7 +175,8 @@ async function main() {
             updateModuleRoute,
             deletemoduleroute,
         //support
-            addSupportRoute
+            addSupportRoute,
+            listSupportRoute
             
         ]);
 

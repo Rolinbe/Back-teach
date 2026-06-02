@@ -17,7 +17,7 @@ export interface SupportQueryFilters {
 
   type?: TypeSupport;
   status?: SupportStatus;   // ✅ IMPORTANT FIX
-  accesslevel?: AccessLevel
+  accessLevel?: AccessLevel;
 
   sortBy?: "createdAt" ;
   sortOrder?: "asc" | "desc";

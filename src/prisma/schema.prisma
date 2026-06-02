@@ -165,7 +165,6 @@ model Module {
 
   prerequisIds     String[]
   image            String?
-  tuto             String?
 
   estGratuit       Boolean     @default(false)
 

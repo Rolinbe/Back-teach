@@ -9,7 +9,7 @@ export interface CreateModuleDTO {
   prerequisIds?: string[];
   estGratuit?: boolean;
   image?: string | null;
-  tuto?: string | null;
+
 }
 
 export interface UpdateModuleDTO {
@@ -30,5 +30,5 @@ export interface UpdateModuleDTO {
 
     image?: string | null;
 
-    tuto?: string | null;
+
 }

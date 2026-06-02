@@ -16,9 +16,6 @@ export interface ModuleProps {
 
     estGratuit: boolean;
     image?: string | null; 
-    tuto?:   string | null;
-      // RG-FO-012
-        // RG-FO-012
     
 
     createdAt: Date;
@@ -83,7 +80,7 @@ export class Module {
 
             duree: input.duree,
             image: input.image ?? null,
-            tuto: input.tuto ?? null,
+         
 
             prerequisIds:
                 input.prerequisIds ?? [],
@@ -141,7 +138,7 @@ export class Module {
         return this.props.updatedAt;
     }
     get image(){ return this.props.image;}
-    get tuto(){return this.props.tuto;}
+   
 
     public estAccessible(
         modulesCompletes: string[]
@@ -212,10 +209,7 @@ export class Module {
                 ? props.image
                 : this.props.image ?? null,
 
-        tuto:
-            props.tuto !== undefined
-                ? props.tuto
-                : this.props.tuto ?? null,
+      
 
         createdAt:
             this.props.createdAt,
@@ -245,7 +239,7 @@ export class Module {
             prerequisIds:
                 this.props.prerequisIds,
             image: this.props.image,
-            tuto: this.props.tuto,
+         
 
             estGratuit:
                 this.props.estGratuit,

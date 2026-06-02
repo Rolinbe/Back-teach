@@ -32,7 +32,7 @@ export class CreateModuleUseCase {
       ordre: dto.ordre,
       duree: dto.duree,
       image: dto.image ?? null,
-      tuto: dto.tuto ?? null,
+   
       prerequisIds: dto.prerequisIds,
       estGratuit: dto.estGratuit
     });

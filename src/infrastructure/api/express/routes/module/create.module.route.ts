@@ -47,10 +47,6 @@ import { CloudinaryValidator } from "../../../../media/cloudinary.validator.js";
    *               image:
    *                  type: string
    *                  exemple: "https://res.cloudinary.com/.../image.jpg"
-   *               tuto:
-   *                 type: string
-   *                 exemple: "https://res.cloudinary.com/.../video.mp4"
-   * 
    *               prerequisIds:
    *                 type: array
    *                 items:
@@ -98,14 +94,13 @@ public getHandler(): RequestHandler {
       const imageRaw =
         files?.image?.[0]?.path ?? req.body.image ?? null;
 
-      const tutoRaw =
-        files?.tuto?.[0]?.path ?? req.body.tuto ?? null;
+    
 
       // ⚠️ IMPORTANT: await obligatoire (sinon Promise<void>)
       const image = await CloudinaryValidator.validateImage(imageRaw);
-      const tuto = await CloudinaryValidator.validateVideo(tutoRaw);
 
-      if (!image || !tuto) {
+
+      if (!image) {
         res.status(400).json({
           error: "Image et vidéo obligatoires"
         });
@@ -127,7 +122,7 @@ public getHandler(): RequestHandler {
         estGratuit: req.body.estGratuit === "true",
 
         image,
-        tuto
+        
       });
 
       return res.status(201).json({

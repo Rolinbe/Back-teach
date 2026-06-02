@@ -29,7 +29,6 @@ export class UpdateModuleUseCase{
         if(dto.ordre ! ==undefined){updateData.ordre = dto.ordre}
         if(dto.estGratuit !==undefined){updateData.estGratuit = dto.estGratuit}
         if(dto.image !==undefined){updateData.image = dto.image}
-        if(dto.tuto !== undefined){updateData.tuto = dto.tuto}
         if(dto.prerequisIds !== undefined){updateData.prerequisIds = dto.prerequisIds}
        const updatemodule  = module.update(updateData)
        return await this.moduleGateway.update(updatemodule)

@@ -48,8 +48,6 @@ import { rbacMiddleware } from "../../middlewares/role.middleware";
  *               image:
  *                 type: string
  *                
- *               tuto:
- *                 type: string
  *                 
  *
  *     responses:
@@ -114,8 +112,7 @@ export class UpdateModuleRoute implements Route{
                     duree,
                     prerequisIds,
                     estGratuit,
-                    image,
-                    tuto
+                    image
                 } = req.body
 
                 if (!moduleId) {
@@ -133,8 +130,7 @@ export class UpdateModuleRoute implements Route{
                     duree,
                     prerequisIds,
                     estGratuit,
-                    image,
-                    tuto
+                    image
                 })
             return res.status(200).json({
           success: true,

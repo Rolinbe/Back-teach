@@ -197,7 +197,7 @@ public async findAll(
       ordre: module.ordre,
       duree: module.duree,
       image: module.image ?? null,
-      tuto: module.tuto ?? null,
+  
       prerequisIds: module.prerequisIds,
       estGratuit: module.estGratuit,
       createdAt: module.createdAt,
@@ -214,7 +214,6 @@ public async findAll(
       ordre: raw.ordre,
       duree: raw.duree,
       image: raw.image ?? null,
-      tuto: raw.tuto ?? null,
       prerequisIds: raw.prerequisIds ?? [],
       estGratuit: raw.estGratuit,
       createdAt: raw.createdAt,

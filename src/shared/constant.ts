@@ -19,7 +19,20 @@ export type FormationNiveau = 'DEBUTANT' | 'INTERMEDIAIRE' | 'AVANCE';
  * Durée en MINUTES
  * (IMPORTANT: cohérent backend + frontend + quiz engine)
  */
+export const ACCESSLEVEL = {
+  FREE: "FREE",
+  PREMIUM: "PREMIUM",
+  VIP: "VIP"
+}
 
+export type AccessLevel = typeof ACCESSLEVEL[keyof typeof ACCESSLEVEL]
+
+export const SUPPORTSTATUS = {
+  BROUILLON: "BROUILLON",
+  PUBLIE: "PUBLIE",
+  ARCHIVE: "ARCHIVE"
+}
+export type SupportStatus =  typeof SUPPORTSTATUS[keyof typeof SUPPORTSTATUS]
 // 2 heures minimum
 export const FORMATION_DUREE_MIN = 120;
 

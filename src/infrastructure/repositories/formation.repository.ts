@@ -96,7 +96,7 @@ export class FormationRepositoryPrisma implements FormationGateway {
         });
 
         return this.toDomain(created);
-    }
+    } 
 
     // ─────────────────────────────
     // FIND BY ID
@@ -172,9 +172,7 @@ export class FormationRepositoryPrisma implements FormationGateway {
         });
     }
 
-    // ─────────────────────────────
-    // FIND ALL (FIXED GATEWAY)
-    // ─────────────────────────────
+
 public async findAll(
   filters: FormationQueryFilters = {}
 ): Promise<PaginatedResult<Formation>> {
@@ -248,7 +246,6 @@ public async findPublishedByVolet(
 ): Promise<PaginatedResult<Formation>> {
 
         const {
-            
             niveau,
             search,
             page = 1,

@@ -6,6 +6,9 @@ datasource db {
   provider = "postgresql"
 }
 
+// ============================================
+// NIVEAU 1 : UTILISATEURS
+// ============================================
 model User {
   id                String        @id @default(uuid())
   email             String        @unique
@@ -36,9 +39,14 @@ model User {
   updatedAt         DateTime      @updatedAt
   volet             Volet         @default(FREELANCE)
 
+  progressions      Progression[]
+
   @@map("users")
 }
 
+// ============================================
+// NIVEAU 2 : FORMATION
+// ============================================
 model Formation {
   id             String          @id @default(uuid())
   titre          String
@@ -57,12 +65,16 @@ model Formation {
   noteMoyenne    Float?
   createdAt      DateTime        @default(now())
   updatedAt      DateTime        @updatedAt
+
   modules        Module[]
   progressions   Progression[]
 
   @@map("formations")
 }
 
+// ============================================
+// NIVEAU 3 : MODULE
+// ============================================
 model Module {
   id           String    @id @default(uuid())
   formationId  String
@@ -75,24 +87,51 @@ model Module {
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
   image        String?
+
   formation    Formation @relation(fields: [formationId], references: [id], onDelete: Cascade)
-  supports     Support[]
+  cours        Cours[]   // Un module contient plusieurs cours
 
   @@index([formationId])
   @@map("modules")
 }
 
+// ============================================
+// NIVEAU 4 : COURS (NOUVEAU)
+// ============================================
+model Cours {
+  id             String        @id @default(uuid())
+  moduleId       String
+  titre          String
+  description    String?
+  ordre          Int
+  dureeMinutes   Int           // Durée du cours en minutes
+  typeCours      TypeCours     @default(THEORIQUE)
+  resume         String?       @db.VarChar(500)
+  estGratuit     Boolean       @default(false)
+  estDebloque    Boolean       @default(false)
+  vueCount       Int           @default(0)
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  module         Module        @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  support        Support?      // Chaque cours a UN support (optionnel pour les cours de type QUIZ)
+
+  @@index([moduleId])
+  @@map("cours")
+}
+
+// ============================================
+// NIVEAU 5 : SUPPORT (lié au COURS)
+// ============================================
 model Support {
   id               String        @id @default(uuid())
-  moduleId         String
+  coursId          String        // ← Changement: lié à Cours, plus à Module
   titre            String
   type             TypeSupport
   urlFichier       String
   tailleMo         Float?
-  dureeSecondes    Int?
-  ordre            Int
-  createdAt        DateTime      @default(now())
-  updatedAt        DateTime      @updatedAt
+  dureeSecondes    Int?          // Pour VIDEO et AUDIO
+  ordre            Int           @default(1)
   accessLevel      AccessLevel   @default(FREE)
   description      String?
   isOfflineAllowed Boolean       @default(false)
@@ -100,14 +139,20 @@ model Support {
   mimeType         String?
   status           SupportStatus @default(PUBLIE)
   version          Int           @default(1)
-  module           Module        @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
 
-  @@index([moduleId])
+  cours            Cours         @relation(fields: [coursId], references: [id], onDelete: Cascade)
+
+  @@index([coursId])
   @@index([status])
   @@index([type])
   @@map("supports")
 }
 
+// ============================================
+// PROGRESSION (suivi apprenant)
+// ============================================
 model Progression {
   id                String            @id @default(uuid())
   userId            String
@@ -118,15 +163,22 @@ model Progression {
   dateDebut         DateTime          @default(now())
   dateFin           DateTime?
   dureeFormationMin Int
-  modules           Json
+  coursProgressions Json              // Stocke la progression par cours {coursId: {statut, tempsPasse}}
   createdAt         DateTime          @default(now())
   updatedAt         DateTime          @updatedAt
+
+  user              User              @relation(fields: [userId], references: [id], onDelete: Cascade)
   formation         Formation         @relation(fields: [formationId], references: [id], onDelete: Cascade)
 
+  @@unique([userId, formationId])
   @@index([userId])
   @@index([formationId])
   @@map("progressions")
 }
+
+// ============================================
+// ENUMS
+// ============================================
 
 enum Role {
   ADMIN
@@ -148,17 +200,37 @@ enum Volet {
   FREELANCE
 }
 
-enum EnrollmentStatus {
-  ACTIVE
-  COMPLETED
-  SUSPENDED
-  CANCELLED
-}
-
 enum FormationNiveau {
   DEBUTANT
   INTERMEDIAIRE
   AVANCE
+}
+
+enum FormationStatus {
+  BROUILLON
+  EN_REVUE
+  PUBLIE
+  ARCHIVE
+  EN_MAINTENANCE
+  RECTIFIE
+}
+
+enum TypeCours {
+  THEORIQUE
+  PRATIQUE
+  QUIZ
+  PROJET
+}
+
+enum TypeSupport {
+  VIDEO
+  PDF
+  PPT
+  PPTX
+  AUDIO
+  TEXTE
+  SLIDES
+  EXERCICE_PRATIQUE
 }
 
 enum AccessLevel {
@@ -171,24 +243,6 @@ enum SupportStatus {
   BROUILLON
   PUBLIE
   ARCHIVE
-}
-
-enum FormationStatus {
-  BROUILLON
-  EN_REVUE
-  PUBLIE
-  ARCHIVE
-  EN_MAINTENANCE
-  RECTIFIE
-}
-
-enum TypeSupport {
-  VIDEO
-  PDF
-  AUDIO
-  TEXTE
-  SLIDES
-  EXERCICE_PRATIQUE
 }
 
 enum NiveauProgression {

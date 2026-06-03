@@ -50,10 +50,27 @@ import { UpdateModuleRoute } from "./infrastructure/api/express/routes/module/up
 import { DeleteModuleUseCase } from "./usecases/module_usecase/delete.module.usecase.js";
 import { DeleteModuleRoute } from "./infrastructure/api/express/routes/module/delete.module.route.js";
 import { SupportRepositoryPrisma } from "./infrastructure/repositories/support.repository.js";
-import { CreateSupportUseCase } from "./usecases/support_usecase/support.usecase.js";
+import { CreateSupportUseCase } from "./usecases/support_usecase/.create.support.usecase.js";
 import { CreateSupportRoute } from "./infrastructure/api/express/routes/support/add.support.route.js";
 import { ListSupportUsecase } from "./usecases/support_usecase/list.support.usecase.js";
 import { ListSupportRoute } from "./infrastructure/api/express/routes/support/list.support.route.js";
+import { CoursRepositoryPrisma } from "./infrastructure/repositories/cours.repository.js";
+import { CreateCoursUseCase } from "./usecases/cours_usecase/create.cours.usecase.js";
+import { ListCoursUseCase } from "./usecases/cours_usecase/list.cours.usecase.js";
+import { DetailCoursUseCase } from "./usecases/cours_usecase/list.detail.cours.js";
+import { UpdateCoursUseCase } from "./usecases/cours_usecase/update.cours.usecase.js";
+import { DeleteCoursUseCase } from "./usecases/cours_usecase/delete.cours.usecase.js";
+import { CreateCoursRoute } from "./infrastructure/api/express/routes/cours/create.cours.route.js";
+import { ListCoursRoute } from "./infrastructure/api/express/routes/cours/list.cours.route.js";
+import { DetailCoursRoute } from "./infrastructure/api/express/routes/cours/list.detail.cours.route.js";
+import { UpdateCoursRoute } from "./infrastructure/api/express/routes/cours/update.cours.route.js";
+import { DeleteCoursRoute } from "./infrastructure/api/express/routes/cours/delete.cours.route.js";
+import { DetailSupportUseCase } from "./usecases/support_usecase/list.detail.support.usecase.js";
+import { UpdateSupportUseCase } from "./usecases/support_usecase/update.support.usecase.js";
+import { DeleteSupportUseCase } from "./usecases/support_usecase/delete.support.usecase.js";
+import { DetailSupportRoute } from "./infrastructure/api/express/routes/support/list.detail.support.route.js";
+import { UpdateSupportRoute } from "./infrastructure/api/express/routes/support/update.support.route.js";
+import { DeleteSupportRoute } from "./infrastructure/api/express/routes/support/delete.support.route.js";
 
 async function main() {
 
@@ -68,9 +85,26 @@ async function main() {
         const formationRepository = FormationRepositoryPrisma.create(prisma);
         const moduleRepository = ModuleRepositoryPrisma.create(prisma);
         const supportRepository = SupportRepositoryPrisma.create(prisma);
+        const coursRepository = CoursRepositoryPrisma.create(prisma)
 
 
 
+//cours
+//usecases
+const createCoursUsecase = CreateCoursUseCase.create(coursRepository)
+const listCoursUsecase  = ListCoursUseCase.create(coursRepository)
+const listDetailCoursUsecase = DetailCoursUseCase.create(coursRepository, supportRepository)
+const updateCoursUsecase = UpdateCoursUseCase.create(coursRepository,supportRepository)
+const deleteCoursUsecase =DeleteCoursUseCase.create(coursRepository, supportRepository)
+
+
+//route
+
+const createCoursRoute = CreateCoursRoute.create(createCoursUsecase)
+const listCoursRoute  = ListCoursRoute.create(listCoursUsecase)
+const detailCoursRoute = DetailCoursRoute.create(listDetailCoursUsecase)
+const updateCoursRoute = UpdateCoursRoute.create(updateCoursUsecase)
+const deleteCoursRoute = DeleteCoursRoute.create(deleteCoursUsecase)
 
         
 
@@ -95,7 +129,7 @@ async function main() {
         const updateModuleRoute = UpdateModuleRoute.create(updateModuleUseCase)
         const updateFormationUsecase =
                       UpdateFormationUseCase.create(formationRepository);
-        const listSupportUseCase = ListSupportUsecase.create(supportRepository);
+       
         const deleteFormationUsecase = DeleteFormationUseCase.create(formationRepository)
         const updateFormationRoute =
         UpdateFormationRoute.create(updateFormationUsecase);
@@ -105,7 +139,23 @@ async function main() {
         const detailModuleRoute = DetailModuleRoute.create(detailModuleUsecase)
         const deleteModuleUseCase = DeleteModuleUseCase.create(moduleRepository)
         const deletemoduleroute = DeleteModuleRoute.create(deleteModuleUseCase)
+  
+//SUpport
+//Usecase
+        const listSupportUseCase = ListSupportUsecase.create(supportRepository);
+        const addSupportUseCase = CreateSupportUseCase.create(supportRepository)
+        const listDetailSupportUsecase = DetailSupportUseCase.create(supportRepository, coursRepository)
+        const updateSupportUsecase = UpdateSupportUseCase.create(supportRepository)
+        const deleteSupportUsecase = DeleteSupportUseCase.create(supportRepository)
+//route
+
+        const addSupportRoute = CreateSupportRoute.create(addSupportUseCase)
         const listSupportRoute = ListSupportRoute.create(listSupportUseCase)
+        const listDetailRoute = DetailSupportRoute.create(listDetailSupportUsecase)
+        const updateSupportRoute = UpdateSupportRoute.create(updateSupportUsecase)
+        const deleteSupportRoute = DeleteSupportRoute.create(deleteSupportUsecase)
+ 
+
         // ─────────────────────────────
         // USECASES FORMATION
         // ─────────────────────────────
@@ -120,8 +170,9 @@ async function main() {
      const listModuleUsecase = ListModuleUseCase.create(moduleRepository);
 
      const listModuleRoute = ListModuleRoute.create(listModuleUsecase)
-     const addSupportUseCase = CreateSupportUseCase.create(supportRepository, moduleRepository)
-     const addSupportRoute = CreateSupportRoute.create(addSupportUseCase)
+
+
+     
 
 
 
@@ -174,9 +225,18 @@ async function main() {
             detailModuleRoute,
             updateModuleRoute,
             deletemoduleroute,
+        //cours
+        createCoursRoute,
+        listCoursRoute,
+        listDetailRoute,
+        updateCoursRoute,
+        deleteCoursRoute,
         //support
             addSupportRoute,
-            listSupportRoute
+            listSupportRoute,
+            listDetailRoute,
+            updateSupportRoute,
+            deleteSupportRoute
             
         ]);
 

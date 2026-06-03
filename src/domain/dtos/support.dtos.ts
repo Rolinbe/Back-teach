@@ -10,78 +10,105 @@ import {
  * ─────────────────────────────────────────────
  * CREATE SUPPORT DTO
  * ─────────────────────────────────────────────
- * utilisé par UseCase (input)
  */
-export interface CreateSupportDTO {
-  moduleId: string;
-
+export type CreateSupportInputDTO = {
+  coursId: string;
   titre: string;
   description?: string | null;
-
-  type: TypeSupport;
-
+  type: string;
   urlFichier: string;
   mimeType?: string | null;
-
   tailleMo?: number | null;
   dureeSecondes?: number | null;
-
   ordre: number;
+  accessLevel?: string;
+  createurId: string;
+};
 
-  accessLevel?: AccessLevel;
-}
-
-/**
- * ─────────────────────────────────────────────
- * UPDATE SUPPORT DTO
- * ─────────────────────────────────────────────
- */
-export interface UpdateSupportDTO {
-  supportId: string;
-
-  titre?: string;
-  description?: string | null;
-
-  type?: TypeSupport;
-
-  urlFichier?: string;
-  mimeType?: string | null;
-
-  tailleMo?: number | null;
-  dureeSecondes?: number | null;
-
-  ordre?: number;
-
-  accessLevel?: AccessLevel;
-
-  status?: SupportStatus;
-}
-/**
- * ─────────────────────────────────────────────
- * SUPPORT RESPONSE DTO
- * ─────────────────────────────────────────────
- */
-export interface SupportResponseDTO {
+export type CreateSupportOutputDTO = {
   id: string;
-  moduleId: string;
-
+  coursId: string;
   titre: string;
   description: string | null;
-
-  type: TypeSupport;
-
+  type: string;
   urlFichier: string;
-
-  ordre: number;
-
+  mimeType: string | null;
+  tailleMo: number | null;
   dureeSecondes: number | null;
-
-  accessLevel: AccessLevel;
-
-  status: SupportStatus;
-
+  ordre: number;
   isStreamable: boolean;
   isOfflineAllowed: boolean;
-
+  accessLevel: string;
+  status: string;
+  version: number;
   createdAt: Date;
+};
+
+export interface UpdateSupportDTO {
+  supportId: string;
+  titre?: string;
+  description?: string | null;
+  ordre?: number;
+  accessLevel?: string;
+  status?: string;
+  // Note: 'type' n'est pas inclus car il ne peut pas être modifié après création
+}
+
+export interface DetailSupportResult {
+  id: string;
+  coursId: string;
+  titre: string;
+  description: string | null;
+  type: string;
+  urlFichier: string;
+  mimeType: string | null;
+  tailleMo: number | null;
+  dureeSecondes: number | null;
+  ordre: number;
+  isStreamable: boolean;
+  isOfflineAllowed: boolean;
+  accessLevel: string;
+  status: string;
+  version: number;
+  createdAt: Date;
+  updatedAt: Date;
+  cours?: {
+    id: string;
+    titre: string;
+    typeCours: string;
+    ordre: number;
+    dureeMinutes: number;
+    moduleId: string;
+    module?: {
+      id: string;
+      titre: string;
+      ordre: number;
+      formationId: string;
+      formation?: {
+        id: string;
+        titre: string;
+        volet: string;
+      };
+    };
+  };
+}
+
+export interface UpdateSupportResult {
+  id: string;
+  coursId: string;
+  titre: string;
+  description: string | null;
+  type: string;
+  urlFichier: string;
+  mimeType: string | null;
+  tailleMo: number | null;
+  dureeSecondes: number | null;
+  ordre: number;
+  isStreamable: boolean;
+  isOfflineAllowed: boolean;
+  accessLevel: string;
+  status: string;
+  version: number;
+  createdAt: Date;
+  updatedAt: Date;
 }

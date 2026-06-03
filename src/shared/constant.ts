@@ -15,6 +15,10 @@ export type SubscriptionStatus = 'TRIAL' | 'ACTIVE' | 'SUSPENDED' | 'CANCELLED' 
 export type FormationStatus = 'BROUILLON' | 'EN_REVUE' | 'PUBLIE' | 'ARCHIVE' | 'EN_MAINTENANCE'| 'RECTIFIE';
 export type FormationVolet = 'FREELANCE_ACADEMY' | 'BUSINESS_ACADEMY';
 export type FormationNiveau = 'DEBUTANT' | 'INTERMEDIAIRE' | 'AVANCE';
+export const FORMATION_DUREE_MIN = 120; // 2 heures minimum
+export const FORMATION_DUREE_MAX = 6000; // 100 heures maximum
+export const MODULE_MIN_COURS = 1; // Un module doit avoir au moins 1 cours
+export const FORMATION_MIN_MODULES = 3; // Une formation doit avoir au moins 3 modules
 /**
  * Durée en MINUTES
  * (IMPORTANT: cohérent backend + frontend + quiz engine)
@@ -34,10 +38,7 @@ export const SUPPORTSTATUS = {
 }
 export type SupportStatus =  typeof SUPPORTSTATUS[keyof typeof SUPPORTSTATUS]
 // 2 heures minimum
-export const FORMATION_DUREE_MIN = 120;
 
-// 100 heures maximum
-export const FORMATION_DUREE_MAX = 6000;
 
 // src/shared/constants/support.constant.ts
 
@@ -48,12 +49,20 @@ export const TYPE_SUPPORT = {
     TEXTE: "TEXTE",
     SLIDES: "SLIDES",
     EXERCICE: "EXERCICE",
+    PPT: "PPT",
+    PPTX: "PPTX"
 } as const;
 
 export type EnrollmentStatus = ' ACTIVE' | ' COMPLETED' | ' SUSPENDED' | 'CANCELLED'
  
- 
- 
+export const TYPE_COURS = {
+  THEORIQUE: "THEORIQUE",
+  PRATIQUE: "PRATIQUE",
+  QUIZ: "QUIZ",
+  PROJET: "PROJET",
+} as const;
+
+export type TypeCours = typeof TYPE_COURS[keyof typeof TYPE_COURS];
 
 export type TypeSupport =
     typeof TYPE_SUPPORT[keyof typeof TYPE_SUPPORT];

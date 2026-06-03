@@ -125,12 +125,12 @@ model Cours {
 // ============================================
 model Support {
   id               String        @id @default(uuid())
-  coursId          String        // ← Changement: lié à Cours, plus à Module
+  coursId          String        @unique  // ← ADD @unique HERE
   titre            String
   type             TypeSupport
   urlFichier       String
   tailleMo         Float?
-  dureeSecondes    Int?          // Pour VIDEO et AUDIO
+  dureeSecondes    Int?          // For VIDEO and AUDIO
   ordre            Int           @default(1)
   accessLevel      AccessLevel   @default(FREE)
   description      String?
@@ -150,9 +150,7 @@ model Support {
   @@map("supports")
 }
 
-// ============================================
-// PROGRESSION (suivi apprenant)
-// ============================================
+
 model Progression {
   id                String            @id @default(uuid())
   userId            String

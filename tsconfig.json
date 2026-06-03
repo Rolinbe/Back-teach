@@ -47,6 +47,6 @@
    
     "esModuleInterop": true
   },
-    "include": ["src"],
+    "include": ["src", "src/usecases/support_usecase/.create.support.usecase.ts"],
     "exclude": ["node_modules", "dist", "prisma.config.ts"],
 }

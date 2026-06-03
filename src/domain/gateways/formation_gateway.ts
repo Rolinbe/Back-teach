@@ -1,9 +1,7 @@
-// domain/gateways/FormationGateway.ts
+// src/domain/gateways/FormationGateway.ts
 
 import type { Formation } from "../entities/Formation.js";
-import type { Module } from "../entities/Module.js";
-import type { Support } from "../entities/Support.js";
-import type { Progression } from "../entities/Progression.js";
+
 
 import {
   Volet,
@@ -13,31 +11,31 @@ import {
 } from "../../shared/constant";
 
 // ─────────────────────────────
-// FILTERS PRO (clean + extensible)
+// FILTERS
 // ─────────────────────────────
 export interface FormationQueryFilters {
   page?: number;
   limit?: number;
-
   search?: string;
-
   volet?: Volet;
-  statut?: FormationStatus;   // ✅ IMPORTANT FIX
+  statut?: FormationStatus;
   niveau?: FormationNiveau;
-
   sortBy?: "createdAt" | "noteMoyenne" | "totalInscrits" | "dureeEstimee";
   sortOrder?: "asc" | "desc";
 }
 
+
+
+
+
+
+
 // ─────────────────────────────
-// GATEWAY PRINCIPAL FORMATION
+// FORMATION GATEWAY
 // ─────────────────────────────
 export interface FormationGateway {
-
   findAll(filters: FormationQueryFilters): Promise<PaginatedResult<Formation>>;
-
   findById(id: string): Promise<Formation | null>;
-
   findPublishedByVolet(
     volet: Volet,
     filters: FormationQueryFilters
@@ -48,3 +46,14 @@ export interface FormationGateway {
   delete(id: string): Promise<void>;
   incrementerInscrits(formationId: string): Promise<void>;
 }
+
+
+
+// ─────────────────────────────
+// COURS GATEWAY
+// ─────────────────────────────
+
+
+// ─────────────────────────────
+// SUPPORT GATEWAY
+// ─────────────────────────────

@@ -15,7 +15,7 @@ import { ListSupportUsecase } from "../../../../../usecases/support_usecase/list
  *     summary: Liste des supports
  *     description: Retourne les supports avec pagination et filtres
  *     tags:
- *       - Support
+ *       - Supports
  *
  *     security:
  *       - cookieAuth: []

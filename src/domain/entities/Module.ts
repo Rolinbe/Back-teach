@@ -1,251 +1,214 @@
-// src/domain/entities/module.entity.ts
+// src/domain/entities/module.entity.ts (version complète)
 
 import crypto from "crypto";
+import { MODULE_MIN_COURS } from "../../shared/constant";
 
 export interface ModuleProps {
-    id: string;
-    formationId: string;
-
-    titre: string;
-    description: string | null;
-
-    ordre: number;
-    duree: number;
-
-    prerequisIds: string[];
-
-    estGratuit: boolean;
-    image?: string | null; 
-    
-
-    createdAt: Date;
-    updatedAt: Date;
-
+  id: string;
+  formationId: string;
+  titre: string;
+  description: string | null;
+  ordre: number;
+  duree: number;
+  prerequisIds: string[];
+  estGratuit: boolean;
+  image?: string | null;
+  // Nombre de cours dans le module (peut être calculé ou stocké)
+  nombreCours: number;
+  createdAt: Date;
+  updatedAt: Date;
 }
 
 export class Module {
+  private constructor(private readonly props: ModuleProps) {}
 
-    private constructor(
-        private readonly props: ModuleProps
-    ) {}
-
-    public static create(input: {
-        formationId: string;
-
-        titre: string;
-        description?: string | null | undefined;
-
-        ordre: number;
-        duree: number;
-        image?: string | null;
-        tuto?: string | null;
-
-        prerequisIds?: string[] | undefined;
-
-        estGratuit?: boolean | undefined;
-    }): Module {
-
-        if (input.titre.trim().length < 3) {
-
-            throw new Error(
-                "Le titre du module est invalide"
-            );
-        }
-
-        if (input.ordre <= 0) {
-
-            throw new Error(
-                "L'ordre du module doit être supérieur à 0"
-            );
-        }
-
-        if (input.duree <= 0) {
-
-            throw new Error(
-                "La durée du module est invalide"
-            );
-        }
-
-        return new Module({
-            id: crypto.randomUUID(),
-
-            formationId: input.formationId,
-
-            titre: input.titre.trim(),
-
-            description:
-                input.description?.trim() ?? null,
-
-            ordre: input.ordre,
-
-            duree: input.duree,
-            image: input.image ?? null,
-         
-
-            prerequisIds:
-                input.prerequisIds ?? [],
-
-            estGratuit:
-                input.estGratuit ?? false,
-
-            createdAt: new Date(),
-
-            updatedAt: new Date(),
-        });
-    }
-
-    public static reconstitute(props: ModuleProps): Module {
-       return new Module(props);
-     }
-
-    get id() {
-        return this.props.id;
-    }
-
-    get formationId() {
-        return this.props.formationId;
-    }
-
-    get titre() {
-        return this.props.titre;
-    }
-
-    get description() {
-        return this.props.description;
-    }
-
-    get ordre() {
-        return this.props.ordre;
-    }
-
-    get duree() {
-        return this.props.duree;
-    }
-
-    get prerequisIds() {
-        return this.props.prerequisIds;
-    }
-
-    get estGratuit() {
-        return this.props.estGratuit;
-    }
-
-    get createdAt() {
-        return this.props.createdAt;
-    }
-
-    get updatedAt() {
-        return this.props.updatedAt;
-    }
-    get image(){ return this.props.image;}
-   
-
-    public estAccessible(
-        modulesCompletes: string[]
-    ): boolean {
-
-        if (
-            this.props.prerequisIds.length === 0
-        ) {
-
-            return true;
-        }
-
-        return this.props.prerequisIds.every(
-            (moduleId) =>
-                modulesCompletes.includes(
-                    moduleId
-                )
-        );
-    }
-
-    public update(props: Partial<{
+  // ─────────────────────────────────────────────
+  // FACTORY (CREATE)
+  // ─────────────────────────────────────────────
+  public static create(input: {
+    formationId: string;
     titre: string;
-    description: string | null;
-
+    description?: string | null | undefined;
     ordre: number;
     duree: number;
+    image?: string | null | undefined;
+    prerequisIds?: string[] | undefined;
+    estGratuit?: boolean | undefined;
+  }): Module {
+    // RG-MOD-001 : Titre valide
+    if (input.titre.trim().length < 3) {
+      throw new Error("Le titre du module doit contenir au moins 3 caractères");
+    }
 
-    prerequisIds: string[];
+    // RG-MOD-002 : Ordre valide
+    if (input.ordre <= 0) {
+      throw new Error("L'ordre du module doit être supérieur à 0");
+    }
 
-    estGratuit: boolean;
+    // RG-MOD-003 : Durée valide
+    if (input.duree <= 0) {
+      throw new Error("La durée du module doit être supérieure à 0");
+    }
 
-    image: string | null;
-    tuto: string | null;
-}>): Module {
+    // RG-MOD-004 : Durée maximale (optionnelle)
+    if (input.duree > 600) {
+      throw new Error("Un module ne peut pas dépasser 600 minutes (10 heures)");
+    }
+
+    return new Module({
+      id: crypto.randomUUID(),
+      formationId: input.formationId,
+      titre: input.titre.trim(),
+      description: input.description?.trim() ?? null,
+      ordre: input.ordre,
+      duree: input.duree,
+      prerequisIds: input.prerequisIds ?? [],
+      estGratuit: input.estGratuit ?? false,
+      image: input.image ?? null,
+      nombreCours: 0, // Initialisé à 0, sera mis à jour quand les cours sont ajoutés
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
+  }
+
+  // ─────────────────────────────────────────────
+  // RECONSTITUTION
+  // ─────────────────────────────────────────────
+  public static reconstitute(props: ModuleProps): Module {
+    return new Module(props);
+  }
+
+  // ─────────────────────────────────────────────
+  // GETTERS
+  // ─────────────────────────────────────────────
+  get id() { return this.props.id; }
+  get formationId() { return this.props.formationId; }
+  get titre() { return this.props.titre; }
+  get description() { return this.props.description; }
+  get ordre() { return this.props.ordre; }
+  get duree() { return this.props.duree; }
+  get prerequisIds() { return this.props.prerequisIds; }
+  get estGratuit() { return this.props.estGratuit; }
+  get createdAt() { return this.props.createdAt; }
+  get updatedAt() { return this.props.updatedAt; }
+  get image() { return this.props.image; }
+  get nombreCours() { return this.props.nombreCours; }
+
+  // ─────────────────────────────────────────────
+  // BUSINESS METHODS
+  // ─────────────────────────────────────────────
+
+  /**
+   * RG-MOD-005 : Vérifie si le module est accessible
+   */
+  public estAccessible(modulesCompletes: string[]): boolean {
+    if (this.props.prerequisIds.length === 0) {
+      return true;
+    }
+    return this.props.prerequisIds.every((moduleId) =>
+      modulesCompletes.includes(moduleId)
+    );
+  }
+
+  /**
+   * RG-MOD-006 : Vérifie si le module a au moins 1 cours
+   */
+  public aAuMoinsUnCours(): boolean {
+    return this.props.nombreCours >= MODULE_MIN_COURS;
+  }
+
+  /**
+   * RG-MOD-007 : Met à jour le nombre de cours
+   */
+  public mettreAJourNombreCours(nouveauNombre: number): Module {
+    if (nouveauNombre < 0) {
+      throw new Error("Le nombre de cours ne peut pas être négatif");
+    }
 
     return Module.reconstitute({
-        id: this.props.id,
-
-        formationId: this.props.formationId,
-
-        titre:
-            props.titre?.trim() ??
-            this.props.titre,
-
-        description:
-            props.description !== undefined
-                ? props.description
-                : this.props.description,
-
-        ordre:
-            props.ordre ??
-            this.props.ordre,
-
-        duree:
-            props.duree ??
-            this.props.duree,
-
-        prerequisIds:
-            props.prerequisIds ??
-            this.props.prerequisIds,
-
-        estGratuit:
-            props.estGratuit ??
-            this.props.estGratuit,
-
-        image:
-            props.image !== undefined
-                ? props.image
-                : this.props.image ?? null,
-
-      
-
-        createdAt:
-            this.props.createdAt,
-
-        updatedAt:
-            new Date(),
+      ...this.props,
+      nombreCours: nouveauNombre,
+      updatedAt: new Date(),
     });
-}
+  }
 
-    public toPublic() {
-
-        return {
-            id: this.props.id,
-
-            formationId:
-                this.props.formationId,
-
-            titre: this.props.titre,
-
-            description:
-                this.props.description,
-
-            ordre: this.props.ordre,
-
-            duree: this.props.duree,
-
-            prerequisIds:
-                this.props.prerequisIds,
-            image: this.props.image,
-         
-
-            estGratuit:
-                this.props.estGratuit,
-
-            createdAt:
-                this.props.createdAt,
-        };
+  /**
+   * RG-MOD-008 : Calcule la durée totale du module (sera agrégée depuis les cours)
+   */
+  public calculerDureeDepuisCours(dureeCours: number): Module {
+    if (dureeCours <= 0) {
+      throw new Error("La durée totale des cours doit être supérieure à 0");
     }
+
+    return Module.reconstitute({
+      ...this.props,
+      duree: dureeCours,
+      updatedAt: new Date(),
+    });
+  }
+
+  // ─────────────────────────────────────────────
+  // UPDATE
+  // ─────────────────────────────────────────────
+  public update(
+    props: Partial<{
+      titre: string;
+      description: string | null;
+      ordre: number;
+      duree: number;
+      prerequisIds: string[];
+      estGratuit: boolean;
+      image: string | null;
+    }>
+  ): Module {
+    if (props.titre && props.titre.trim().length < 3) {
+      throw new Error("Le titre du module doit contenir au moins 3 caractères");
+    }
+
+    if (props.ordre && props.ordre <= 0) {
+      throw new Error("L'ordre du module doit être supérieur à 0");
+    }
+
+    if (props.duree && props.duree <= 0) {
+      throw new Error("La durée du module doit être supérieure à 0");
+    }
+
+    if (props.duree && props.duree > 600) {
+      throw new Error("Un module ne peut pas dépasser 600 minutes");
+    }
+
+    return Module.reconstitute({
+      ...this.props,
+      titre: props.titre?.trim() ?? this.props.titre,
+      description:
+        props.description !== undefined
+          ? props.description?.trim() ?? null
+          : this.props.description,
+      ordre: props.ordre ?? this.props.ordre,
+      duree: props.duree ?? this.props.duree,
+      prerequisIds: props.prerequisIds ?? this.props.prerequisIds,
+      estGratuit: props.estGratuit ?? this.props.estGratuit,
+      image: props.image !== undefined ? props.image : this.props.image ?? null,
+      updatedAt: new Date(),
+    });
+  }
+
+  // ─────────────────────────────────────────────
+  // SERIALIZATION
+  // ─────────────────────────────────────────────
+  public toPublic() {
+    return {
+      id: this.props.id,
+      formationId: this.props.formationId,
+      titre: this.props.titre,
+      description: this.props.description,
+      ordre: this.props.ordre,
+      duree: this.props.duree,
+      prerequisIds: this.props.prerequisIds,
+      estGratuit: this.props.estGratuit,
+      image: this.props.image,
+      nombreCours: this.props.nombreCours,
+      createdAt: this.props.createdAt,
+    };
+  }
 }

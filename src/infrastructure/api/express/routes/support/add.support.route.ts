@@ -7,9 +7,7 @@ import type {
 } from "express";
 
 import { Route, HttpMethod } from "../route";
-
-
-import { CreateSupportUseCase } from "../../../../../usecases/support_usecase/support.usecase";
+import { CreateSupportUseCase } from "../../../../../usecases/support_usecase/.create.support.usecase";
 import { authMiddleware } from "../../middlewares/auth.middleware";
 import { rbacMiddleware } from "../../middlewares/role.middleware";
 
@@ -24,9 +22,9 @@ import {
  * @swagger
  * /supports:
  *   post:
- *     summary: Ajouter un support à un module
+ *     summary: Ajouter un support à un cours
  *     tags:
- *       - Support
+ *       - Supports
  *
  *     security:
  *       - cookieAuth: []
@@ -38,7 +36,7 @@ import {
  *           schema:
  *             type: object
  *             required:
- *               - moduleId
+ *               - coursId
  *               - titre
  *               - type
  *               - ordre
@@ -46,7 +44,7 @@ import {
  *
  *             properties:
  *
- *               moduleId:
+ *               coursId:
  *                 type: string
  *                 example: "271305eb-9a72-46c9-8098-f82da2c6a751"
  *
@@ -136,18 +134,16 @@ export class CreateSupportRoute implements Route {
   }
 
   public getHandler(): RequestHandler {
-
     return async (
       req: Request,
       res: Response
     ): Promise<void> => {
-
       try {
-
         const files = req.files as any;
+        const userId = (req as any).user?.id;
 
         const {
-          moduleId,
+          coursId,  // Changé: moduleId → coursId
           titre,
           description,
           type,
@@ -156,6 +152,15 @@ export class CreateSupportRoute implements Route {
           accessLevel,
           dureeSecondes
         } = req.body;
+
+        // Validation du userId
+        if (!userId) {
+          res.status(401).json({
+            success: false,
+            message: "Utilisateur non authentifié"
+          });
+          return;
+        }
 
         const rawUrl =
           files?.support?.[0]?.path ??
@@ -170,6 +175,33 @@ export class CreateSupportRoute implements Route {
           return;
         }
 
+        // Validation du type
+        if (!type || !Object.values(TYPE_SUPPORT).includes(type)) {
+          res.status(400).json({
+            success: false,
+            message: "Type de support invalide"
+          });
+          return;
+        }
+
+        // Validation de coursId
+        if (!coursId) {
+          res.status(400).json({
+            success: false,
+            message: "coursId est requis"
+          });
+          return;
+        }
+
+        // Validation de l'ordre
+        if (!ordre || isNaN(Number(ordre))) {
+          res.status(400).json({
+            success: false,
+            message: "ordre est requis et doit être un nombre"
+          });
+          return;
+        }
+
         // 🔥 VALIDATION UNIQUE CENTRALISÉE
         const validatedUrl =
           await CloudinaryValidator.validateSupport(
@@ -177,42 +209,48 @@ export class CreateSupportRoute implements Route {
             rawUrl
           );
 
-        const result =
-          await this.usecase.execute({
-
-            moduleId,
-
-            titre,
-
-            description,
-
-            type,
-
-            urlFichier: validatedUrl!,
-
-            mimeType: mimeType ?? null,
-
-            tailleMo: req.body.tailleMo
-              ? Number(req.body.tailleMo)
-              : null,
-
-            dureeSecondes: req.body.dureeSecondes
-              ? Number(req.body.dureeSecondes)
-              : null,
-
-            ordre: Number(ordre),
-
-            accessLevel:
-              accessLevel ?? ACCESSLEVEL.FREE
-          });
+        const result = await this.usecase.execute({
+          coursId,  // Changé: moduleId → coursId
+          titre,
+          description: description || null,
+          type,
+          urlFichier: validatedUrl!,
+          mimeType: mimeType ?? null,
+          tailleMo: req.body.tailleMo
+            ? Number(req.body.tailleMo)
+            : null,
+          dureeSecondes: dureeSecondes
+            ? Number(dureeSecondes)
+            : null,
+          ordre: Number(ordre),
+          accessLevel: accessLevel ?? ACCESSLEVEL.FREE,
+          createurId: userId  // Ajout du createurId requis par le DTO
+        });
 
         res.status(201).json({
           success: true,
-          data: result.toPublic()
+          data: {
+            id: result.id,
+            coursId: result.coursId,
+            titre: result.titre,
+            description: result.description,
+            type: result.type,
+            urlFichier: result.urlFichier,
+            mimeType: result.mimeType,
+            tailleMo: result.tailleMo,
+            dureeSecondes: result.dureeSecondes,
+            ordre: result.ordre,
+            isStreamable: result.isStreamable,
+            isOfflineAllowed: result.isOfflineAllowed,
+            accessLevel: result.accessLevel,
+            status: result.status,
+            version: result.version,
+            createdAt: result.createdAt
+          }
         });
 
       } catch (error: any) {
-
+        console.error("Erreur création support:", error);
         res.status(400).json({
           success: false,
           message: error.message ?? "Erreur création support"

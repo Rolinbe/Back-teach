@@ -8,8 +8,7 @@ import {
 import { Support } from "../../domain/entities/Support";
 
 import {
-  PaginatedResult,
-  SUPPORTSTATUS
+  PaginatedResult
 } from "../../shared/constant";
 
 import {
@@ -21,223 +20,117 @@ import {
 } from "@prisma/client";
 
 export class SupportRepositoryPrisma implements SupportGateway {
-
-  private constructor(
-    private readonly prisma: PrismaClient
-  ) {}
+  private constructor(private readonly prisma: PrismaClient) {}
 
   public static create(prisma: PrismaClient) {
     return new SupportRepositoryPrisma(prisma);
   }
 
-  // ─────────────────────────────
-  // MAPPING DOMAIN → PRISMA
-  // ─────────────────────────────
   private toPersistence(support: Support) {
     return {
       id: support.id,
-      moduleId: support.moduleId,
+      coursId: support.coursId,
       titre: support.titre,
       description: support.description,
-      type: support.type as TypeSupport,
-      status: support.status as SupportStatus,
-      accessLevel: support.accessLevel as AccessLevel,
-
+      type: support.type as any,
       urlFichier: support.urlFichier,
       mimeType: support.mimeType,
       tailleMo: support.tailleMo,
       dureeSecondes: support.dureeSecondes,
-
       ordre: support.ordre,
-
       isStreamable: support.isStreamable,
       isOfflineAllowed: support.isOfflineAllowed,
+      accessLevel: support.accessLevel as any,
+      status: support.status as any,
       isDownloadable: false,
-
       createdAt: support.createdAt,
-      updatedAt: support.updatedAt
+      updatedAt: support.updatedAt,
     };
   }
 
-  // ─────────────────────────────
-  // MAPPING PRISMA → DOMAIN
-  // ─────────────────────────────
   private toDomain(raw: any): Support {
     return Support.reconstitute({
       id: raw.id,
-      moduleId: raw.moduleId,
+      coursId: raw.coursId,
       titre: raw.titre,
-      description: raw.description,
+      description: raw.description ?? null,
       type: raw.type,
       urlFichier: raw.urlFichier,
-      mimeType: raw.mimeType,
-      tailleMo: raw.tailleMo,
-      dureeSecondes: raw.dureeSecondes,
+      mimeType: raw.mimeType ?? null,
+      tailleMo: raw.tailleMo ?? null,
+      dureeSecondes: raw.dureeSecondes ?? null,
       ordre: raw.ordre,
-
       isStreamable: raw.isStreamable,
       isOfflineAllowed: raw.isOfflineAllowed,
-      isDownloadable: raw.isDownloadable,
-
       accessLevel: raw.accessLevel,
       status: raw.status,
+      isDownloadable: raw.isDownloadable,
       version: raw.version,
-
       createdAt: raw.createdAt,
-      updatedAt: raw.updatedAt
+      updatedAt: raw.updatedAt,
     });
   }
 
-  // ─────────────────────────────
-  // CREATE
-  // ─────────────────────────────
-  public async create(support: Support): Promise<Support> {
-
+  public async save(support: Support): Promise<Support> {
     const created = await this.prisma.support.create({
-      data: this.toPersistence(support)
+      data: this.toPersistence(support),
     });
-
     return this.toDomain(created);
   }
 
-  // ─────────────────────────────
-  // FIND BY ID
-  // ─────────────────────────────
-  async findById(id: string): Promise<Support | null> {
-
-    const support = await this.prisma.support.findUnique({
-      where: { id }
-    });
-
-    if (!support) return null;
-
-    return this.toDomain(support);
+  public async findById(id: string): Promise<Support | null> {
+    const support = await this.prisma.support.findUnique({ where: { id } });
+    return support ? this.toDomain(support) : null;
   }
 
-  // ─────────────────────────────
-  // FIND BY MODULE
-  // ─────────────────────────────
-  async findByModuleId(moduleId: string): Promise<Support[]> {
-
-    const supports = await this.prisma.support.findMany({
-      where: {
-        moduleId,
-        status: SupportStatus.PUBLIE
-      },
-      orderBy: {
-        ordre: "asc"
-      }
+  public async findByCoursId(coursId: string): Promise<Support | null> {
+    const support = await this.prisma.support.findFirst({
+      where: { coursId },
+      orderBy: { ordre: "asc" },
     });
-
-    return supports.map(s => this.toDomain(s));
+    return support ? this.toDomain(support) : null;
   }
 
-  // ─────────────────────────────
-  // UPDATE
-  // ─────────────────────────────
-  async update(support: Support): Promise<Support> {
-
+  public async update(support: Support): Promise<Support> {
     const updated = await this.prisma.support.update({
       where: { id: support.id },
       data: {
         titre: support.titre,
         description: support.description,
-        urlFichier: support.urlFichier,
-        updatedAt: new Date()
-      }
+        ordre: support.ordre,
+        accessLevel: support.accessLevel as any,
+        status: support.status as any,
+        updatedAt: new Date(),
+      },
     });
-
     return this.toDomain(updated);
   }
 
-  // ─────────────────────────────
-  // DELETE
-  // ─────────────────────────────
-  async delete(id: string): Promise<void> {
-
-    await this.prisma.support.delete({
-      where: { id }
-    });
+  public async delete(id: string): Promise<void> {
+    await this.prisma.support.delete({ where: { id } });
   }
 
-  // ─────────────────────────────
-  // LIST + FILTER + PAGINATION
-  // ─────────────────────────────
-  public async findAll(
-    filters: SupportQueryFilters = {}
-  ): Promise<PaginatedResult<Support>> {
-
-    const {
-      
-      type,
-      accessLevel,
-      status,
-      search,
-      page = 1,
-      limit = 12,
-      sortBy = "createdAt",
-      sortOrder = "desc"
-    } = filters;
-
+  public async findAll(filters: SupportQueryFilters = {}): Promise<PaginatedResult<Support>> {
+    const { coursId, type, page = 1, limit = 20 } = filters;
     const skip = (page - 1) * limit;
-
-    // ─────────────────────────────
-    // WHERE SAFE (FIX PRISMA TYPES)
-    // ─────────────────────────────
     const where: Prisma.SupportWhereInput = {
-    
-
-      ...(type && {
-        type: { equals: type as TypeSupport }
-      }),
-
-      ...(accessLevel && {
-        accessLevel: { equals: accessLevel as AccessLevel }
-      }),
-
-      ...(status && {
-        status: { equals: status as SupportStatus }
-      }),
-
-      ...(search && {
-        OR: [
-          {
-            titre: {
-              contains: search,
-              mode: "insensitive"
-            }
-          },
-          {
-            description: {
-              contains: search,
-              mode: "insensitive"
-            }
-          }
-        ]
-      })
+      ...(coursId && { coursId }),
+      ...(type && { type: type as any }),
     };
 
     const [data, total] = await Promise.all([
-      this.prisma.support.findMany({
-        where,
-        skip,
-        take: limit,
-        orderBy: {
-          [sortBy]: sortOrder
-        }
-      }),
-
-      this.prisma.support.count({ where })
+      this.prisma.support.findMany({ where, skip, take: limit }),
+      this.prisma.support.count({ where }),
     ]);
 
     return {
-      data: data.map(s => this.toDomain(s)),
+      data: data.map((s) => this.toDomain(s)),
       total,
       page,
       limit,
       totalPages: Math.ceil(total / limit),
       hasNextPage: page * limit < total,
-      hasPrevPage: page > 1
+      hasPrevPage: page > 1,
     };
   }
 }

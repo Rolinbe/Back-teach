@@ -1,56 +1,25 @@
 // src/domain/gateways/support.gateway.ts
 
-import { AccessLevel, PaginatedResult, SupportStatus, TypeSupport } from "../../shared/constant";
-import { Support } from "../entities/Support";
-/**
- * ─────────────────────────────────────────────
- * SUPPORT GATEWAY (DOMAIN CONTRACT)
- * ─────────────────────────────────────────────
- * Interface = contrat entre domain et infrastructure
- */
+import { TypeSupport, SupportStatus, AccessLevel, PaginatedResult } from "../../shared/constant.js";
+import type { Support } from "../entities/Support.js";
 
 export interface SupportQueryFilters {
   page?: number;
   limit?: number;
-
-  search?: string;
-
+  search?: string;        // ← AJOUTER CETTE PROPRIÉTÉ
   type?: TypeSupport;
-  status?: SupportStatus;   // ✅ IMPORTANT FIX
+  status?: SupportStatus;
   accessLevel?: AccessLevel;
-
-  sortBy?: "createdAt" ;
+  coursId?: string;
+  sortBy?: "createdAt" | "updatedAt" | "ordre" | "titre" | "type";
   sortOrder?: "asc" | "desc";
 }
+
 export interface SupportGateway {
-
-  /**
-   * CREATE
-   */
-  create(data: Support): Promise<Support>;
-
-  /**
-   * UPDATE
-   */
-  update(data: Support): Promise<Support>;
-
-  /**
-   * DELETE
-   */
-  delete(id: string): Promise<void>;
-
-  /**
-   * FIND BY ID
-   */
+  findAll(filters: SupportQueryFilters): Promise<PaginatedResult<Support>>;
   findById(id: string): Promise<Support | null>;
-
-  /**
-   * LIST BY MODULE
-   */
-  findByModuleId(moduleId: string): Promise<Support[]>;
-
-  /**
-   * LIST ALL (ADMIN)
-   */
-   findAll(filters: SupportQueryFilters): Promise<PaginatedResult<Support>>;
+  findByCoursId(coursId: string): Promise<Support | null>;
+  save(support: Support): Promise<Support>;
+  update(support: Support): Promise<Support>;
+  delete(id: string): Promise<void>;
 }

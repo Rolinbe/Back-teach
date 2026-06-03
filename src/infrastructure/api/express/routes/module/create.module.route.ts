@@ -7,61 +7,59 @@ import { HttpMethod } from "../route.js";
 import { CreateModuleUseCase } from "../../../../../usecases/module_usecase/create_module_usecase.js";
 import { authMiddleware } from "../../middlewares/auth.middleware.js";
 import { rbacMiddleware } from "../../middlewares/role.middleware.js";
-import { upload } from "../../../../storage/multi.config.js";
-import { MediaValidator } from "../../../../media/media.service.js";
 import { CloudinaryValidator } from "../../../../media/cloudinary.validator.js";
 
-
-
-  /**
-   * @swagger
-   * /modules:
-   *   post:
-   *     summary: Créer un module
-   *     tags:
-   *       - Modules
-   *     security:
-   *       - cookieAuth: []
-   *     requestBody:
-   *       required: true
-   *       content:
-   *         application/json:
-   *           schema:
-   *             type: object
-   *             required:
-   *               - formationId
-   *               - titre
-   *               - ordre
-   *               - duree
-   *             properties:
-   *               formationId:
-   *                 type: string
-   *               titre:
-   *                 type: string
-   *               description:
-   *                 type: string
-   *               ordre:
-   *                 type: number
-   *               duree:
-   *                 type: number
-   *               image:
-   *                  type: string
-   *                  exemple: "https://res.cloudinary.com/.../image.jpg"
-   *               prerequisIds:
-   *                 type: array
-   *                 items:
-   *                   type: string
-   *               estGratuit:
-   *                 type: boolean
-   *     responses:
-   *       201:
-   *         description: Module créé avec succès
-   *       400:
-   *         description: Erreur de validation
-   */
-
+/**
+ * @swagger
+ * /modules:
+ *   post:
+ *     summary: Créer un module
+ *     tags:
+ *       - Modules
+ *     security:
+ *       - cookieAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - formationId
+ *               - titre
+ *               - ordre
+ *               - duree
+ *             properties:
+ *               formationId:
+ *                 type: string
+ *               titre:
+ *                 type: string
+ *               description:
+ *                 type: string
+ *               ordre:
+ *                 type: number
+ *               duree:
+ *                 type: number
+ *               image:
+ *                 type: string
+ *                 example: "https://res.cloudinary.com/.../image.jpg"
+ *               prerequisIds:
+ *                 type: array
+ *                 items:
+ *                   type: string
+ *               estGratuit:
+ *                 type: boolean
+ *     responses:
+ *       201:
+ *         description: Module créé avec succès
+ *       400:
+ *         description: Erreur de validation
+ *       401:
+ *         description: Non authentifié
+ *       403:
+ *         description: Accès non autorisé
+ */
 export class CreateModuleRoute implements Route {
-
   private constructor(
     private readonly path: string,
     private readonly method: HttpMethod,
@@ -69,76 +67,142 @@ export class CreateModuleRoute implements Route {
   ) {}
 
   public static create(usecase: CreateModuleUseCase) {
-    return new CreateModuleRoute(
-      "/modules",
-      HttpMethod.POST,
-      usecase
-    );
+    return new CreateModuleRoute("/modules", HttpMethod.POST, usecase);
   }
-    public getMiddlewares() {
-        return [
-            authMiddleware,
-            rbacMiddleware(["ADMIN", "PEDAGOGIQUE", "FORMATEUR"]),
 
-          
-        ];
-    }
-public getHandler(): RequestHandler {
+  public getMiddlewares() {
+    return [authMiddleware, rbacMiddleware(["ADMIN", "PEDAGOGIQUE", "FORMATEUR"])];
+  }
 
-  return async (req: Request, res: Response) => {
+  public getHandler(): RequestHandler {
+    return async (req: Request, res: Response): Promise<void> => {
+      try {
+        const user = req.user as any;
+        const files = req.files as any;
 
-    try {
+        // Vérification de l'utilisateur connecté
+        if (!user || !user.sub) {
+          res.status(401).json({
+            success: false,
+            message: "Utilisateur non authentifié",
+          });
+          return;
+        }
 
-      const files = req.files as any;
+        const imageRaw = files?.image?.[0]?.path ?? req.body.image ?? null;
 
-      const imageRaw =
-        files?.image?.[0]?.path ?? req.body.image ?? null;
+        // Validation de l'image (obligatoire)
+        const image = await CloudinaryValidator.validateImage(imageRaw);
 
-    
+        if (!image) {
+          res.status(400).json({
+            success: false,
+            message: "L'image est obligatoire",
+          });
+          return;
+        }
 
-      // ⚠️ IMPORTANT: await obligatoire (sinon Promise<void>)
-      const image = await CloudinaryValidator.validateImage(imageRaw);
+        // Validation des champs requis
+        if (!req.body.formationId) {
+          res.status(400).json({
+            success: false,
+            message: "L'ID de la formation est requis",
+          });
+          return;
+        }
 
+        if (!req.body.titre || req.body.titre.trim().length < 3) {
+          res.status(400).json({
+            success: false,
+            message: "Le titre doit contenir au moins 3 caractères",
+          });
+          return;
+        }
 
-      if (!image) {
-        res.status(400).json({
-          error: "Image et vidéo obligatoires"
+        if (!req.body.ordre) {
+          res.status(400).json({
+            success: false,
+            message: "L'ordre du module est requis",
+          });
+          return;
+        }
+
+        const ordreNum = Number(req.body.ordre);
+        if (isNaN(ordreNum) || ordreNum <= 0) {
+          res.status(400).json({
+            success: false,
+            message: "L'ordre doit être un nombre supérieur à 0",
+          });
+          return;
+        }
+
+        if (!req.body.duree) {
+          res.status(400).json({
+            success: false,
+            message: "La durée du module est requise",
+          });
+          return;
+        }
+
+        const dureeNum = Number(req.body.duree);
+        if (isNaN(dureeNum) || dureeNum <= 0) {
+          res.status(400).json({
+            success: false,
+            message: "La durée doit être un nombre supérieur à 0",
+          });
+          return;
+        }
+
+        if (dureeNum > 600) {
+          res.status(400).json({
+            success: false,
+            message: "La durée ne peut pas dépasser 600 minutes (10 heures)",
+          });
+          return;
+        }
+
+        // Traitement des prérequis
+        let prerequisIds: string[] = [];
+        if (req.body.prerequisIds) {
+          try {
+            prerequisIds = typeof req.body.prerequisIds === "string"
+              ? JSON.parse(req.body.prerequisIds)
+              : req.body.prerequisIds;
+          } catch {
+            prerequisIds = [];
+          }
+        }
+
+        // ─────────────────────────────────────────
+        // EXÉCUTION DE L'USECASE AVEC createurId
+        // ─────────────────────────────────────────
+        const result = await this.usecase.execute({
+          formationId: req.body.formationId,
+          titre: req.body.titre.trim(),
+          description: req.body.description?.trim() ?? null,
+          ordre: ordreNum,
+          duree: dureeNum,
+          prerequisIds,
+          estGratuit: req.body.estGratuit === "true" || req.body.estGratuit === true,
+          image,
+          createurId: user.sub,
         });
-        return;
+
+        // result est de type CreateModuleOutputDTO (un objet simple, pas une entité avec toPublic)
+        res.status(201).json({
+          success: true,
+          data: result, // ← Correction: result directement, pas result.toPublic()
+        });
+      } catch (error: any) {
+        console.error("CreateModuleRoute error:", error);
+
+        res.status(400).json({
+          success: false,
+          message: error.message || "Erreur lors de la création du module",
+        });
       }
-
-      const result = await this.usecase.execute({
-
-        formationId: req.body.formationId,
-        titre: req.body.titre,
-        description: req.body.description,
-        ordre: Number(req.body.ordre),
-        duree: Number(req.body.duree),
-
-        prerequisIds: req.body.prerequisIds
-          ? JSON.parse(req.body.prerequisIds)
-          : [],
-
-        estGratuit: req.body.estGratuit === "true",
-
-        image,
-        
-      });
-
-      return res.status(201).json({
-        success: true,
-        data: result.toPublic()
-      });
-
-    } catch (error: any) {
-
-      return res.status(400).json({
-        success: false,
-        message: error.message
-      });
-    }
-  };
-}
+    };
+  }
 
   public getPath(): string {
     return this.path;

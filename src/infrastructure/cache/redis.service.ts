@@ -1,89 +1,89 @@
-// import type {
-//     RedisGateway
-// } from "../../domain/gateways/redis.gateway.js";
+import type {
+    RedisGateway
+} from "../../domain/gateways/redis.gateway.js";
 
-// import {
-//     getRedisClient
-// } from "./redis.client.js";
+import {
+    getRedisClient
+} from "./redis.client.js";
 
-// export class RedisService
-// implements RedisGateway {
+export class RedisService
+implements RedisGateway {
 
-//     private constructor() {}
+    private constructor() {}
 
-//     public static create() {
-//         return new RedisService();
-//     }
+    public static create() {
+        return new RedisService();
+    }
 
-//     public async get(
-//         key: string
-//     ) {
+    public async get(
+        key: string
+    ) {
 
-//         const redis =
-//             await getRedisClient();
+        const redis =
+            await getRedisClient();
 
-//         return redis.get(key);
-//     }
+        return redis.get(key);
+    }
 
-//     public async set(
-//         key: string,
-//         value: string,
-//         ttl?: number
-//     ) {
+    public async set(
+        key: string,
+        value: string,
+        ttl?: number
+    ) {
 
-//         const redis =
-//             await getRedisClient();
+        const redis =
+            await getRedisClient();
 
-//         if (ttl) {
+        if (ttl) {
 
-//             await redis.set(
-//                 key,
-//                 value,
-//                 {
-//                     EX: ttl
-//                 }
-//             );
+            await redis.set(
+                key,
+                value,
+                {
+                    EX: ttl
+                }
+            );
 
-//             return;
-//         }
+            return;
+        }
 
-//         await redis.set(
-//             key,
-//             value
-//         );
-//     }
+        await redis.set(
+            key,
+            value
+        );
+    }
 
-//     public async del(
-//         key: string
-//     ) {
+    public async del(
+        key: string
+    ) {
 
-//         const redis =
-//             await getRedisClient();
+        const redis =
+            await getRedisClient();
 
-//         await redis.del(key);
-//     }
+        await redis.del(key);
+    }
 
-//     public async incr(
-//         key: string
-//     ) {
+    public async incr(
+        key: string
+    ) {
 
-//         const redis =
-//             await getRedisClient();
+        const redis =
+            await getRedisClient();
 
-//         return redis.incr(key);
-//     }
+        return redis.incr(key);
+    }
 
-//     public async expire(
-//         key: string,
-//         seconds: number
-//     ) {
+    public async expire(
+        key: string,
+        seconds: number
+    ) {
 
-//         const redis =
-//             await getRedisClient();
+        const redis =
+            await getRedisClient();
 
-//         await redis.expire(
-//             key,
-//             seconds
-//         );
-//     }
-// }
+        await redis.expire(
+            key,
+            seconds
+        );
+    }
+}

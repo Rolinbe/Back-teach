@@ -8,6 +8,7 @@ import { CreateModuleUseCase } from "../../../../../usecases/module_usecase/crea
 import { authMiddleware } from "../../middlewares/auth.middleware.js";
 import { rbacMiddleware } from "../../middlewares/role.middleware.js";
 import { CloudinaryValidator } from "../../../../media/cloudinary.validator.js";
+import { RefreshTokenGateway } from "../../../../../domain/gateways/refresh.gateway.js";
 
 /**
  * @swagger
@@ -63,15 +64,16 @@ export class CreateModuleRoute implements Route {
   private constructor(
     private readonly path: string,
     private readonly method: HttpMethod,
-    private readonly usecase: CreateModuleUseCase
+    private readonly usecase: CreateModuleUseCase, 
+    private readonly refreshTokenGateway: RefreshTokenGateway
   ) {}
 
-  public static create(usecase: CreateModuleUseCase) {
-    return new CreateModuleRoute("/modules", HttpMethod.POST, usecase);
+  public static create(usecase: CreateModuleUseCase, refreshTokenGateway: RefreshTokenGateway) {
+    return new CreateModuleRoute("/modules", HttpMethod.POST, usecase, refreshTokenGateway);
   }
 
-  public getMiddlewares() {
-    return [authMiddleware, rbacMiddleware(["ADMIN", "PEDAGOGIQUE", "FORMATEUR"])];
+  public getMiddlewares(): RequestHandler[] {
+    return [authMiddleware(this.refreshTokenGateway), rbacMiddleware(["ADMIN", "PEDAGOGIQUE", "FORMATEUR"])];
   }
 
   public getHandler(): RequestHandler {

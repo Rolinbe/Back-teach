@@ -7,6 +7,7 @@ import { CreateFormationUseCase } from "../../../../../usecases/formaation_useca
 import { authMiddleware } from "../../middlewares/auth.middleware.js";
 import { rbacMiddleware } from "../../middlewares/role.middleware.js";
 import { CloudinaryValidator } from "../../../../media/cloudinary.validator.js";
+import type { RefreshTokenGateway } from "../../../../../domain/gateways/refresh.gateway.js";
 
 /**
  * @swagger
@@ -61,21 +62,34 @@ export class CreateFormationRoute implements Route {
   private constructor(
     private readonly path: string,
     private readonly method: HttpMethod,
-    private readonly usecase: CreateFormationUseCase
+    private readonly usecase: CreateFormationUseCase,
+    private readonly refreshTokenGateway: RefreshTokenGateway  // Ajouté
   ) {}
 
-  public static create(usecase: CreateFormationUseCase) {
-    return new CreateFormationRoute("/formations", HttpMethod.POST, usecase);
+  public static create(
+    usecase: CreateFormationUseCase,
+    refreshTokenGateway: RefreshTokenGateway  // Ajouté
+  ): CreateFormationRoute {
+    return new CreateFormationRoute(
+      "/formations", 
+      HttpMethod.POST, 
+      usecase,
+      refreshTokenGateway
+    );
   }
 
-  public getMiddlewares() {
-    return [authMiddleware, rbacMiddleware(["ADMIN", "PEDAGOGIQUE", "FORMATEUR"])];
+  public getMiddlewares(): RequestHandler[] {
+    // Exécuter la factory authMiddleware avec le gateway
+    return [
+      authMiddleware(this.refreshTokenGateway),
+      rbacMiddleware(["ADMIN", "PEDAGOGIQUE", "FORMATEUR"])
+    ];
   }
 
   public getHandler(): RequestHandler {
     return async (req: Request, res: Response): Promise<void> => {
       try {
-        const user = req.user as any;
+        const user = (req as any).user;
         const files = req.files as any;
 
         const imageFile = files?.image?.[0];

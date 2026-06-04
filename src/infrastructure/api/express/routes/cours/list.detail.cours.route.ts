@@ -5,6 +5,7 @@ import type { Route } from "../route.js";
 import { HttpMethod } from "../route.js";
 import { DetailCoursUseCase } from "../../../../../usecases/cours_usecase/list.detail.cours.js";
 import { authMiddleware } from "../../middlewares/auth.middleware.js";
+import { RefreshTokenGateway } from "../../../../../domain/gateways/refresh.gateway.js";
 
 /**
  * @swagger
@@ -149,19 +150,20 @@ export class DetailCoursRoute implements Route {
   private constructor(
     private readonly path: string,
     private readonly method: HttpMethod,
-    private readonly usecase: DetailCoursUseCase
+    private readonly usecase: DetailCoursUseCase,
+    private readonly refreshTokenGateway: RefreshTokenGateway
   ) {}
 
-  public static create(usecase: DetailCoursUseCase) {
-    return new DetailCoursRoute("/cours/:id", HttpMethod.GET, usecase);
+  public static create(usecase: DetailCoursUseCase, refreshTokenGateway: RefreshTokenGateway) {
+    return new DetailCoursRoute("/cours/:id", HttpMethod.GET, usecase,refreshTokenGateway);
   }
 
   // ─────────────────────────────
   // MIDDLEWARES
   // ─────────────────────────────
-  public getMiddlewares() {
+  public getMiddlewares(): RequestHandler[] {
     // Middleware optionnel car le mode public ne nécessite pas d'auth
-    return [authMiddleware];
+    return [authMiddleware(this.refreshTokenGateway)];
   }
 
   // ─────────────────────────────
@@ -277,15 +279,16 @@ export class CheckCoursAccessRoute implements Route {
   private constructor(
     private readonly path: string,
     private readonly method: HttpMethod,
-    private readonly usecase: DetailCoursUseCase
+    private readonly usecase: DetailCoursUseCase,
+    private readonly refreshTokenGateway: RefreshTokenGateway
   ) {}
 
-  public static create(usecase: DetailCoursUseCase) {
-    return new CheckCoursAccessRoute("/cours/:id/check-access", HttpMethod.GET, usecase);
+  public static create(usecase: DetailCoursUseCase, refreshTokenGateway: RefreshTokenGateway) {
+    return new CheckCoursAccessRoute("/cours/:id/check-access", HttpMethod.GET, usecase, refreshTokenGateway);
   }
 
-  public getMiddlewares() {
-    return [authMiddleware];
+  public getMiddlewares(): RequestHandler[] {
+    return [authMiddleware(this.refreshTokenGateway)];
   }
 
   public getHandler(): RequestHandler {

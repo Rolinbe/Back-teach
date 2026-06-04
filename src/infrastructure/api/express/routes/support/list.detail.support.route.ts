@@ -5,6 +5,7 @@ import type { Route } from "../route.js";
 import { HttpMethod } from "../route.js";
 import { DetailSupportUseCase } from "../../../../../usecases/support_usecase/list.detail.support.usecase.js";
 import { authMiddleware } from "../../middlewares/auth.middleware.js";
+import { RefreshTokenGateway } from "../../../../../domain/gateways/refresh.gateway.js";
 // import { optionalAuthMiddleware } from "../../middlewares/optional-auth.middleware.js";
 
 /**
@@ -123,15 +124,16 @@ export class DetailSupportRoute implements Route {
   private constructor(
     private readonly path: string,
     private readonly method: HttpMethod,
-    private readonly usecase: DetailSupportUseCase
+    private readonly usecase: DetailSupportUseCase,
+    private readonly refreshTokenGateway: RefreshTokenGateway
   ) {}
 
-  public static create(usecase: DetailSupportUseCase) {
-    return new DetailSupportRoute("/supports/:id", HttpMethod.GET, usecase);
+  public static create(usecase: DetailSupportUseCase, refreshTokenGateway: RefreshTokenGateway) {
+    return new DetailSupportRoute("/supports/:id", HttpMethod.GET, usecase, refreshTokenGateway);
   }
 
-  public getMiddlewares() {
-    return [authMiddleware];
+  public getMiddlewares(): RequestHandler[] {
+    return [authMiddleware(this.refreshTokenGateway)];
   }
 
   public getHandler(): RequestHandler {
@@ -245,15 +247,16 @@ export class SupportStreamUrlRoute implements Route {
   private constructor(
     private readonly path: string,
     private readonly method: HttpMethod,
-    private readonly usecase: DetailSupportUseCase
+    private readonly usecase: DetailSupportUseCase,
+    private readonly refreshTokenGateway: RefreshTokenGateway
   ) {}
 
-  public static create(usecase: DetailSupportUseCase) {
-    return new SupportStreamUrlRoute("/supports/:id/stream-url", HttpMethod.GET, usecase);
+  public static create(usecase: DetailSupportUseCase, refreshTokenGateway: RefreshTokenGateway) {
+    return new SupportStreamUrlRoute("/supports/:id/stream-url", HttpMethod.GET, usecase, refreshTokenGateway);
   }
 
-  public getMiddlewares() {
-    return [authMiddleware];
+  public getMiddlewares(): RequestHandler[]{
+    return [authMiddleware(this.refreshTokenGateway)];
   }
 
   public getHandler(): RequestHandler {

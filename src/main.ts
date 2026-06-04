@@ -1,7 +1,6 @@
 // main.ts
 
 import { prisma } from "./package/prisma/prisma.js";
-
 import { ApiExpress } from "./infrastructure/api/express/api.express.js";
 
 // AUTH / USERS
@@ -17,7 +16,6 @@ import { RefreshUsecase } from "./usecases/auth_usecase/refresh.usecase.js";
 import { LogoutUsecase } from "./usecases/auth_usecase/logout.usecase.js";
 
 import { CreateModuleUseCase } from "./usecases/module_usecase/create_module_usecase.js";
-
 import { CreateModuleRoute } from "./infrastructure/api/express/routes/module/create.module.route.js";
 import { ModuleRepositoryPrisma } from "./infrastructure/repositories/module.repository.js";
 
@@ -36,7 +34,6 @@ import { CreateFormationRoute } from "./infrastructure/api/express/routes/format
 import { ListFormationUseCase } from "./usecases/formaation_usecase/list.formation.usecase.js";
 import { ListFormationRoute } from "./infrastructure/api/express/routes/formation/list.formation.route.js";
 import { GetDetailFormationUseCase } from "./usecases/formaation_usecase/detail.formation.usecase.js";
-
 import { DetailFormationRoute } from "./infrastructure/api/express/routes/formation/detail.formation.route.js";
 import { GetProfileUsecase } from "./usecases/user_usecase/profile.usecase.js";
 import { DeleteFormationUseCase } from "./usecases/formaation_usecase/delete.formation.usecase.js";
@@ -65,6 +62,7 @@ import { ListCoursRoute } from "./infrastructure/api/express/routes/cours/list.c
 import { DetailCoursRoute } from "./infrastructure/api/express/routes/cours/list.detail.cours.route.js";
 import { UpdateCoursRoute } from "./infrastructure/api/express/routes/cours/update.cours.route.js";
 import { DeleteCoursRoute } from "./infrastructure/api/express/routes/cours/delete.cours.route.js";
+
 import { DetailSupportUseCase } from "./usecases/support_usecase/list.detail.support.usecase.js";
 import { UpdateSupportUseCase } from "./usecases/support_usecase/update.support.usecase.js";
 import { DeleteSupportUseCase } from "./usecases/support_usecase/delete.support.usecase.js";
@@ -72,10 +70,12 @@ import { DetailSupportRoute } from "./infrastructure/api/express/routes/support/
 import { UpdateSupportRoute } from "./infrastructure/api/express/routes/support/update.support.route.js";
 import { DeleteSupportRoute } from "./infrastructure/api/express/routes/support/delete.support.route.js";
 
+// REFRESH TOKEN - Import du gateway
+
+import { RefreshTokenRepositoryPrisma } from "./infrastructure/repositories/refresh.repository.js";
+
 async function main() {
-
     try {
-
         console.log("Starting app...");
 
         // ─────────────────────────────
@@ -85,28 +85,10 @@ async function main() {
         const formationRepository = FormationRepositoryPrisma.create(prisma);
         const moduleRepository = ModuleRepositoryPrisma.create(prisma);
         const supportRepository = SupportRepositoryPrisma.create(prisma);
-        const coursRepository = CoursRepositoryPrisma.create(prisma)
-
-
-
-//cours
-//usecases
-const createCoursUsecase = CreateCoursUseCase.create(coursRepository)
-const listCoursUsecase  = ListCoursUseCase.create(coursRepository)
-const listDetailCoursUsecase = DetailCoursUseCase.create(coursRepository, supportRepository)
-const updateCoursUsecase = UpdateCoursUseCase.create(coursRepository,supportRepository)
-const deleteCoursUsecase =DeleteCoursUseCase.create(coursRepository, supportRepository)
-
-
-//route
-
-const createCoursRoute = CreateCoursRoute.create(createCoursUsecase)
-const listCoursRoute  = ListCoursRoute.create(listCoursUsecase)
-const detailCoursRoute = DetailCoursRoute.create(listDetailCoursUsecase)
-const updateCoursRoute = UpdateCoursRoute.create(updateCoursUsecase)
-const deleteCoursRoute = DeleteCoursRoute.create(deleteCoursUsecase)
-
+        const coursRepository = CoursRepositoryPrisma.create(prisma);
         
+        // ✅ Refresh Token Repository (nouveau)
+        const refreshTokenRepository = RefreshTokenRepositoryPrisma.create(prisma);
 
         // ─────────────────────────────
         // SERVICES
@@ -115,93 +97,141 @@ const deleteCoursRoute = DeleteCoursRoute.create(deleteCoursUsecase)
         const jwtService = JwtService.create();
 
         // ─────────────────────────────
-        // USECASES AUTH
+        // USECASES AUTH (avec stockage base de données)
         // ─────────────────────────────
         const registerUsecase = RegisterUseCase.create(userRepository, hashService);
-        const loginUsecase = LoginUsecase.create(userRepository, hashService, jwtService);
-        const refreshUsecase = RefreshUsecase.create(jwtService);
-        const logoutUsecase = LogoutUsecase.create();
-        const detailFormationUsecase =
-        GetDetailFormationUseCase.create(formationRepository);
+        
+        // ✅ LoginUseCase avec RefreshTokenGateway
+        const loginUsecase = LoginUsecase.create(
+            userRepository, 
+            hashService, 
+            jwtService,
+            refreshTokenRepository  // Ajout du refresh token repository
+        );
+        
+        // ✅ RefreshUseCase avec RefreshTokenGateway
+        const refreshUsecase = RefreshUsecase.create(
+            jwtService, 
+            refreshTokenRepository  // Ajout du refresh token repository
+        );
+        
+        // ✅ LogoutUseCase avec RefreshTokenGateway
+        const logoutUsecase = LogoutUsecase.create(refreshTokenRepository);
+        
+        const detailFormationUsecase = GetDetailFormationUseCase.create(formationRepository);
         const detailModuleUsecase = GetDetailModuleUseCase.create(moduleRepository);
-        const updateModuleUseCase  = UpdateModuleUseCase.create(moduleRepository);
+        const updateModuleUseCase = UpdateModuleUseCase.create(moduleRepository);
+        const updateModuleRoute = UpdateModuleRoute.create(updateModuleUseCase, refreshTokenRepository);
+        const updateFormationUsecase = UpdateFormationUseCase.create(formationRepository);
+        const deleteFormationUsecase = DeleteFormationUseCase.create(formationRepository);
+        const updateFormationRoute = UpdateFormationRoute.create(updateFormationUsecase, refreshTokenRepository);
+        const detailFormationRoute = DetailFormationRoute.create(detailFormationUsecase, refreshTokenRepository);
+        const deleteFormationRoute = DeleteFormationRoute.create(deleteFormationUsecase, refreshTokenRepository);
+        const detailModuleRoute = DetailModuleRoute.create(detailModuleUsecase, refreshTokenRepository);
+        const deleteModuleUseCase = DeleteModuleUseCase.create(moduleRepository);
+        const deletemoduleroute = DeleteModuleRoute.create(deleteModuleUseCase, refreshTokenRepository);
 
-        const updateModuleRoute = UpdateModuleRoute.create(updateModuleUseCase)
-        const updateFormationUsecase =
-                      UpdateFormationUseCase.create(formationRepository);
-       
-        const deleteFormationUsecase = DeleteFormationUseCase.create(formationRepository)
-        const updateFormationRoute =
-        UpdateFormationRoute.create(updateFormationUsecase);
-        const detailFormationRoute =
-    DetailFormationRoute.create(detailFormationUsecase);
-        const deleteFormationRoute = DeleteFormationRoute.create(deleteFormationUsecase)
-        const detailModuleRoute = DetailModuleRoute.create(detailModuleUsecase)
-        const deleteModuleUseCase = DeleteModuleUseCase.create(moduleRepository)
-        const deletemoduleroute = DeleteModuleRoute.create(deleteModuleUseCase)
-  
-//SUpport
-//Usecase
+        // ─────────────────────────────
+        // USECASES COURS
+        // ─────────────────────────────
+        const createCoursUsecase = CreateCoursUseCase.create(coursRepository);
+        const listCoursUsecase = ListCoursUseCase.create(coursRepository);
+        const listDetailCoursUsecase = DetailCoursUseCase.create(coursRepository, supportRepository);
+        const updateCoursUsecase = UpdateCoursUseCase.create(coursRepository, supportRepository);
+        const deleteCoursUsecase = DeleteCoursUseCase.create(coursRepository, supportRepository);
+
+        // ─────────────────────────────
+        // ROUTES COURS
+        // ─────────────────────────────
+        const createCoursRoute = CreateCoursRoute.create(createCoursUsecase, refreshTokenRepository);
+        const listCoursRoute = ListCoursRoute.create(listCoursUsecase, refreshTokenRepository);
+        const detailCoursRoute = DetailCoursRoute.create(listDetailCoursUsecase, refreshTokenRepository);
+        const updateCoursRoute = UpdateCoursRoute.create(updateCoursUsecase, refreshTokenRepository);
+        const deleteCoursRoute = DeleteCoursRoute.create(deleteCoursUsecase, refreshTokenRepository);
+
+        // ─────────────────────────────
+        // USECASES SUPPORT
+        // ─────────────────────────────
         const listSupportUseCase = ListSupportUsecase.create(supportRepository);
-        const addSupportUseCase = CreateSupportUseCase.create(supportRepository)
-        const listDetailSupportUsecase = DetailSupportUseCase.create(supportRepository, coursRepository)
-        const updateSupportUsecase = UpdateSupportUseCase.create(supportRepository)
-        const deleteSupportUsecase = DeleteSupportUseCase.create(supportRepository)
-//route
+        const addSupportUseCase = CreateSupportUseCase.create(supportRepository);
+        const listDetailSupportUsecase = DetailSupportUseCase.create(supportRepository, coursRepository);
+        const updateSupportUsecase = UpdateSupportUseCase.create(supportRepository);
+        const deleteSupportUsecase = DeleteSupportUseCase.create(supportRepository);
 
-        const addSupportRoute = CreateSupportRoute.create(addSupportUseCase)
-        const listSupportRoute = ListSupportRoute.create(listSupportUseCase)
-        const listDetailRoute = DetailSupportRoute.create(listDetailSupportUsecase)
-        const updateSupportRoute = UpdateSupportRoute.create(updateSupportUsecase)
-        const deleteSupportRoute = DeleteSupportRoute.create(deleteSupportUsecase)
- 
+        // ─────────────────────────────
+        // ROUTES SUPPORT
+        // ─────────────────────────────
+        const addSupportRoute = CreateSupportRoute.create(addSupportUseCase, refreshTokenRepository);
+        const listSupportRoute = ListSupportRoute.create(listSupportUseCase, refreshTokenRepository);
+        const listDetailSupportRoute = DetailSupportRoute.create(listDetailSupportUsecase, refreshTokenRepository);
+        const updateSupportRoute = UpdateSupportRoute.create(updateSupportUsecase, refreshTokenRepository);
+        const deleteSupportRoute = DeleteSupportRoute.create(deleteSupportUsecase, refreshTokenRepository);
 
         // ─────────────────────────────
         // USECASES FORMATION
         // ─────────────────────────────
-        const createFormationUsecase =
-            CreateFormationUseCase.create(formationRepository);
-
-        const listFormationUsecase =
-            ListFormationUseCase.create(formationRepository);
-            const getProfileUsecase = GetProfileUsecase.create(userRepository);
-        const createModuleUsecase =
-  CreateModuleUseCase.create(moduleRepository);
-     const listModuleUsecase = ListModuleUseCase.create(moduleRepository);
-
-     const listModuleRoute = ListModuleRoute.create(listModuleUsecase)
-
-
-     
-
-
+        const createFormationUsecase = CreateFormationUseCase.create(formationRepository);
+        const listFormationUsecase = ListFormationUseCase.create(formationRepository);
+        const getProfileUsecase = GetProfileUsecase.create(userRepository);
+        const createModuleUsecase = CreateModuleUseCase.create(moduleRepository);
+        const listModuleUsecase = ListModuleUseCase.create(moduleRepository);
+        const listModuleRoute = ListModuleRoute.create(listModuleUsecase, refreshTokenRepository);
 
         // ─────────────────────────────
-        // ROUTES AUTH
+        // ROUTES AUTH (avec refresh token)
         // ─────────────────────────────
-        const registerRoute = RegisterUserRoute.create(registerUsecase);
-        const loginRoute = LoginRoute.create(loginUsecase);
-        const refreshRoute = RefreshRoute.create(refreshUsecase);
-        const logoutRoute = LogoutRoute.create(logoutUsecase);
-
+// ─────────────────────────────
+// ROUTES AUTH (avec refresh token)
+// ─────────────────────────────
+const registerRoute = RegisterUserRoute.create(registerUsecase);
+const loginRoute = LoginRoute.create(loginUsecase);
+const refreshRoute = RefreshRoute.create(jwtService, refreshTokenRepository);  // ← 2 arguments
+const logoutRoute = LogoutRoute.create(refreshTokenRepository);
 
         // ─────────────────────────────
         // ROUTES USER
         // ─────────────────────────────
-        const profileRoute = ProfileRoute.create(getProfileUsecase);
-        const adminRoute = AdminRoute.create(userRepository as any);
+        // ─────────────────────────────
+
+// ─────────────────────────────
+// ROUTES USER (mise à jour)
+// ─────────────────────────────
+const profileRoute = ProfileRoute.create(
+    getProfileUsecase, 
+    refreshTokenRepository
+);
+const adminRoute = AdminRoute.create(
+    userRepository as any, 
+    refreshTokenRepository  // Ajoutez refreshTokenRepository
+);
 
         // ─────────────────────────────
         // ROUTES FORMATION
         // ─────────────────────────────
-        const createFormationRoute =
-            CreateFormationRoute.create(createFormationUsecase);
+        const createFormationRoute = CreateFormationRoute.create(createFormationUsecase, refreshTokenRepository);
+        const listFormationRoute = ListFormationRoute.create(listFormationUsecase, refreshTokenRepository);
+        const createModuleRoute = CreateModuleRoute.create(createModuleUsecase, refreshTokenRepository);
 
-        const listFormationRoute =
-            ListFormationRoute.create(listFormationUsecase);
+        // ─────────────────────────────
+        // JOB DE NETTOYAGE (optionnel)
+        // ─────────────────────────────
+        // Nettoyer les tokens expirés toutes les heures
+        const cleanupJob = async () => {
+            try {
+                const count = await refreshTokenRepository.cleanupExpiredTokens();
+                if (count > 0) {
+                    console.log(`🧹 Cleaned up ${count} expired refresh tokens`);
+                }
+            } catch (error) {
+                console.error("Cleanup job error:", error);
+            }
+        };
         
-        const createModuleRoute =
-  CreateModuleRoute.create(createModuleUsecase);
+        // Exécuter le nettoyage toutes les heures
+        setInterval(cleanupJob, 60 * 60 * 1000);
+        
+        // Exécuter immédiatement au démarrage
+        await cleanupJob();
 
         // ─────────────────────────────
         // API BOOTSTRAP
@@ -213,40 +243,42 @@ const deleteCoursRoute = DeleteCoursRoute.create(deleteCoursUsecase)
             logoutRoute,
             profileRoute,
             adminRoute,
-         //Formations
+            // Formations
             createFormationRoute,
             listFormationRoute,
             updateFormationRoute,
             detailFormationRoute,
-            deleteFormationRoute, // ✅ AJOUT IMPORTANT
-        //Module
+            deleteFormationRoute,
+            // Module
             createModuleRoute,
             listModuleRoute,
             detailModuleRoute,
             updateModuleRoute,
             deletemoduleroute,
-        //cours
-        createCoursRoute,
-        listCoursRoute,
-        listDetailRoute,
-        updateCoursRoute,
-        deleteCoursRoute,
-        //support
+            // Cours
+            createCoursRoute,
+            listCoursRoute,
+            detailCoursRoute,
+            updateCoursRoute,
+            deleteCoursRoute,
+            // Support
             addSupportRoute,
             listSupportRoute,
-            listDetailRoute,
+            listDetailSupportRoute,
             updateSupportRoute,
             deleteSupportRoute
-            
         ]);
 
         const PORT = Number(process.env.PORT) || 8000;
         api.start(PORT);
 
-        console.log("SERVER RUNNING");
+        console.log("✅ SERVER RUNNING on port", PORT);
+        console.log("✅ Refresh token system active (PostgreSQL mode)");
+        console.log("✅ Token cleanup job scheduled (every hour)");
 
     } catch (error) {
-        console.error("APPLICATION ERROR", error);
+        console.error("❌ APPLICATION ERROR", error);
+        process.exit(1);
     }
 }
 

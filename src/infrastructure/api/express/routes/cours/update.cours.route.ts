@@ -7,6 +7,7 @@ import { TypeCours } from "../../../../../shared/constant.js";
 import { authMiddleware
  } from "../../middlewares/auth.middleware.js";
  import { rbacMiddleware } from "../../middlewares/role.middleware.js";
+import { RefreshTokenGateway } from "../../../../../domain/gateways/refresh.gateway.js";
 
 /**
  * @swagger
@@ -76,15 +77,16 @@ export class UpdateCoursRoute implements Route {
   private constructor(
     private readonly path: string,
     private readonly method: HttpMethod,
-    private readonly usecase: UpdateCoursUseCase
+    private readonly usecase: UpdateCoursUseCase,
+    private readonly refreshTokenGateway: RefreshTokenGateway
   ) {}
 
-  public static create(usecase: UpdateCoursUseCase) {
-    return new UpdateCoursRoute("/cours/:id", HttpMethod.PATCH, usecase);
+  public static create(usecase: UpdateCoursUseCase, refreshTokenGateway: RefreshTokenGateway) {
+    return new UpdateCoursRoute("/cours/:id", HttpMethod.PATCH, usecase, refreshTokenGateway);
   }
 
-  public getMiddlewares() {
-    return [authMiddleware, rbacMiddleware(["ADMIN", "PEDAGOGIQUE", "FORMATEUR"])];
+  public getMiddlewares(): RequestHandler[] {
+    return [authMiddleware(this.refreshTokenGateway), rbacMiddleware(["ADMIN", "PEDAGOGIQUE", "FORMATEUR"])];
   }
 
   public getHandler(): RequestHandler {

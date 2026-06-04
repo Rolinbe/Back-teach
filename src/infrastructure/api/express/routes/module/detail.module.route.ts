@@ -2,6 +2,7 @@ import { RequestHandler, Request, Response } from "express";
 import { GetDetailModuleUseCase } from "../../../../../usecases/module_usecase/detail.module.usecase";
 import { authMiddleware } from "../../middlewares/auth.middleware";
 import { HttpMethod, Route } from "../route";
+import { RefreshTokenGateway } from "../../../../../domain/gateways/refresh.gateway";
 /**
    * @swagger
    * /module/{id}:
@@ -42,20 +43,22 @@ export class DetailModuleRoute implements Route {
   private constructor(
     private readonly path: string,
     private readonly method: HttpMethod,
-    private readonly usecase: GetDetailModuleUseCase
+    private readonly usecase: GetDetailModuleUseCase,
+    private readonly refreshTokenGateway: RefreshTokenGateway
   ) {}
 
-  public static create(usecase: GetDetailModuleUseCase) {
+  public static create(usecase: GetDetailModuleUseCase, refreshTokenGateway: RefreshTokenGateway) {
     return new DetailModuleRoute(
       "/module/:id",
       HttpMethod.GET,
-      usecase
+      usecase,
+      refreshTokenGateway
     );
   }
 
-  public getMiddlewares() {
+  public getMiddlewares(): RequestHandler[] {
     return [
-      authMiddleware // optionnel si public catalogue
+      authMiddleware(this.refreshTokenGateway)// optionnel si public catalogue
     ];
   }
 

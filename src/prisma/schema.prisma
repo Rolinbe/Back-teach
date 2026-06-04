@@ -4,6 +4,7 @@ generator client {
 
 datasource db {
   provider = "postgresql"
+  
 }
 
 // ============================================
@@ -40,8 +41,36 @@ model User {
   volet             Volet         @default(FREELANCE)
 
   progressions      Progression[]
+  refreshTokens     RefreshToken[]
 
   @@map("users")
+}
+
+
+model RefreshToken {
+  id          String   @id @default(uuid())
+  tokenHash   String   @unique
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  sessionId   String   @unique
+  deviceInfo  String?
+  ipAddress   String?
+  
+  expiresAt   DateTime
+  revoked     Boolean  @default(false)
+  revokedAt   DateTime?
+  revokedReason String?
+  
+  lastUsedAt  DateTime @default(now())
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([userId])
+  @@index([tokenHash])
+  @@index([expiresAt])
+  @@index([sessionId])
+  @@map("refresh_tokens")
 }
 
 // ============================================
@@ -250,3 +279,4 @@ enum NiveauProgression {
   AVANCE
   COMPLETE
 }
+

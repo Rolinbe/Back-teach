@@ -6,6 +6,7 @@ import { HttpMethod } from "../route.js";
 import { DeleteSupportUseCase } from "../../../../../usecases/support_usecase/delete.support.usecase.js";
 import { authMiddleware } from "../../middlewares/auth.middleware.js";
 import { rbacMiddleware } from "../../middlewares/role.middleware.js";
+import { RefreshTokenGateway } from "../../../../../domain/gateways/refresh.gateway.js";
 
 /**
  * @swagger
@@ -102,15 +103,16 @@ export class DeleteSupportRoute implements Route {
   private constructor(
     private readonly path: string,
     private readonly method: HttpMethod,
-    private readonly usecase: DeleteSupportUseCase
+    private readonly usecase: DeleteSupportUseCase,
+    private readonly refreshTokenGateway: RefreshTokenGateway
   ) {}
 
-  public static create(usecase: DeleteSupportUseCase) {
-    return new DeleteSupportRoute("/supports/:id", HttpMethod.DELETE, usecase);
+  public static create(usecase: DeleteSupportUseCase, refreshTokenGateway: RefreshTokenGateway) {
+    return new DeleteSupportRoute("/supports/:id", HttpMethod.DELETE, usecase, refreshTokenGateway );
   }
 
-  public getMiddlewares() {
-    return [authMiddleware, rbacMiddleware(["ADMIN", "PEDAGOGIQUE", "FORMATEUR"])];
+  public getMiddlewares(): RequestHandler[] {
+    return [authMiddleware(this.refreshTokenGateway), rbacMiddleware(["ADMIN", "PEDAGOGIQUE", "FORMATEUR"])];
   }
 
   public getHandler(): RequestHandler {
@@ -203,15 +205,16 @@ export class DeleteSupportsByCoursRoute implements Route {
   private constructor(
     private readonly path: string,
     private readonly method: HttpMethod,
-    private readonly usecase: DeleteSupportUseCase
+    private readonly usecase: DeleteSupportUseCase,
+    private readonly refreshTokenGateway: RefreshTokenGateway
   ) {}
 
-  public static create(usecase: DeleteSupportUseCase) {
-    return new DeleteSupportsByCoursRoute("/supports/cours/:coursId", HttpMethod.DELETE, usecase);
+  public static create(usecase: DeleteSupportUseCase, refreshTokenGateway: RefreshTokenGateway) {
+    return new DeleteSupportsByCoursRoute("/supports/cours/:coursId", HttpMethod.DELETE, usecase, refreshTokenGateway);
   }
 
-  public getMiddlewares() {
-    return [authMiddleware, rbacMiddleware(["ADMIN", "PEDAGOGIQUE", "FORMATEUR"])];
+  public getMiddlewares(): RequestHandler[] {
+    return [authMiddleware(this.refreshTokenGateway), rbacMiddleware(["ADMIN", "PEDAGOGIQUE", "FORMATEUR"])];
   }
 
   public getHandler(): RequestHandler {

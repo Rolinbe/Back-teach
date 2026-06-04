@@ -6,6 +6,7 @@ import { HttpMethod } from "../route.js";
 import { UpdateSupportUseCase } from "../../../../../usecases/support_usecase/update.support.usecase.js";
 import { authMiddleware } from "../../middlewares/auth.middleware.js";
 import { rbacMiddleware } from "../../middlewares/role.middleware.js";
+import { RefreshTokenGateway } from "../../../../../domain/gateways/refresh.gateway.js";
 
 /**
  * @swagger
@@ -119,15 +120,16 @@ export class UpdateSupportRoute implements Route {
   private constructor(
     private readonly path: string,
     private readonly method: HttpMethod,
-    private readonly usecase: UpdateSupportUseCase
+    private readonly usecase: UpdateSupportUseCase,
+    private readonly refreshTokenGateway: RefreshTokenGateway
   ) {}
 
-  public static create(usecase: UpdateSupportUseCase) {
-    return new UpdateSupportRoute("/supports/:id", HttpMethod.PATCH, usecase);
+  public static create(usecase: UpdateSupportUseCase, refreshTokenGateway: RefreshTokenGateway) {
+    return new UpdateSupportRoute("/supports/:id", HttpMethod.PATCH, usecase, refreshTokenGateway);
   }
 
-  public getMiddlewares() {
-    return [authMiddleware, rbacMiddleware(["ADMIN", "PEDAGOGIQUE", "FORMATEUR"])];
+  public getMiddlewares(): RequestHandler[] {
+    return [authMiddleware(this.refreshTokenGateway), rbacMiddleware(["ADMIN", "PEDAGOGIQUE", "FORMATEUR"])];
   }
 
   public getHandler(): RequestHandler {
@@ -304,15 +306,18 @@ export class PublishSupportRoute implements Route {
   private constructor(
     private readonly path: string,
     private readonly method: HttpMethod,
-    private readonly usecase: UpdateSupportUseCase
+    private readonly usecase: UpdateSupportUseCase,
+    private readonly refreshTokenGateway: RefreshTokenGateway
   ) {}
 
-  public static create(usecase: UpdateSupportUseCase) {
-    return new PublishSupportRoute("/supports/:id/publish", HttpMethod.POST, usecase);
+  public static create(usecase: UpdateSupportUseCase, refreshTokenGateway: RefreshTokenGateway) {
+    return new PublishSupportRoute("/supports/:id/publish", HttpMethod.POST, usecase, refreshTokenGateway);
   }
 
-  public getMiddlewares() {
-    return [authMiddleware, rbacMiddleware(["ADMIN", "PEDAGOGIQUE", "FORMATEUR"])];
+  public getMiddlewares(): RequestHandler[] {
+    return [authMiddleware(this.refreshTokenGateway
+
+    ), rbacMiddleware(["ADMIN", "PEDAGOGIQUE", "FORMATEUR"])];
   }
 
   public getHandler(): RequestHandler {
@@ -369,15 +374,16 @@ export class ArchiveSupportRoute implements Route {
   private constructor(
     private readonly path: string,
     private readonly method: HttpMethod,
-    private readonly usecase: UpdateSupportUseCase
+    private readonly usecase: UpdateSupportUseCase,
+    private readonly refreshTokenGateway: RefreshTokenGateway
   ) {}
 
-  public static create(usecase: UpdateSupportUseCase) {
-    return new ArchiveSupportRoute("/supports/:id/archive", HttpMethod.POST, usecase);
+  public static create(usecase: UpdateSupportUseCase, refreshTokenGateway: RefreshTokenGateway) {
+    return new ArchiveSupportRoute("/supports/:id/archive", HttpMethod.POST, usecase, refreshTokenGateway);
   }
 
-  public getMiddlewares() {
-    return [authMiddleware, rbacMiddleware(["ADMIN", "PEDAGOGIQUE", "FORMATEUR"])];
+  public getMiddlewares(): RequestHandler[] {
+    return [authMiddleware(this.refreshTokenGateway), rbacMiddleware(["ADMIN", "PEDAGOGIQUE", "FORMATEUR"])];
   }
 
   public getHandler(): RequestHandler {

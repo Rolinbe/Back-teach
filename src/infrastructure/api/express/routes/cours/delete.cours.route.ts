@@ -6,6 +6,7 @@ import { HttpMethod } from "../route.js";
 import { DeleteCoursUseCase } from "../../../../../usecases/cours_usecase/delete.cours.usecase.js";
 import { authMiddleware } from "../../middlewares/auth.middleware.js";
 import { rbacMiddleware } from "../../middlewares/role.middleware.js";
+import { RefreshTokenGateway } from "../../../../../domain/gateways/refresh.gateway.js";
 
 /**
  * @swagger
@@ -102,15 +103,16 @@ export class DeleteCoursRoute implements Route {
   private constructor(
     private readonly path: string,
     private readonly method: HttpMethod,
-    private readonly usecase: DeleteCoursUseCase
+    private readonly usecase: DeleteCoursUseCase,
+    private readonly refreshTokenGateway: RefreshTokenGateway
   ) {}
 
-  public static create(usecase: DeleteCoursUseCase) {
-    return new DeleteCoursRoute("/cours/:id", HttpMethod.DELETE, usecase);
+  public static create(usecase: DeleteCoursUseCase, refreshTokenGateway: RefreshTokenGateway) {
+    return new DeleteCoursRoute("/cours/:id", HttpMethod.DELETE, usecase, refreshTokenGateway);
   }
 
-  public getMiddlewares() {
-    return [authMiddleware, rbacMiddleware(["ADMIN", "PEDAGOGIQUE", "FORMATEUR"])];
+  public getMiddlewares(): RequestHandler[] {
+    return [authMiddleware(this.refreshTokenGateway), rbacMiddleware(["ADMIN", "PEDAGOGIQUE", "FORMATEUR"])];
   }
 
   public getHandler(): RequestHandler {
@@ -198,15 +200,16 @@ export class DeleteCoursByModuleRoute implements Route {
   private constructor(
     private readonly path: string,
     private readonly method: HttpMethod,
-    private readonly usecase: DeleteCoursUseCase
+    private readonly usecase: DeleteCoursUseCase,
+    private readonly refreshTokenGateway: RefreshTokenGateway
   ) {}
 
-  public static create(usecase: DeleteCoursUseCase) {
-    return new DeleteCoursByModuleRoute("/cours/module/:moduleId", HttpMethod.DELETE, usecase);
+  public static create(usecase: DeleteCoursUseCase, refreshTokenGateway: RefreshTokenGateway) {
+    return new DeleteCoursByModuleRoute("/cours/module/:moduleId", HttpMethod.DELETE, usecase, refreshTokenGateway);
   }
 
-  public getMiddlewares() {
-    return [authMiddleware, rbacMiddleware(["ADMIN", "PEDAGOGIQUE", "FORMATEUR"])];
+  public getMiddlewares(): RequestHandler[] {
+    return [authMiddleware(this.refreshTokenGateway), rbacMiddleware(["ADMIN", "PEDAGOGIQUE", "FORMATEUR"])];
   }
 
   public getHandler(): RequestHandler {

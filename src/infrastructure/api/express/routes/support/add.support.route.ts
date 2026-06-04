@@ -17,6 +17,7 @@ import {
   ACCESSLEVEL,
   TYPE_SUPPORT
 } from "../../../../../shared/constant";
+import { RefreshTokenGateway } from "../../../../../domain/gateways/refresh.gateway";
 
 /**
  * @swagger
@@ -111,20 +112,24 @@ export class CreateSupportRoute implements Route {
   private constructor(
     private readonly path: string,
     private readonly method: HttpMethod,
-    private readonly usecase: CreateSupportUseCase
+    private readonly usecase: CreateSupportUseCase,
+    private readonly refreshTokenGateway: RefreshTokenGateway
   ) {}
 
-  public static create(usecase: CreateSupportUseCase) {
+  public static create(usecase: CreateSupportUseCase, refreshTokenGateway: RefreshTokenGateway) {
     return new CreateSupportRoute(
       "/supports",
       HttpMethod.POST,
-      usecase
+      usecase,
+      refreshTokenGateway
     );
   }
 
-  public getMiddlewares() {
+  public getMiddlewares(): RequestHandler[] {
     return [
-      authMiddleware,
+      authMiddleware(this.refreshTokenGateway
+    
+      ),
       rbacMiddleware([
         "ADMIN",
         "PEDAGOGIQUE",

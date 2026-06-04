@@ -6,6 +6,7 @@ import { HttpMethod } from "../route.js";
 import { ListCoursUseCase } from "../../../../../usecases/cours_usecase/list.cours.usecase.js";
 
 import { authMiddleware } from "../../middlewares/auth.middleware.js";
+import { RefreshTokenGateway } from "../../../../../domain/gateways/refresh.gateway.js";
 
 /**
  * @swagger
@@ -148,20 +149,21 @@ export class ListCoursRoute implements Route {
   private constructor(
     private readonly path: string,
     private readonly method: HttpMethod,
-    private readonly usecase: ListCoursUseCase
+    private readonly usecase: ListCoursUseCase,
+    private readonly refreshTokenGateway: RefreshTokenGateway
   ) {}
 
-  public static create(usecase: ListCoursUseCase) {
-    return new ListCoursRoute("/cours", HttpMethod.GET, usecase);
+  public static create(usecase: ListCoursUseCase, refreshTokenGateway: RefreshTokenGateway) {
+    return new ListCoursRoute("/cours", HttpMethod.GET, usecase, refreshTokenGateway);
   }
 
   // ─────────────────────────────
   // MIDDLEWARES
   // ─────────────────────────────
-  public getMiddlewares() {
+  public getMiddlewares(): RequestHandler[] {
     // Pour la liste publique (cours gratuits), on utilise un middleware optionnel
     // qui n'exige pas d'authentification mais permet de récupérer l'utilisateur si connecté
-    return [authMiddleware];
+    return [authMiddleware(this.refreshTokenGateway)];
   }
 
   // ─────────────────────────────

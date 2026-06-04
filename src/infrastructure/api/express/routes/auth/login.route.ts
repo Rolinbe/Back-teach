@@ -63,83 +63,124 @@ implements Route {
     }
 
     public getHandler() {
+    return async (request: Request, response: Response): Promise<void> => {
+        try {
+            const { email, password } = request.body;
+            
+            // Capturer les infos du client
+           // Dans login.route.ts, modifiez :
 
-        return async (
-            request: Request,
-            response: Response
-        ): Promise<void> => {
 
-            try {
+// En :
+const deviceInfo = request.headers['user-agent'] || null;
+const ipAddress = (request.ip || request.socket.remoteAddress) || null;
 
-                const {
-                    email,
-                    password
-                } = request.body;
+            const output = await this.usecase.execute({
+                email,
+                password,
+                deviceInfo,
+                ipAddress
+            });
 
-                const output =
-                    await this.usecase.execute({
-                        email,
-                        password,
-                    });
+            response.cookie("accessToken", output.accessToken, {
+                httpOnly: true,
+                secure: process.env.NODE_ENV === "production",
+                sameSite: "strict" as const,
+                maxAge: 15 * 60 * 1000,
+            });
 
-                // ACCESS TOKEN COOKIE
+            response.cookie("refreshToken", output.refreshToken, {
+                httpOnly: true,
+                secure: process.env.NODE_ENV === "production",
+                sameSite: "strict" as const,
+                maxAge: 7 * 24 * 60 * 60 * 1000,
+            });
 
-                response.cookie(
-                    "accessToken",
-                    output.accessToken,
-                    {
-                        httpOnly: true,
+            response.status(200).json({ message: "Login successful" });
+        } catch(error: any) {
+            response.status(401).json({ error: error.message });
+        }
+    };
+}
 
-                        secure:
-                            process.env.NODE_ENV
-                            === "production",
+    // public getHandler() {
 
-                        sameSite:
-                            "strict" as const,
+    //     return async (
+    //         request: Request,
+    //         response: Response
+    //     ): Promise<void> => {
 
-                        maxAge:
-                            15 * 60 * 1000,
-                    }
-                );
+    //         try {
 
-                // REFRESH TOKEN COOKIE
+    //             const {
+    //                 email,
+    //                 password
+    //             } = request.body;
 
-                response.cookie(
-                    "refreshToken",
-                    output.refreshToken,
-                    {
-                        httpOnly: true,
+    //             const output =
+    //                 await this.usecase.execute({
+    //                     email,
+    //                     password,
+    //                 });
 
-                        secure:
-                            process.env.NODE_ENV
-                            === "production",
+    //             // ACCESS TOKEN COOKIE
 
-                        sameSite:
-                            "strict" as const,
+    //             response.cookie(
+    //                 "accessToken",
+    //                 output.accessToken,
+    //                 {
+    //                     httpOnly: true,
 
-                        maxAge:
-                            7 * 24 * 60 * 60 * 1000,
-                    }
-                );
+    //                     secure:
+    //                         process.env.NODE_ENV
+    //                         === "production",
 
-                response
-                    .status(200)
-                    .json({
-                        message:
-                            "Login successful"
-                    });
+    //                     sameSite:
+    //                         "strict" as const,
 
-            } catch(error: any) {
+    //                     maxAge:
+    //                         15 * 60 * 1000,
+    //                 }
+    //             );
 
-                response
-                    .status(401)
-                    .json({
-                        error:
-                            error.message
-                    });
-            }
-        };
-    }
+    //             // REFRESH TOKEN COOKIE
+
+    //             response.cookie(
+    //                 "refreshToken",
+    //                 output.refreshToken,
+    //                 {
+    //                     httpOnly: true,
+
+    //                     secure:
+    //                         process.env.NODE_ENV
+    //                         === "production",
+
+    //                     sameSite:
+    //                         "strict" as const,
+
+    //                     maxAge:
+    //                         7 * 24 * 60 * 60 * 1000,
+    //                 }
+    //             );
+
+    //             response
+    //                 .status(200)
+    //                 .json({
+    //                     message:
+    //                         "Login successful"
+    //                 });
+
+    //         } catch(error: any) {
+
+    //             response
+    //                 .status(401)
+    //                 .json({
+    //                     error:
+    //                         error.message
+    //                 });
+    //         }
+    //     };
+    // }
 
     public getPath(): string {
 

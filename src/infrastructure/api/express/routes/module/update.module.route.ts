@@ -3,6 +3,7 @@ import { HttpMethod, Route } from "../route";
 import { UpdateModuleUseCase } from "../../../../../usecases/module_usecase/update.module.usecase";
 import { authMiddleware } from "../../middlewares/auth.middleware";
 import { rbacMiddleware } from "../../middlewares/role.middleware";
+import { RefreshTokenGateway } from "../../../../../domain/gateways/refresh.gateway";
 
 
 /**
@@ -82,22 +83,24 @@ export class UpdateModuleRoute implements Route{
         
         private readonly path: string,
         private readonly method: HttpMethod,
-        private readonly usecase: UpdateModuleUseCase
+        private readonly usecase: UpdateModuleUseCase,
+        private readonly refreshTokenGateway: RefreshTokenGateway
     
     ){}
 
-     getMiddlewares() {
+     getMiddlewares(): RequestHandler[] {
         return [
-            authMiddleware,
+            authMiddleware(this.refreshTokenGateway),
             rbacMiddleware(['ADMIN', 'FORMATEUR','PEDAGOGIQUE'])
         ]
     }
 
-    public static create(usecase: UpdateModuleUseCase){
+    public static create(usecase: UpdateModuleUseCase, refreshTokenGateway:RefreshTokenGateway){
         return new UpdateModuleRoute(
             "/module/:id",
             HttpMethod.PATCH,
-            usecase
+            usecase,
+            refreshTokenGateway
         )
     }
     getHandler(): RequestHandler {

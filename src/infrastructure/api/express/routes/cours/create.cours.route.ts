@@ -6,6 +6,7 @@ import { HttpMethod } from "../route.js";
 import { CreateCoursUseCase } from "../../../../../usecases/cours_usecase/create.cours.usecase.js";
 import { authMiddleware } from "../../middlewares/auth.middleware.js";
 import { rbacMiddleware } from "../../middlewares/role.middleware.js";
+import { RefreshTokenGateway } from "../../../../../domain/gateways/refresh.gateway.js";
 
 /**
  * @swagger
@@ -158,19 +159,20 @@ export class CreateCoursRoute implements Route {
   private constructor(
     private readonly path: string,
     private readonly method: HttpMethod,
-    private readonly usecase: CreateCoursUseCase
+    private readonly usecase: CreateCoursUseCase,
+    private readonly refreshTokenGateway: RefreshTokenGateway
   ) {}
 
-  public static create(usecase: CreateCoursUseCase) {
-    return new CreateCoursRoute("/cours", HttpMethod.POST, usecase);
+  public static create(usecase: CreateCoursUseCase, refreshTokenGateway: RefreshTokenGateway) {
+    return new CreateCoursRoute("/cours", HttpMethod.POST, usecase,refreshTokenGateway);
   }
 
   // ─────────────────────────────
   // MIDDLEWARES
   // ─────────────────────────────
-  public getMiddlewares() {
+  public getMiddlewares(): RequestHandler[] {
     return [
-      authMiddleware,
+      authMiddleware(this.refreshTokenGateway),
       rbacMiddleware(["ADMIN", "PEDAGOGIQUE", "FORMATEUR"]),
     ];
   }

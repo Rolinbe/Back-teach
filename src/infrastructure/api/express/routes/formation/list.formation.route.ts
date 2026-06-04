@@ -6,6 +6,7 @@ import { HttpMethod } from "../route.js";
 import { ListFormationUseCase } from "../../../../../usecases/formaation_usecase/list.formation.usecase.js";
 
 import { authMiddleware } from "../../middlewares/auth.middleware.js";
+import { RefreshTokenGateway } from "../../../../../domain/gateways/refresh.gateway.js";
 
 
 /**
@@ -101,20 +102,25 @@ export class ListFormationRoute implements Route {
     private constructor(
         private readonly path: string,
         private readonly method: HttpMethod,
-        private readonly usecase: ListFormationUseCase
+        private readonly usecase: ListFormationUseCase,
+         private readonly refreshTokenGateway: RefreshTokenGateway 
+        
     ) {}
 
-    public static create(usecase: ListFormationUseCase) {
+    public static create(usecase: ListFormationUseCase, refreshTokenGateway: RefreshTokenGateway) {
         return new ListFormationRoute(
             "/formations",
             HttpMethod.GET,
-            usecase
+            usecase,
+             refreshTokenGateway
+
         );
     }
 
-    public getMiddlewares() {
-        return [
-            authMiddleware // tu peux enlever si public catalogue
+   public getMiddlewares(): RequestHandler[] {
+     // Exécuter la factory authMiddleware avec le gateway
+     return [
+       authMiddleware(this.refreshTokenGateway),// tu peux enlever si public catalogue
         ];
     }
 

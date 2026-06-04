@@ -1,83 +1,73 @@
-import type { Request, RequestHandler, Response } from "express";
+// src/infrastructure/api/express/routes/user/admin.route.ts
+import type { Request, Response, RequestHandler } from "express";
 import type { Route } from "../route.js";
 import { HttpMethod } from "../route.js";
-
-
 import { authMiddleware } from "../../middlewares/auth.middleware.js";
 import { rbacMiddleware } from "../../middlewares/role.middleware.js";
-import { GetProfileUsecase } from "../../../../../usecases/user_usecase/profile.usecase.js";
 
-
+import type { UserRepositoryPrisma } from "../../../../repositories/user.repository.js";
+import type { RefreshTokenGateway } from "../../../../../domain/gateways/refresh.gateway.js";
 /**
  * @swagger
- * /admin/dashboard:
+ * /admin/users:
  *   get:
- *     summary: Get admin dashboard
+ *     summary: Get all users (admin only)
  *     tags:
- *       - User
+ *       - Admin
  *     security:
  *       - cookieAuth: []
  *     responses:
  *       200:
- *         description: Admin dashboard
- *       401:
- *         description: Unauthorized
+ *         description: List of users
+ *       403:
+ *         description: Forbidden
  */
-
 export class AdminRoute implements Route {
-
     private constructor(
         private readonly path: string,
         private readonly method: HttpMethod,
-        private readonly usecase: GetProfileUsecase
+        private readonly userRepository: UserRepositoryPrisma,
+        private readonly refreshTokenGateway: RefreshTokenGateway
     ) {}
 
-    public static create(usecase: GetProfileUsecase) {
-
+    public static create(
+        userRepository: UserRepositoryPrisma,
+        refreshTokenGateway: RefreshTokenGateway
+    ): AdminRoute {
         return new AdminRoute(
-            "/admin/dashboard",
+            "/admin/users",
             HttpMethod.GET,
-            usecase
+            userRepository,
+            refreshTokenGateway
         );
     }
 
-    public getMiddlewares() {
+    public getMiddlewares(): RequestHandler[] {
+        // Exécuter les factories pour obtenir les vrais middlewares
         return [
-            authMiddleware,
+            authMiddleware(this.refreshTokenGateway),
             rbacMiddleware(["ADMIN"])
         ];
     }
 
-     public getHandler(): RequestHandler {
-        const usecase = this.usecase;
+    public getHandler(): RequestHandler {
+        const userRepository = this.userRepository;
 
         return async (req: Request, res: Response): Promise<void> => {
             try {
-                const user = req.user;
-
-                if (!user?.sub) {
-                    res.status(401).json({ error: "Unauthorized" });
-                    return;
-                }
-
-                const profile = await usecase.execute(user.sub);
-
-                res.status(200).json(profile);
+                const users = await userRepository.findAll();
+                res.status(200).json(users);
             } catch (error: any) {
-                res.status(400).json({
-                    error: error.message
-                });
+                res.status(500).json({ error: error.message });
             }
         };
     }
 
-    public getPath() {
+    public getPath(): string {
         return this.path;
     }
 
-    public getMethod() {
+    public getMethod(): HttpMethod {
         return this.method;
     }
-
-   
 }

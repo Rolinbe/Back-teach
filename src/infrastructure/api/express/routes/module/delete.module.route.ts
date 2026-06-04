@@ -43,26 +43,29 @@ import { DeleteModuleUseCase } from "../../../../../usecases/module_usecase/dele
 import { authMiddleware } from "../../middlewares/auth.middleware";
 import { rbacMiddleware } from "../../middlewares/role.middleware";
 import { HttpMethod, Route } from "../route";
+import { RefreshTokenGateway } from "../../../../../domain/gateways/refresh.gateway";
 
 export class DeleteModuleRoute implements Route {
 
   private constructor(
     private readonly path: string,
     private readonly method: HttpMethod,
-    private readonly usecase: DeleteModuleUseCase
+    private readonly usecase: DeleteModuleUseCase,
+    private readonly refreshTokenGateway: RefreshTokenGateway
   ) {}
 
-  public static create(usecase: DeleteModuleUseCase) {
+  public static create(usecase: DeleteModuleUseCase, refreshTokenGateway: RefreshTokenGateway) {
     return new DeleteModuleRoute(
       "/module/:id",
       HttpMethod.DELETE,
-      usecase
+      usecase,
+      refreshTokenGateway
     );
   }
 
-  public getMiddlewares() {
+  public getMiddlewares(): RequestHandler[] {
     return [
-      authMiddleware,
+      authMiddleware(this.refreshTokenGateway),
       rbacMiddleware(["ADMIN", "PEDAGOGIQUE","FORMATEUR"])
     ];
   }

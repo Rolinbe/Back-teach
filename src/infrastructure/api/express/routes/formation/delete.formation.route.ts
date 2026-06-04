@@ -5,6 +5,7 @@ import { HttpMethod } from "../route.js";
 import { DeleteFormationUseCase } from "../../../../../usecases/formaation_usecase/delete.formation.usecase.js";
 import { authMiddleware } from "../../middlewares/auth.middleware.js";
 import { rbacMiddleware } from "../../middlewares/role.middleware.js";
+import { RefreshTokenGateway } from "../../../../../domain/gateways/refresh.gateway.js";
 
 
 /**
@@ -49,20 +50,22 @@ export class DeleteFormationRoute implements Route {
   private constructor(
     private readonly path: string,
     private readonly method: HttpMethod,
-    private readonly usecase: DeleteFormationUseCase
+    private readonly usecase: DeleteFormationUseCase,
+    private readonly refreshTokenGateway: RefreshTokenGateway
   ) {}
 
-  public static create(usecase: DeleteFormationUseCase) {
+  public static create(usecase: DeleteFormationUseCase, refreshTokenGateway: RefreshTokenGateway) {
     return new DeleteFormationRoute(
       "/formations/:id",
       HttpMethod.DELETE,
-      usecase
+      usecase,
+      refreshTokenGateway
     );
   }
 
-  public getMiddlewares() {
+  public getMiddlewares(): RequestHandler[] {
     return [
-      authMiddleware,
+      authMiddleware(this.refreshTokenGateway),
       rbacMiddleware(["ADMIN", "PEDAGOGIQUE","FORMATEUR"])
     ];
   }

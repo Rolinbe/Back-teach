@@ -4,6 +4,7 @@ import { HttpMethod } from "../route.js";
 
 import { GetDetailFormationUseCase } from "../../../../../usecases/formaation_usecase/detail.formation.usecase.js";
 import { authMiddleware } from "../../middlewares/auth.middleware.js";
+import { RefreshTokenGateway } from "../../../../../domain/gateways/refresh.gateway.js";
 
 
 
@@ -45,20 +46,22 @@ export class DetailFormationRoute implements Route {
   private constructor(
     private readonly path: string,
     private readonly method: HttpMethod,
-    private readonly usecase: GetDetailFormationUseCase
+    private readonly usecase: GetDetailFormationUseCase,
+    private readonly refreshTokenGateway: RefreshTokenGateway
   ) {}
 
-  public static create(usecase: GetDetailFormationUseCase) {
+  public static create(usecase: GetDetailFormationUseCase, refreshTokenGateway: RefreshTokenGateway) {
     return new DetailFormationRoute(
       "/formations/:id",
       HttpMethod.GET,
-      usecase
+      usecase,
+      refreshTokenGateway
     );
   }
 
-  public getMiddlewares() {
+  public getMiddlewares(): RequestHandler[] {
     return [
-      authMiddleware // optionnel si public catalogue
+      authMiddleware(this.refreshTokenGateway) // optionnel si public catalogue
     ];
   }
 

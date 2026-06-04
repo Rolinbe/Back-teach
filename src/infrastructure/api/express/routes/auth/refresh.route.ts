@@ -1,6 +1,8 @@
 import type { Request, Response } from "express";
 import { RefreshUsecase } from "../../../../../usecases/auth_usecase/refresh.usecase.js";
 import { HttpMethod, type Route } from "../route.js";
+import { JwtGateway } from "../../../../../domain/gateways/jwt.gateway.js";
+import { RefreshTokenGateway } from "../../../../../domain/gateways/refresh.gateway.js";
 
 /**
  * @swagger
@@ -16,64 +18,57 @@ import { HttpMethod, type Route } from "../route.js";
  *         description: Invalid refresh token
  */
 export class RefreshRoute implements Route {
-
     private constructor(
         private readonly path: string,
         private readonly method: HttpMethod,
         private readonly usecase: RefreshUsecase
     ) {}
 
-    public static create(usecase: RefreshUsecase) {
+    public static create(
+        jwtGateway: JwtGateway,
+        refreshTokenGateway: RefreshTokenGateway  // ← DEUXIÈME ARGUMENT REQUIS
+    ): RefreshRoute {
+        const usecase = RefreshUsecase.create(jwtGateway, refreshTokenGateway);
         return new RefreshRoute("/auth/refresh", HttpMethod.POST, usecase);
     }
 
+    public getMiddlewares() {
+        return [];  // Aucun middleware spécifique
+    }
+
     public getHandler() {
-        const usecase = this.usecase;
-
-        return async (req: Request, res: Response): Promise<void> => {
+        return async (request: Request, response: Response): Promise<void> => {
             try {
-                const refreshToken = req.cookies?.refreshToken;
-
+                const refreshToken = request.cookies.refreshToken;
+                
                 if (!refreshToken) {
-                    res.status(401).json({ error: "Refresh token missing" });
+                    response.status(401).json({ error: "No refresh token provided" });
                     return;
                 }
 
-                const output = await usecase.execute(refreshToken);
+                const output = await this.usecase.execute(refreshToken);
 
-                const cookieOptions = {
+                response.cookie("accessToken", output.accessToken, {
                     httpOnly: true,
                     secure: process.env.NODE_ENV === "production",
                     sameSite: "strict" as const,
-                };
-
-                res.cookie("accessToken", output.accessToken, {
-                    ...cookieOptions,
                     maxAge: 15 * 60 * 1000
                 });
 
-                res.cookie("refreshToken", output.refreshToken, {
-                    ...cookieOptions,
+                response.cookie("refreshToken", output.refreshToken, {
+                    httpOnly: true,
+                    secure: process.env.NODE_ENV === "production",
+                    sameSite: "strict" as const,
                     maxAge: 7 * 24 * 60 * 60 * 1000
                 });
 
-                res.status(200).json({
-                    message: "Token refreshed"
-                });
-
+                response.status(200).json({ message: "Tokens refreshed successfully" });
             } catch (error: any) {
-                res.status(401).json({
-                    error: error.message
-                });
+                response.status(401).json({ error: error.message });
             }
         };
     }
 
-    public getPath() {
-        return this.path;
-    }
-
-    public getMethod() {
-        return this.method;
-    }
+    public getPath(): string { return this.path; }
+    public getMethod(): HttpMethod { return this.method; }
 }

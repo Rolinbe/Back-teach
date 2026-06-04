@@ -1,85 +1,160 @@
-import { PrismaClient, type PrismaClientExtends } from "@prisma/client/extension";
+// src/infrastructure/repositories/user.repository.ts
+import { PrismaClient, Role, AccountStatus, Volet } from "@prisma/client";
 import { User } from "../../domain/entities/User.js";
 import type { UserGateway } from "../../domain/gateways/user_gateway.js";
-import type { RegisterInputDTO } from "../../domain/dtos/auth.dtos.js";
-export class UserRepositoryPrisma implements UserGateway{
-    private  constructor(private readonly prisma: PrismaClient){}
-    findByEmailVerificationToken(token: string): Promise<User | null> {
-        throw new Error("Method not implemented.");
-    }
-    findByPasswordResetToken(token: string): Promise<User | null> {
-        throw new Error("Method not implemented.");
-    }
-    update(user: User): Promise<User> {
-        throw new Error("Method not implemented.");
-    }
-    emailExist(email: string): Promise<Boolean> {
-        throw new Error("Method not implemented.");
-    }
-    findAll(page: number, limit: number): Promise<{ users: User[]; total: number; }> {
-        throw new Error("Method not implemented.");
-    }
-    list(): Promise<User[]> {
-        throw new Error("Method not implemented.");
-    }
-    private toPersistence(user: User) {
-  return {
-    id: user.id,
-    nom: user.nom,
-    prenom: user.prenom,
-    dateNaissance: user.dateNaissance,
 
-    cin: user.cin,
-    adresse: user.adresse,
-    email: user.email.toLowerCase(),
-    pseudo: user.pseudo,
-    telephone: user.telephone,
-    password: user.password,
-  };
-}
+export class UserRepositoryPrisma implements UserGateway {
+    private constructor(private readonly prisma: PrismaClient) {}
 
-
-    public static create(prisma: PrismaClient){
-        return new UserRepositoryPrisma(prisma)
+    async emailExist(email: string): Promise<Boolean> {
+        const user = await this.prisma.user.findUnique({
+            where: { email: email.toLowerCase() },
+            select: { id: true }
+        });
+        return user !== null;
     }
 
-
-    public async save(user: User): Promise<User>{
-        const users  = await this.prisma.user.create({
-           
+    async update(user: User): Promise<User> {
+        const updatedUser = await this.prisma.user.update({
+            where: { id: user.id },
             data: this.toPersistence(user)
-
-            
-        })
-
-       return User.reconstitute(users);
+        });
+        return User.reconstitute(this.toDomain(updatedUser));
     }
 
-public async findByEmail(email: string): Promise<User | null> {
-    const user = await this.prisma.user.findUnique({
-        where: { email }
-    });
+    async findByEmailVerificationToken(token: string): Promise<User | null> {
+        const user = await this.prisma.user.findFirst({
+            where: { emailVerifToken: token }
+        });
+        return user ? User.reconstitute(this.toDomain(user)) : null;
+    }
 
-    if (!user) return null;
+    async findByPasswordResetToken(token: string): Promise<User | null> {
+        const user = await this.prisma.user.findFirst({
+            where: { 
+                resetPassToken: token,
+                resetPassExpires: { gt: new Date() }
+            }
+        });
+        return user ? User.reconstitute(this.toDomain(user)) : null;
+    }
 
-    return User.reconstitute(user);
-}
+    async findAll(page: number = 1, limit: number = 10): Promise<{ users: User[]; total: number; }> {
+        const skip = (page - 1) * limit;
+        
+        const [users, total] = await Promise.all([
+            this.prisma.user.findMany({
+                skip,
+                take: limit,
+                orderBy: { createdAt: 'desc' }
+            }),
+            this.prisma.user.count()
+        ]);
+
+        return {
+            users: users.map(user => User.reconstitute(this.toDomain(user))),
+            total
+        };
+    }
+
+    async list(): Promise<User[]> {
+        const users = await this.prisma.user.findMany();
+        return users.map(user => User.reconstitute(this.toDomain(user)));
+    }
+
+    // Convertir du domaine vers Prisma (persistence)
+    private toPersistence(user: User): any {
+        return {
+            id: user.id,
+            nom: user.nom,
+            prenom: user.prenom,
+            dateNaissance: user.dateNaissance ?? null,
+            cin: user.cin ?? null,
+            adresse: user.adresse ?? null,
+            email: user.email.toLowerCase(),
+            pseudo: user.pseudo ?? null,
+            telephone: user.telephone ?? null,
+            password: user.password,
+            role: user.role as Role,
+            statut: user.statut as AccountStatus,
+            volet: user.volet as Volet,
+            emailVerifie: user.emailVerifie ?? false,
+            emailVerifToken: user.emailVerifToken ?? null,
+            emailVerifExpires: user.emailVerifExpires ?? null,
+            resetPassToken: user.resetPassToken ?? null,
+            resetPassExpires: user.resetPassExpires ?? null,
+            bio: user.bio ?? null,
+            photoUrl: user.photoUrl ?? null,
+            niveauGlobal: user.niveauGlobal ?? 0,
+            noteMoyenne: user.noteMoyenne ?? null,
+            derniereConnexion: user.derniereConnexion ?? null,
+            derniereActivite: user.derniereActivite ?? null,
+            loginAttempts: user.loginAttempts ?? 0,
+            lockUntil: user.lockUntil ?? null,
+            createdAt: user.createdAt,
+            updatedAt: user.updatedAt
+        };
+    }
+
+    // Convertir de Prisma vers le domaine
+    private toDomain(prismaUser: any) {
+        return {
+            id: prismaUser.id,
+            email: prismaUser.email,
+            nom: prismaUser.nom,
+            prenom: prismaUser.prenom,
+            pseudo: prismaUser.pseudo,
+            telephone: prismaUser.telephone,
+            adresse: prismaUser.adresse,
+            cin: prismaUser.cin,
+            password: prismaUser.password,
+            role: prismaUser.role,
+            statut: prismaUser.statut,
+            emailVerifie: prismaUser.emailVerifie,
+            emailVerifToken: prismaUser.emailVerifToken,
+            emailVerifExpires: prismaUser.emailVerifExpires,
+            resetPassToken: prismaUser.resetPassToken,
+            resetPassExpires: prismaUser.resetPassExpires,
+            bio: prismaUser.bio,
+            photoUrl: prismaUser.photoUrl,
+            dateNaissance: prismaUser.dateNaissance,
+            niveauGlobal: prismaUser.niveauGlobal,
+            noteMoyenne: prismaUser.noteMoyenne,
+            derniereConnexion: prismaUser.derniereConnexion,
+            derniereActivite: prismaUser.derniereActivite,
+            loginAttempts: prismaUser.loginAttempts,
+            lockUntil: prismaUser.lockUntil,
+            createdAt: prismaUser.createdAt,
+            updatedAt: prismaUser.updatedAt,
+            volet: prismaUser.volet,
+            progressions: prismaUser.progressions || []
+        };
+    }
+
+    public static create(prisma: PrismaClient) {
+        return new UserRepositoryPrisma(prisma);
+    }
+
+    public async save(user: User): Promise<User> {
+        const createdUser = await this.prisma.user.create({
+            data: this.toPersistence(user)
+        });
+        return User.reconstitute(this.toDomain(createdUser));
+    }
+
+    public async findByEmail(email: string): Promise<User | null> {
+        const user = await this.prisma.user.findUnique({
+            where: { email: email.toLowerCase() }
+        });
+        if (!user) return null;
+        return User.reconstitute(this.toDomain(user));
+    }
 
     public async findById(id: string): Promise<User | null> {
         const user = await this.prisma.user.findUnique({
-            where: {
-              id
-            } 
-        })
-
-        if(!user) return null;
-       
-
-        return User.reconstitute(user)
-        
+            where: { id }
+        });
+        if (!user) return null;
+        return User.reconstitute(this.toDomain(user));
     }
-    
-
 }
-
-

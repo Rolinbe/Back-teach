@@ -6,6 +6,7 @@ import { HttpMethod } from "../route.js";
 
 import { authMiddleware } from "../../middlewares/auth.middleware.js";
 import { ListSupportUsecase } from "../../../../../usecases/support_usecase/list.support.usecase.js";
+import { RefreshTokenGateway } from "../../../../../domain/gateways/refresh.gateway.js";
 
 
 /**
@@ -101,20 +102,22 @@ export class ListSupportRoute implements Route {
     private constructor(
         private readonly path: string,
         private readonly method: HttpMethod,
-        private readonly usecase: ListSupportUsecase
+        private readonly usecase: ListSupportUsecase,
+        private readonly refreshTokenGateway: RefreshTokenGateway
     ) {}
 
-    public static create(usecase: ListSupportUsecase) {
+    public static create(usecase: ListSupportUsecase, refreshTokenGateway: RefreshTokenGateway) {
         return new ListSupportRoute(
             "/supports",
             HttpMethod.GET,
-            usecase
+            usecase,
+            refreshTokenGateway
         );
     }
 
-    public getMiddlewares() {
+    public getMiddlewares(): RequestHandler[] {
         return [
-            authMiddleware // tu peux enlever si public catalogue
+            authMiddleware(this.refreshTokenGateway)// tu peux enlever si public catalogue
         ];
     }
 

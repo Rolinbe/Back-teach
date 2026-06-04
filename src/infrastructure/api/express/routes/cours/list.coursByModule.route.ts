@@ -8,6 +8,7 @@ import { RequestHandler, Request, Response } from "express";
 import { ListCoursUseCase } from "../../../../../usecases/cours_usecase/list.cours.usecase";
 import { HttpMethod, Route } from "../route";
 import { authMiddleware } from "../../middlewares/auth.middleware";
+import { RefreshTokenGateway } from "../../../../../domain/gateways/refresh.gateway";
 /**
  * @swagger
  *
@@ -35,15 +36,16 @@ export class ListCoursByModuleRoute implements Route {
   private constructor(
     private readonly path: string,
     private readonly method: HttpMethod,
-    private readonly usecase: ListCoursUseCase
+    private readonly usecase: ListCoursUseCase,
+    private readonly refreshTokenGateway: RefreshTokenGateway
   ) {}
 
-  public static create(usecase: ListCoursUseCase) {
-    return new ListCoursByModuleRoute("/cours/module/:moduleId", HttpMethod.GET, usecase);
+  public static create(usecase: ListCoursUseCase, refreshTokenGateway: RefreshTokenGateway) {
+    return new ListCoursByModuleRoute("/cours/module/:moduleId", HttpMethod.GET, usecase, refreshTokenGateway);
   }
 
-  public getMiddlewares() {
-    return [authMiddleware];
+  public getMiddlewares(): RequestHandler[] {
+    return [authMiddleware(this.refreshTokenGateway)];
   }
 
   public getHandler(): RequestHandler {

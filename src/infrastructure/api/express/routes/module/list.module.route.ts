@@ -3,6 +3,7 @@ import { ListModuleUseCase } from "../../../../../usecases/module_usecase/list.m
 import { authMiddleware } from "../../middlewares/auth.middleware";
 import { ListFormationRoute } from "../formation/list.formation.route";
 import { HttpMethod, Route } from "../route";
+import { RefreshTokenGateway } from "../../../../../domain/gateways/refresh.gateway";
 
 
 
@@ -72,21 +73,23 @@ export class ListModuleRoute implements Route{
     private constructor(
 private readonly path: string,
 private readonly method: HttpMethod,
-private readonly usecase: ListModuleUseCase
+private readonly usecase: ListModuleUseCase,
+private readonly refreshTokenGateway: RefreshTokenGateway
     ){}
 
 
-    public static create(usecase: ListModuleUseCase){
+    public static create(usecase: ListModuleUseCase, refreshTokenGateway: RefreshTokenGateway){
         return new ListModuleRoute(
             "/modules",
             HttpMethod.GET,
-            usecase
+            usecase, 
+            refreshTokenGateway
         )
     }
 
-    public getMiddlewares() {
+    public getMiddlewares(): RequestHandler[] {
         return [
-            authMiddleware
+            authMiddleware(this.refreshTokenGateway)
 
         ]
     }

@@ -10,6 +10,7 @@ import type {
   FormationNiveau
 } from "../../../../../shared/constant.js";
 import { rbacMiddleware } from "../../middlewares/role.middleware.js";
+import { RefreshTokenGateway } from "../../../../../domain/gateways/refresh.gateway.js";
 
 
 
@@ -96,20 +97,22 @@ export class UpdateFormationRoute implements Route {
   private constructor(
     private readonly path: string,
     private readonly method: HttpMethod,
-    private readonly usecase: UpdateFormationUseCase
+    private readonly usecase: UpdateFormationUseCase,
+    private readonly refreshTokenGateway: RefreshTokenGateway
   ) {}
 
-  public static create(usecase: UpdateFormationUseCase) {
+  public static create(usecase: UpdateFormationUseCase, refreshTokenGateway: RefreshTokenGateway) {
     return new UpdateFormationRoute(
       "/formations/:id",
       HttpMethod.PATCH,
-      usecase
+      usecase,
+      refreshTokenGateway
     );
   }
 
-  public getMiddlewares() {
+  public getMiddlewares(): RequestHandler[] {
     return [
-      authMiddleware,
+      authMiddleware(this.refreshTokenGateway),
        rbacMiddleware(["ADMIN", "PEDAGOGIQUE", "FORMATEUR"])
     ];
   }

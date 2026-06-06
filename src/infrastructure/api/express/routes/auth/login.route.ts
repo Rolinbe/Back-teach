@@ -62,45 +62,51 @@ implements Route {
         );
     }
 
-    public getHandler() {
-    return async (request: Request, response: Response): Promise<void> => {
-        try {
-            const { email, password } = request.body;
-            
-            // Capturer les infos du client
-           // Dans login.route.ts, modifiez :
+// login.route.ts
+public getHandler() {
+  return async (request: Request, response: Response): Promise<void> => {
+    try {
+      const { email, password } = request.body;
+      
+      const deviceInfo = request.headers['user-agent'] || null;
+      const ipAddress = (request.ip || request.socket.remoteAddress) || null;
 
+      const output = await this.usecase.execute({
+        email,
+        password,
+        deviceInfo,
+        ipAddress
+      });
 
-// En :
-const deviceInfo = request.headers['user-agent'] || null;
-const ipAddress = (request.ip || request.socket.remoteAddress) || null;
+      // Configuration CORS pour cross-origin
+      const isProduction = process.env.NODE_ENV === "production";
+      const isCrossOrigin = process.env.FRONTEND_URL !== undefined; // Frontend sur autre domaine
+      
+      response.cookie("accessToken", output.accessToken, {
+        httpOnly: true,
+        secure: true, // MUST be true for sameSite: 'none'
+        sameSite: isCrossOrigin ? "none" : "strict",
+        maxAge: 15 * 60 * 1000,
+        domain: process.env.COOKIE_DOMAIN || undefined, // Optionnel
+      });
 
-            const output = await this.usecase.execute({
-                email,
-                password,
-                deviceInfo,
-                ipAddress
-            });
+      response.cookie("refreshToken", output.refreshToken, {
+        httpOnly: true,
+        secure: true, // MUST be true for sameSite: 'none'
+        sameSite: isCrossOrigin ? "none" : "strict",
+        maxAge: 7 * 24 * 60 * 60 * 1000,
+        domain: process.env.COOKIE_DOMAIN || undefined,
+      });
 
-            response.cookie("accessToken", output.accessToken, {
-                httpOnly: true,
-                secure: process.env.NODE_ENV === "production",
-                sameSite: "strict" as const,
-                maxAge: 15 * 60 * 1000,
-            });
-
-            response.cookie("refreshToken", output.refreshToken, {
-                httpOnly: true,
-                secure: process.env.NODE_ENV === "production",
-                sameSite: "strict" as const,
-                maxAge: 7 * 24 * 60 * 60 * 1000,
-            });
-
-            response.status(200).json({ message: "Login successful" });
-        } catch(error: any) {
-            response.status(401).json({ error: error.message });
-        }
-    };
+      // Ajouter les headers CORS
+      response.header('Access-Control-Allow-Credentials', 'true');
+      response.header('Access-Control-Allow-Origin', process.env.FRONTEND_URL || '*');
+      
+      response.status(200).json({ message: "Login successful" });
+    } catch(error: any) {
+      response.status(401).json({ error: error.message });
+    }
+  };
 }
 
     // public getHandler() {

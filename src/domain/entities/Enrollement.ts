@@ -2,13 +2,11 @@
 
 import crypto from "crypto";
 import { Notification } from "./Notification";
+import { EnrollmentStatus, PaymentStatus } from "../../shared/constant";
 
 // ============================================
 // TYPES ET ÉNUMÉRATIONS
 // ============================================
-
-export type EnrollmentStatus = "ACTIVE" | "COMPLETED" | "CANCELLED" | "EXPIRED" | "SUSPENDED";
-export type PaymentStatus = "PENDING" | "PAID" | "FAILED" | "REFUNDED";
 
 
 export interface EnrollmentProps {

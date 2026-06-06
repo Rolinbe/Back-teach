@@ -19,6 +19,47 @@ export const FORMATION_DUREE_MIN = 120; // 2 heures minimum
 export const FORMATION_DUREE_MAX = 6000; // 100 heures maximum
 export const MODULE_MIN_COURS = 1; // Un module doit avoir au moins 1 cours
 export const FORMATION_MIN_MODULES = 3; // Une formation doit avoir au moins 3 modules
+
+
+
+export const NOTIFICATIONTYPE = {
+  REMINDER:'reminder',
+  WARNING:'warning',
+  CELEBRATION:'celebration',
+  EXPIRATION:'expiration'
+
+}
+
+export type NotificationType = typeof NOTIFICATIONTYPE[keyof typeof NOTIFICATIONTYPE]
+
+
+export const NOTIFICATIONPRIORITY = {
+
+  LOW:'low',
+  MEDIUM:'medium',
+  HIGH:'high'
+}
+export type  NotificationPriority  = typeof NOTIFICATIONPRIORITY[keyof typeof NOTIFICATIONPRIORITY]
+
+export const ENROLLMENTSTATUS = {
+   ACTIVE: "ACTIVE",
+  COMPLETED: "COMPLETED",
+  CANCELLED: "CANCELLED",
+  SUSPENDED: "SUSPENDED",
+  EXPIRED: "EXPIRED"
+}
+
+export type EnrollmentStatus =  typeof ENROLLMENTSTATUS[keyof typeof ENROLLMENTSTATUS]
+
+export const PAYMENTSTATUS = {
+PENDING:"PENDING",
+PAID:"PAID",
+FAILED:"FAILED",
+REFUNDED:"REFUNDED"
+}
+
+export type PaymentStatus = typeof PAYMENTSTATUS[keyof typeof PAYMENTSTATUS]
+
 /**
  * Durée en MINUTES
  * (IMPORTANT: cohérent backend + frontend + quiz engine)
@@ -51,9 +92,7 @@ export const TYPE_SUPPORT = {
     EXERCICE: "EXERCICE",
     PPT: "PPT",
     PPTX: "PPTX"
-} as const;
-
-export type EnrollmentStatus = ' ACTIVE' | ' COMPLETED' | ' SUSPENDED' | 'CANCELLED'
+}
  
 export const TYPE_COURS = {
   THEORIQUE: "THEORIQUE",

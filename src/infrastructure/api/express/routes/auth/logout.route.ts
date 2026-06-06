@@ -36,9 +36,21 @@ export class LogoutRoute implements Route {
 
                 await this.usecase.execute(refreshToken, revokeAll);
 
-                // Nettoyer les cookies
-                response.clearCookie('accessToken');
-                response.clearCookie('refreshToken');
+                // Options de nettoyage cohérentes avec les autres routes
+                const isCrossOrigin = process.env.FRONTEND_URL !== undefined;
+                const cookieOptions = {
+                    httpOnly: true,
+                    secure: true,
+                    sameSite: (isCrossOrigin ? "none" : "strict") as "none" | "strict",
+                    domain: process.env.COOKIE_DOMAIN || undefined,
+                };
+
+                response.clearCookie('accessToken', cookieOptions);
+                response.clearCookie('refreshToken', cookieOptions);
+
+                // Headers CORS
+                response.header('Access-Control-Allow-Credentials', 'true');
+                response.header('Access-Control-Allow-Origin', process.env.FRONTEND_URL || '*');
 
                 response.status(200).json({ message: "Logout successful" });
             } catch (error: any) {
@@ -50,59 +62,3 @@ export class LogoutRoute implements Route {
     public getPath(): string { return this.path; }
     public getMethod(): HttpMethod { return this.method; }
 }
-// export class LogoutRoute implements Route {
-
-//     private constructor(
-//         private readonly path: string,
-//         private readonly method: HttpMethod,
-//         private readonly usecase: LogoutUsecase
-//     ) {}
-
-//     public static create(usecase: LogoutUsecase) {
-//         return new LogoutRoute("/auth/logout", HttpMethod.POST, usecase);
-//     }
-
-//     public getHandler() {
-//         const usecase = this.usecase;
-
-//         return async (req: Request, res: Response): Promise<void> => {
-//             try {
-//                 const refreshToken = req.cookies?.refreshToken;
-
-//                 if (refreshToken) {
-//                     const payload: any = jwt.decode(refreshToken);
-
-//                     if (payload?.sub) {
-//                         await usecase.execute(payload.sub);
-//                     }
-//                 }
-
-//                 const cookieOptions = {
-//                     httpOnly: true,
-//                     secure: process.env.NODE_ENV === "production",
-//                     sameSite: "strict" as const
-//                 };
-
-//                 res.clearCookie("accessToken", cookieOptions);
-//                 res.clearCookie("refreshToken", cookieOptions);
-
-//                 res.status(200).json({
-//                     message: "Logout successful"
-//                 });
-
-//             } catch (error: any) {
-//                 res.status(500).json({
-//                     error: error.message
-//                 });
-//             }
-//         };
-//     }
-
-//     public getPath() {
-//         return this.path;
-//     }
-
-//     public getMethod() {
-//         return this.method;
-//     }
-// }

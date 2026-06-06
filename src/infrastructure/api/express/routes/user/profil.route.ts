@@ -41,7 +41,7 @@ export class ProfileRoute implements Route {
             refreshTokenGateway
         );
     }
-
+    
     public getMiddlewares(): RequestHandler[] {
         // authMiddleware prend 1 argument (refreshTokenGateway)
         return [authMiddleware(this.refreshTokenGateway)];

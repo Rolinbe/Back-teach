@@ -4,67 +4,62 @@ generator client {
 
 datasource db {
   provider = "postgresql"
-  
 }
 
-// ============================================
-// NIVEAU 1 : UTILISATEURS
-// ============================================
 model User {
-  id                String        @id @default(uuid())
-  email             String        @unique
+  email             String          @unique
   nom               String
   prenom            String
-  pseudo            String?       @unique
+  pseudo            String?         @unique
   telephone         String?
   adresse           String?
-  cin               String?       @unique
+  cin               String?         @unique
   password          String
-  role              Role          @default(ABONNE)
-  statut            AccountStatus @default(ACTIF)
-  emailVerifie      Boolean       @default(false)
+  role              Role            @default(ABONNE)
+  statut            AccountStatus   @default(ACTIF)
+  emailVerifie      Boolean         @default(false)
   emailVerifToken   String?
-  emailVerifExpires DateTime?
+  emailVerifExpires DateTime?       @db.Timestamptz(6)
   resetPassToken    String?
-  resetPassExpires  DateTime?
-  bio               String?       @db.VarChar(500)
+  resetPassExpires  DateTime?       @db.Timestamptz(6)
+  bio               String?         @db.VarChar(500)
   photoUrl          String?
-  dateNaissance     DateTime?
-  niveauGlobal      Int           @default(0)
+  dateNaissance     DateTime?       @db.Timestamptz(6)
+  niveauGlobal      Int             @default(0)
   noteMoyenne       Float?
-  derniereConnexion DateTime?
-  derniereActivite  DateTime?
-  loginAttempts     Int           @default(0)
-  lockUntil         DateTime?
-  createdAt         DateTime      @default(now())
-  updatedAt         DateTime      @updatedAt
-  volet             Volet         @default(FREELANCE)
-
+  derniereConnexion DateTime?       @db.Timestamptz(6)
+  derniereActivite  DateTime?       @db.Timestamptz(6)
+  loginAttempts     Int             @default(0)
+  lockUntil         DateTime?       @db.Timestamptz(6)
+  createdAt         DateTime        @default(now()) @db.Timestamptz(6)
+  updatedAt         DateTime        @default(now()) @updatedAt @db.Timestamptz(6)
+  volet             Volet           @default(FREELANCE)
+  id                String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  enrollments       Enrollment[]
+  notifications     notifications[]
   progressions      Progression[]
   refreshTokens     RefreshToken[]
 
+  @@index([email])
+  @@index([pseudo])
   @@map("users")
 }
 
-
 model RefreshToken {
-  id          String   @id @default(uuid())
-  tokenHash   String   @unique
-  userId      String
-  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  
-  sessionId   String   @unique
-  deviceInfo  String?
-  ipAddress   String?
-  
-  expiresAt   DateTime
-  revoked     Boolean  @default(false)
-  revokedAt   DateTime?
+  tokenHash     String    @unique
+  sessionId     String    @unique
+  deviceInfo    String?
+  ipAddress     String?
+  expiresAt     DateTime  @db.Timestamptz(6)
+  revoked       Boolean   @default(false)
+  revokedAt     DateTime? @db.Timestamptz(6)
   revokedReason String?
-  
-  lastUsedAt  DateTime @default(now())
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  lastUsedAt    DateTime  @default(now()) @db.Timestamptz(6)
+  createdAt     DateTime  @default(now()) @db.Timestamptz(6)
+  updatedAt     DateTime  @default(now()) @updatedAt @db.Timestamptz(6)
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId        String    @db.Uuid
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
   @@index([tokenHash])
@@ -73,14 +68,10 @@ model RefreshToken {
   @@map("refresh_tokens")
 }
 
-// ============================================
-// NIVEAU 2 : FORMATION
-// ============================================
 model Formation {
-  id             String          @id @default(uuid())
   titre          String
   description    String
-  objectifs      String[]
+  objectifs      String[]        @default([])
   volet          Volet
   niveau         FormationNiveau @default(DEBUTANT)
   statut         FormationStatus @default(BROUILLON)
@@ -89,88 +80,77 @@ model Formation {
   previewUrl     String?
   createurId     String?
   validateurId   String?
-  dateValidation DateTime?
+  dateValidation DateTime?       @db.Timestamptz(6)
   totalInscrits  Int             @default(0)
   noteMoyenne    Float?
-  createdAt      DateTime        @default(now())
-  updatedAt      DateTime        @updatedAt
-
+  createdAt      DateTime        @default(now()) @db.Timestamptz(6)
+  updatedAt      DateTime        @default(now()) @updatedAt @db.Timestamptz(6)
+  id             String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  enrollments    Enrollment[]
   modules        Module[]
   progressions   Progression[]
 
   @@map("formations")
 }
 
-// ============================================
-// NIVEAU 3 : MODULE
-// ============================================
 model Module {
-  id           String    @id @default(uuid())
-  formationId  String
   titre        String
   description  String?
   ordre        Int
   duree        Int
-  prerequisIds String[]
+  prerequisIds String[]  @default([])
   estGratuit   Boolean   @default(false)
-  createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @updatedAt
+  createdAt    DateTime  @default(now()) @db.Timestamptz(6)
+  updatedAt    DateTime  @default(now()) @updatedAt @db.Timestamptz(6)
   image        String?
-
+  id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  formationId  String    @db.Uuid
+  cours        Cours[]
   formation    Formation @relation(fields: [formationId], references: [id], onDelete: Cascade)
-  cours        Cours[]   // Un module contient plusieurs cours
 
   @@index([formationId])
   @@map("modules")
 }
 
-// ============================================
-// NIVEAU 4 : COURS (NOUVEAU)
-// ============================================
 model Cours {
-  id             String        @id @default(uuid())
-  moduleId       String
-  titre          String
-  description    String?
-  ordre          Int
-  dureeMinutes   Int           // Durée du cours en minutes
-  typeCours      TypeCours     @default(THEORIQUE)
-  resume         String?       @db.VarChar(500)
-  estGratuit     Boolean       @default(false)
-  estDebloque    Boolean       @default(false)
-  vueCount       Int           @default(0)
-  createdAt      DateTime      @default(now())
-  updatedAt      DateTime      @updatedAt
-
-  module         Module        @relation(fields: [moduleId], references: [id], onDelete: Cascade)
-  support        Support?      // Chaque cours a UN support (optionnel pour les cours de type QUIZ)
+  titre        String
+  description  String?
+  ordre        Int
+  dureeMinutes Int
+  typeCours    TypeCours @default(THEORIQUE)
+  resume       String?   @db.VarChar(500)
+  estGratuit   Boolean   @default(false)
+  estDebloque  Boolean   @default(false)
+  vueCount     Int       @default(0)
+  createdAt    DateTime  @default(now()) @db.Timestamptz(6)
+  updatedAt    DateTime  @default(now()) @updatedAt @db.Timestamptz(6)
+  id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  moduleId     String    @db.Uuid
+  module       Module    @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  support      Support?
 
   @@index([moduleId])
   @@map("cours")
 }
 
-// ============================================
-// NIVEAU 5 : SUPPORT (lié au COURS)
-// ============================================
 model Support {
-  id               String        @id @default(uuid())
-  coursId          String        @unique  // ← ADD @unique HERE
   titre            String
   type             TypeSupport
   urlFichier       String
   tailleMo         Float?
-  dureeSecondes    Int?          // For VIDEO and AUDIO
+  dureeSecondes    Int?
   ordre            Int           @default(1)
+  createdAt        DateTime      @default(now()) @db.Timestamptz(6)
+  updatedAt        DateTime      @default(now()) @updatedAt @db.Timestamptz(6)
   accessLevel      AccessLevel   @default(FREE)
   description      String?
   isOfflineAllowed Boolean       @default(false)
   isStreamable     Boolean       @default(false)
   mimeType         String?
-  status           SupportStatus @default(PUBLIE)
   version          Int           @default(1)
-  createdAt        DateTime      @default(now())
-  updatedAt        DateTime      @updatedAt
-
+  status           SupportStatus @default(PUBLIE)
+  id               String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  coursId          String        @unique @db.Uuid
   cours            Cours         @relation(fields: [coursId], references: [id], onDelete: Cascade)
 
   @@index([coursId])
@@ -179,33 +159,97 @@ model Support {
   @@map("supports")
 }
 
-
-model Progression {
-  id                String            @id @default(uuid())
-  userId            String
-  formationId       String
-  pourcentage       Float             @default(0)
-  niveau            NiveauProgression @default(NON_DEMARRE)
-  validationMentor  Boolean           @default(false)
-  dateDebut         DateTime          @default(now())
-  dateFin           DateTime?
-  dureeFormationMin Int
-  coursProgressions Json              // Stocke la progression par cours {coursId: {statut, tempsPasse}}
-  createdAt         DateTime          @default(now())
-  updatedAt         DateTime          @updatedAt
-
-  user              User              @relation(fields: [userId], references: [id], onDelete: Cascade)
-  formation         Formation         @relation(fields: [formationId], references: [id], onDelete: Cascade)
+model Enrollment {
+  enrolledAt        DateTime         @default(now()) @db.Timestamptz(6)
+  expiresAt         DateTime?        @db.Timestamptz(6)
+  status            EnrollmentStatus @default(ACTIVE)
+  completedAt       DateTime?        @db.Timestamptz(6)
+  cancelledAt       DateTime?        @db.Timestamptz(6)
+  cancelledReason   String?
+  amountPaid        Float?
+  certificateIssued Boolean          @default(false)
+  certificateUrl    String?
+  createdAt         DateTime         @default(now()) @db.Timestamptz(6)
+  currency          String?          @default("Ar")
+  lastAccessedAt    DateTime         @default(now()) @db.Timestamptz(6)
+  paymentMethod     String?
+  paymentStatus     PaymentStatus    @default(PENDING)
+  progressPercent   Int              @default(0)
+  suspendedAt       DateTime?        @db.Timestamptz(6)
+  suspendedReason   String?
+  transactionId     String?
+  updatedAt         DateTime         @default(now()) @db.Timestamptz(6)
+  id                String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId            String           @db.Uuid
+  formationId       String           @db.Uuid
+  formation         Formation        @relation(fields: [formationId], references: [id], onDelete: Cascade)
+  user              User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  progression       Progression?
 
   @@unique([userId, formationId])
   @@index([userId])
   @@index([formationId])
+  @@index([status])
+  @@index([paymentStatus])
+  @@map("enrollments")
+}
+
+model Progression {
+  pourcentage          Float             @default(0)
+  niveau               NiveauProgression @default(NON_DEMARRE)
+  validationMentor     Boolean           @default(false)
+  dateDebut            DateTime          @default(now()) @db.Timestamptz(6)
+  dateFin              DateTime?         @db.Timestamptz(6)
+  createdAt            DateTime          @default(now()) @db.Timestamptz(6)
+  updatedAt            DateTime          @default(now()) @updatedAt @db.Timestamptz(6)
+  coursProgressions    Json              @default("{}")
+  dateDerniereActivite DateTime          @default(now()) @db.Timestamptz(6)
+  dateValidationMentor DateTime?         @db.Timestamptz(6)
+  tempsTotalPasse      Int               @default(0)
+  id                   String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId               String            @db.Uuid
+  formationId          String            @db.Uuid
+  enrollmentId         String?           @unique @db.Uuid
+  enrollment           Enrollment?       @relation(fields: [enrollmentId], references: [id])
+  formation            Formation         @relation(fields: [formationId], references: [id], onDelete: Cascade)
+  user                 User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, formationId])
+  @@index([userId])
+  @@index([formationId])
+  @@index([dateDerniereActivite])
+  @@index([enrollmentId])
+  @@index([niveau])
   @@map("progressions")
 }
 
-// ============================================
-// ENUMS
-// ============================================
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model notifications {
+  id           String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId       String               @db.Uuid
+  type         NotificationType     @default(REMINDER)
+  title        String
+  message      String
+  action       String?
+  metadata     Json?
+  status       NotificationStatus   @default(PENDING)
+  priority     NotificationPriority @default(MEDIUM)
+  readAt       DateTime?
+  clickedAt    DateTime?
+  sentAt       DateTime?
+  deliveredAt  DateTime?
+  error        String?
+  scheduledFor DateTime?
+  expiresAt    DateTime?
+  retryCount   Int                  @default(0)
+  createdAt    DateTime             @default(now())
+  updatedAt    DateTime
+  users        User                 @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([scheduledFor])
+  @@index([userId])
+  @@index([userId, status])
+}
 
 enum Role {
   ADMIN
@@ -252,12 +296,12 @@ enum TypeCours {
 enum TypeSupport {
   VIDEO
   PDF
-  PPT
-  PPTX
   AUDIO
   TEXTE
   SLIDES
   EXERCICE_PRATIQUE
+  PPT
+  PPTX
 }
 
 enum AccessLevel {
@@ -280,3 +324,47 @@ enum NiveauProgression {
   COMPLETE
 }
 
+enum EnrollmentStatus {
+  ACTIVE
+  COMPLETED
+  CANCELLED
+  EXPIRED
+  SUSPENDED
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  FAILED
+  REFUNDED
+}
+
+enum NotificationPriority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+enum NotificationStatus {
+  PENDING
+  SENT
+  DELIVERED
+  READ
+  CLICKED
+  FAILED
+  CANCELLED
+}
+
+enum NotificationType {
+  REMINDER
+  WARNING
+  CELEBRATION
+  EXPIRATION
+  PROMOTION
+  SYSTEM
+  MENTOR
+  COMMUNITY
+  CERTIFICATE
+  PAYMENT
+}

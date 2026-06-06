@@ -1,0 +1,320 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  
+}
+
+// ============================================
+// NIVEAU 1 : UTILISATEURS
+// ============================================
+model User {
+  id                String        @id @default(uuid())
+  email             String        @unique
+  nom               String
+  prenom            String
+  pseudo            String?       @unique
+  telephone         String?
+  adresse           String?
+  cin               String?       @unique
+  password          String
+  role              Role          @default(ABONNE)
+  statut            AccountStatus @default(ACTIF)
+  emailVerifie      Boolean       @default(false)
+  emailVerifToken   String?
+  emailVerifExpires DateTime?
+  resetPassToken    String?
+  resetPassExpires  DateTime?
+  bio               String?       @db.VarChar(500)
+  photoUrl          String?
+  dateNaissance     DateTime?
+  niveauGlobal      Int           @default(0)
+  noteMoyenne       Float?
+  derniereConnexion DateTime?
+  derniereActivite  DateTime?
+  loginAttempts     Int           @default(0)
+  lockUntil         DateTime?
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+  volet             Volet         @default(FREELANCE)
+
+  progressions      Progression[]
+  enrollments       Enrollment[] 
+  refreshTokens     RefreshToken[]
+
+  @@map("users")
+}
+
+
+model RefreshToken {
+  id          String   @id @default(uuid())
+  tokenHash   String   @unique
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  sessionId   String   @unique
+  deviceInfo  String?
+  ipAddress   String?
+  
+  expiresAt   DateTime
+  revoked     Boolean  @default(false)
+  revokedAt   DateTime?
+  revokedReason String?
+  
+  lastUsedAt  DateTime @default(now())
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([userId])
+  @@index([tokenHash])
+  @@index([expiresAt])
+  @@index([sessionId])
+  @@map("refresh_tokens")
+}
+
+// ============================================
+// NIVEAU 2 : FORMATION
+// ============================================
+model Formation {
+  id             String          @id @default(uuid())
+  titre          String
+  description    String
+  objectifs      String[]
+  volet          Volet
+  niveau         FormationNiveau @default(DEBUTANT)
+  statut         FormationStatus @default(BROUILLON)
+  dureeEstimee   Int
+  imageUrl       String?
+  previewUrl     String?
+  createurId     String?
+  validateurId   String?
+  dateValidation DateTime?
+  totalInscrits  Int             @default(0)
+  noteMoyenne    Float?
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+
+  modules        Module[]
+  enrollments    Enrollment[]
+  progressions   Progression[]
+
+  @@map("formations")
+}
+
+// ============================================
+// NIVEAU 3 : MODULE
+// ============================================
+model Module {
+  id           String    @id @default(uuid())
+  formationId  String
+  titre        String
+  description  String?
+  ordre        Int
+  duree        Int
+  prerequisIds String[]
+  estGratuit   Boolean   @default(false)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  image        String?
+
+  formation    Formation @relation(fields: [formationId], references: [id], onDelete: Cascade)
+  cours        Cours[]   // Un module contient plusieurs cours
+
+  @@index([formationId])
+  @@map("modules")
+}
+
+// ============================================
+// NIVEAU 4 : COURS (NOUVEAU)
+// ============================================
+model Cours {
+  id             String        @id @default(uuid())
+  moduleId       String
+  titre          String
+  description    String?
+  ordre          Int
+  dureeMinutes   Int           // Durée du cours en minutes
+  typeCours      TypeCours     @default(THEORIQUE)
+  resume         String?       @db.VarChar(500)
+  estGratuit     Boolean       @default(false)
+  estDebloque    Boolean       @default(false)
+  vueCount       Int           @default(0)
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  module         Module        @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  support        Support?      // Chaque cours a UN support (optionnel pour les cours de type QUIZ)
+
+  @@index([moduleId])
+  @@map("cours")
+}
+
+// ============================================
+// NIVEAU 5 : SUPPORT (lié au COURS)
+// ============================================
+model Support {
+  id               String        @id @default(uuid())
+  coursId          String        @unique  // ← ADD @unique HERE
+  titre            String
+  type             TypeSupport
+  urlFichier       String
+  tailleMo         Float?
+  dureeSecondes    Int?          // For VIDEO and AUDIO
+  ordre            Int           @default(1)
+  accessLevel      AccessLevel   @default(FREE)
+  description      String?
+  isOfflineAllowed Boolean       @default(false)
+  isStreamable     Boolean       @default(false)
+  mimeType         String?
+  status           SupportStatus @default(PUBLIE)
+  version          Int           @default(1)
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  cours            Cours         @relation(fields: [coursId], references: [id], onDelete: Cascade)
+
+  @@index([coursId])
+  @@index([status])
+  @@index([type])
+  @@map("supports")
+}
+
+
+
+// Ajoutez ce modèle après le modèle Progression
+
+model Enrollment {
+  id          String   @id @default(uuid())
+  userId      String
+  formationId String
+  enrolledAt  DateTime @default(now())
+  expiresAt   DateTime?
+  status      EnrollmentStatus @default(ACTIVE)
+  completedAt DateTime?
+  cancelledAt DateTime?
+  cancelledReason String?
+  
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  formation   Formation @relation(fields: [formationId], references: [id], onDelete: Cascade)
+  progression Progression?
+  
+  @@unique([userId, formationId])
+  @@index([userId])
+  @@index([formationId])
+  @@index([status])
+  @@map("enrollments")
+}
+
+
+
+model Progression {
+  id                String            @id @default(uuid())
+  userId            String
+  formationId       String
+  enrollmentId      String?           @unique  // ← AJOUTEZ CETTE LIGNE
+  pourcentage       Float             @default(0)
+  niveau            NiveauProgression @default(NON_DEMARRE)
+  validationMentor  Boolean           @default(false)
+  dateDebut         DateTime          @default(now())
+  dateFin           DateTime?
+  dureeFormationMin Int
+  coursProgressions Json
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+
+  user              User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  formation         Formation         @relation(fields: [formationId], references: [id], onDelete: Cascade)
+  enrollment        Enrollment?       @relation(fields: [enrollmentId], references: [id])  // ← AJOUTEZ CETTE LIGNE
+
+  @@unique([userId, formationId])
+  @@index([userId])
+  @@index([formationId])
+  @@map("progressions")
+}
+
+// ============================================
+// ENUMS
+// ============================================
+
+enum Role {
+  ADMIN
+  MENTOR
+  ABONNE
+  FORMATEUR
+  PEDAGOGIQUE
+}
+
+enum EnrollmentStatus {
+  ACTIVE
+  COMPLETED
+  CANCELLED
+  EXPIRED
+}
+
+enum AccountStatus {
+  ACTIF
+  SUSPENDU
+  BLOQUE
+  INACTIF
+}
+
+enum Volet {
+  BUSINESS
+  FREELANCE
+}
+
+enum FormationNiveau {
+  DEBUTANT
+  INTERMEDIAIRE
+  AVANCE
+}
+
+enum FormationStatus {
+  BROUILLON
+  EN_REVUE
+  PUBLIE
+  ARCHIVE
+  EN_MAINTENANCE
+  RECTIFIE
+}
+
+enum TypeCours {
+  THEORIQUE
+  PRATIQUE
+  QUIZ
+  PROJET
+}
+
+enum TypeSupport {
+  VIDEO
+  PDF
+  PPT
+  PPTX
+  AUDIO
+  TEXTE
+  SLIDES
+  EXERCICE_PRATIQUE
+}
+
+enum AccessLevel {
+  FREE
+  PREMIUM
+  VIP
+}
+
+enum SupportStatus {
+  BROUILLON
+  PUBLIE
+  ARCHIVE
+}
+
+enum NiveauProgression {
+  NON_DEMARRE
+  DEBUTANT
+  INTERMEDIAIRE
+  AVANCE
+  COMPLETE
+}
+

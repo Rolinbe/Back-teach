@@ -20,7 +20,7 @@ import type { RefreshTokenGateway } from "../../../../../domain/gateways/refresh
  *     requestBody:
  *       required: true
  *       content:
- *         multipart/form-data:
+ *         application/json:
  *           schema:
  *             type: object
  *             required:
@@ -89,24 +89,22 @@ export class CreateFormationRoute implements Route {
   public getHandler(): RequestHandler {
     return async (req: Request, res: Response): Promise<void> => {
       try {
-        const user = (req as any).user;
-        const files = req.files as any;
+         const user = (req as any).user;
+      
+      // ✅ Lire les URLs directement du body (pas de fichiers)
+      let imageUrl = req.body.imageUrl || req.body.image || null;
+      let previewUrl = req.body.previewUrl || req.body.video || null;
 
-        const imageFile = files?.image?.[0];
-        const videoFile = files?.video?.[0];
+      // ✅ Valider les URLs Cloudinary
+      if (imageUrl) {
+        imageUrl = await CloudinaryValidator.validateImage(imageUrl);
+      }
 
-        let imageUrl: string | null = null;
-        let previewUrl: string | null = null;
+      if (previewUrl) {
+        previewUrl = await CloudinaryValidator.validateVideo(previewUrl);
+      }
 
-        if (imageFile?.path) {
-          imageUrl = await CloudinaryValidator.validateImage(imageFile.path);
-        }
-
-        if (videoFile?.path) {
-          previewUrl = await CloudinaryValidator.validateVideo(videoFile.path);
-        }
-
-        const { titre, description, objectifs, volet, niveau, dureeEstimee } = req.body;
+      const { titre, description, objectifs, volet, niveau, dureeEstimee } = req.body;
 
         const objectifsArray = Array.isArray(objectifs)
           ? objectifs

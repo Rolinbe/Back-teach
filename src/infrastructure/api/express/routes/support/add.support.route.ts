@@ -139,16 +139,15 @@ export class CreateSupportRoute implements Route {
   }
 
   public getHandler(): RequestHandler {
-    return async (
-      req: Request,
-      res: Response
-    ): Promise<void> => {
+    return async (req: Request, res: Response): Promise<void> => {
       try {
         const files = req.files as any;
-        const userId = (req as any).user?.id;
+        
+        // ✅ CORRECTION : utiliser sub comme dans les autres routes
+        const userId = (req as any).user?.sub;
 
         const {
-          coursId,  // Changé: moduleId → coursId
+          coursId,
           titre,
           description,
           type,
@@ -158,7 +157,6 @@ export class CreateSupportRoute implements Route {
           dureeSecondes
         } = req.body;
 
-        // Validation du userId
         if (!userId) {
           res.status(401).json({
             success: false,
@@ -167,10 +165,7 @@ export class CreateSupportRoute implements Route {
           return;
         }
 
-        const rawUrl =
-          files?.support?.[0]?.path ??
-          req.body.urlFichier ??
-          null;
+        const rawUrl = files?.support?.[0]?.path ?? req.body.urlFichier ?? null;
 
         if (!rawUrl) {
           res.status(400).json({
@@ -180,7 +175,6 @@ export class CreateSupportRoute implements Route {
           return;
         }
 
-        // Validation du type
         if (!type || !Object.values(TYPE_SUPPORT).includes(type)) {
           res.status(400).json({
             success: false,
@@ -189,7 +183,6 @@ export class CreateSupportRoute implements Route {
           return;
         }
 
-        // Validation de coursId
         if (!coursId) {
           res.status(400).json({
             success: false,
@@ -198,7 +191,6 @@ export class CreateSupportRoute implements Route {
           return;
         }
 
-        // Validation de l'ordre
         if (!ordre || isNaN(Number(ordre))) {
           res.status(400).json({
             success: false,
@@ -207,29 +199,20 @@ export class CreateSupportRoute implements Route {
           return;
         }
 
-        // 🔥 VALIDATION UNIQUE CENTRALISÉE
-        const validatedUrl =
-          await CloudinaryValidator.validateSupport(
-            type,
-            rawUrl
-          );
+        const validatedUrl = await CloudinaryValidator.validateSupport(type, rawUrl);
 
         const result = await this.usecase.execute({
-          coursId,  // Changé: moduleId → coursId
+          coursId,
           titre,
           description: description || null,
           type,
           urlFichier: validatedUrl!,
           mimeType: mimeType ?? null,
-          tailleMo: req.body.tailleMo
-            ? Number(req.body.tailleMo)
-            : null,
-          dureeSecondes: dureeSecondes
-            ? Number(dureeSecondes)
-            : null,
+          tailleMo: req.body.tailleMo ? Number(req.body.tailleMo) : null,
+          dureeSecondes: dureeSecondes ? Number(dureeSecondes) : null,
           ordre: Number(ordre),
           accessLevel: accessLevel ?? ACCESSLEVEL.FREE,
-          createurId: userId  // Ajout du createurId requis par le DTO
+          createurId: userId  // ← maintenant userId est correct
         });
 
         res.status(201).json({

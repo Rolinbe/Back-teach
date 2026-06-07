@@ -67,12 +67,13 @@ import { DetailSupportUseCase } from "./usecases/support_usecase/list.detail.sup
 import { UpdateSupportUseCase } from "./usecases/support_usecase/update.support.usecase.js";
 import { DeleteSupportUseCase } from "./usecases/support_usecase/delete.support.usecase.js";
 import { DetailSupportRoute } from "./infrastructure/api/express/routes/support/list.detail.support.route.js";
-import { UpdateSupportRoute } from "./infrastructure/api/express/routes/support/update.support.route.js";
+import { ArchiveSupportRoute, PublishSupportRoute, RestoreSupportRoute, UpdateSupportRoute } from "./infrastructure/api/express/routes/support/update.support.route.js";
 import { DeleteSupportRoute } from "./infrastructure/api/express/routes/support/delete.support.route.js";
 
 // REFRESH TOKEN - Import du gateway
 
 import { RefreshTokenRepositoryPrisma } from "./infrastructure/repositories/refresh.repository.js";
+import { ListCoursByModuleRoute } from "./infrastructure/api/express/routes/cours/list.coursByModule.route.js";
 
 async function main() {
     try {
@@ -140,6 +141,7 @@ async function main() {
         const updateCoursUsecase = UpdateCoursUseCase.create(coursRepository, supportRepository);
         const deleteCoursUsecase = DeleteCoursUseCase.create(coursRepository, supportRepository);
 
+
         // ─────────────────────────────
         // ROUTES COURS
         // ─────────────────────────────
@@ -148,6 +150,8 @@ async function main() {
         const detailCoursRoute = DetailCoursRoute.create(listDetailCoursUsecase, refreshTokenRepository);
         const updateCoursRoute = UpdateCoursRoute.create(updateCoursUsecase, refreshTokenRepository);
         const deleteCoursRoute = DeleteCoursRoute.create(deleteCoursUsecase, refreshTokenRepository);
+        const listCourModuleByRoute = ListCoursByModuleRoute.create(listCoursUsecase, refreshTokenRepository)
+
 
         // ─────────────────────────────
         // USECASES SUPPORT
@@ -166,6 +170,9 @@ async function main() {
         const listDetailSupportRoute = DetailSupportRoute.create(listDetailSupportUsecase, refreshTokenRepository);
         const updateSupportRoute = UpdateSupportRoute.create(updateSupportUsecase, refreshTokenRepository);
         const deleteSupportRoute = DeleteSupportRoute.create(deleteSupportUsecase, refreshTokenRepository);
+        const publishSupportRoute = PublishSupportRoute.create(updateSupportUsecase, refreshTokenRepository);
+        const archiveSupportRoute = ArchiveSupportRoute.create(updateSupportUsecase, refreshTokenRepository);
+        const restoreSupportRoute = RestoreSupportRoute.create(updateSupportUsecase, refreshTokenRepository);
 
         // ─────────────────────────────
         // USECASES FORMATION
@@ -258,6 +265,7 @@ const adminRoute = AdminRoute.create(
             // Cours
             createCoursRoute,
             listCoursRoute,
+            listCourModuleByRoute,
             detailCoursRoute,
             updateCoursRoute,
             deleteCoursRoute,
@@ -266,7 +274,10 @@ const adminRoute = AdminRoute.create(
             listSupportRoute,
             listDetailSupportRoute,
             updateSupportRoute,
-            deleteSupportRoute
+            deleteSupportRoute,
+            publishSupportRoute,
+            archiveSupportRoute,
+            restoreSupportRoute
         ]);
 
         const PORT = Number(process.env.PORT) || 8000;

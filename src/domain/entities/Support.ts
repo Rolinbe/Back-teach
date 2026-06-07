@@ -31,7 +31,7 @@ export interface SupportProps {
 
   accessLevel: AccessLevel;
   status: SupportStatus;
-  isDownloadable: boolean;
+  // isDownloadable: boolean;
   version: number;
 
   createdAt: Date;
@@ -44,13 +44,15 @@ export class Support {
   // ─────────────────────────────────────────────
   // FACTORY (CREATE)
   // ─────────────────────────────────────────────
+// src/domain/entities/Support.ts
 
-   public update(props: Partial<{
+public update(props: Partial<{
     titre: string;
     description: string | null;
     ordre: number;
     accessLevel: AccessLevel;
     status: SupportStatus;
+    urlFichier: string;  // ✅ AJOUTER CETTE LIGNE
   }>): Support {
     // Validation du titre
     if (props.titre !== undefined) {
@@ -72,6 +74,16 @@ export class Support {
       throw new Error("La description ne peut pas dépasser 2000 caractères");
     }
 
+    // ✅ Validation de l'URL
+    if (props.urlFichier !== undefined) {
+      if (!props.urlFichier || props.urlFichier.trim().length === 0) {
+        throw new Error("L'URL du fichier ne peut pas être vide");
+      }
+      if (!props.urlFichier.includes('cloudinary.com')) {
+        throw new Error("L'URL doit provenir de Cloudinary");
+      }
+    }
+
     // Validation du statut (ne peut pas revenir en arrière depuis PUBLIE vers BROUILLON)
     if (props.status !== undefined && this.props.status === "PUBLIE" && props.status === "BROUILLON") {
       throw new Error("Un support publié ne peut pas revenir en brouillon");
@@ -85,6 +97,7 @@ export class Support {
       ordre: props.ordre !== undefined ? props.ordre : this.props.ordre,
       accessLevel: props.accessLevel !== undefined ? props.accessLevel : this.props.accessLevel,
       status: props.status !== undefined ? props.status : this.props.status,
+      urlFichier: props.urlFichier !== undefined ? props.urlFichier : this.props.urlFichier,  // ✅ AJOUTER
       updatedAt: new Date(),
       version: this.props.version + 1,
     });
@@ -171,7 +184,7 @@ export class Support {
       dureeSecondes: input.dureeSecondes ?? null,
       ordre: input.ordre,
       isStreamable,
-      isDownloadable,
+      // isDownloadable,
       isOfflineAllowed,
       accessLevel: input.accessLevel ?? ACCESSLEVEL.FREE,
       status: SUPPORTSTATUS.PUBLIE,
@@ -207,7 +220,7 @@ export class Support {
   get version(){return this.props.version}
   get createdAt() { return this.props.createdAt; }
   get updatedAt() { return this.props.updatedAt; }
-  get isDownloadable() { return this.props.isDownloadable; }
+  // get isDownloadable() { return this.props.isDownloadable; }
   get isOfflineAllowed() { return this.props.isOfflineAllowed; }
 
   // ─────────────────────────────────────────────

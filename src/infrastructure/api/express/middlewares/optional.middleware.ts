@@ -5,7 +5,8 @@ import { verify, JsonWebTokenError } from "jsonwebtoken";
 export const optionalAuthMiddleware = (): RequestHandler => {
     return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
         try {
-            let token = req.cookies?.accessToken || req.cookies?.refreshToken;
+            // Priorité à accessToken (ne pas utiliser refreshToken pour l'auth optionnelle)
+            let token = req.cookies?.accessToken;
 
             if (!token && req.headers.authorization) {
                 const authHeader = req.headers.authorization;

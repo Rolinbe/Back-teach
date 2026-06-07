@@ -39,48 +39,55 @@ export class LoginRoute implements Route {
         return new LoginRoute("/auth/login", HttpMethod.POST, usecase);
     }
 
-    public getHandler() {
-        return async (request: Request, response: Response): Promise<void> => {
-            try {
-                const { email, password } = request.body;
-                
-                const deviceInfo = request.headers['user-agent'] || null;
-                const ipAddress = (request.ip || request.socket.remoteAddress) || null;
+// login.route.ts - Modification pour Swagger
+public getHandler() {
+    return async (request: Request, response: Response): Promise<void> => {
+        try {
+            const { email, password } = request.body;
+            
+            const deviceInfo = request.headers['user-agent'] || null;
+            const ipAddress = (request.ip || request.socket.remoteAddress) || null;
 
-                const output = await this.usecase.execute({
-                    email,
-                    password,
-                    deviceInfo,
-                    ipAddress
-                });
+            const output = await this.usecase.execute({
+                email,
+                password,
+                deviceInfo,
+                ipAddress
+            });
 
-                const isCrossOrigin = process.env.FRONTEND_URL !== undefined;
-                const sameSiteValue = isCrossOrigin ? "none" : "strict";
-                
-                response.cookie("accessToken", output.accessToken, {
-                    httpOnly: true,
-                    secure: true,
-                    sameSite: sameSiteValue as "none" | "strict",
-                    maxAge: 15 * 60 * 1000,
-                    domain: process.env.COOKIE_DOMAIN || undefined,
-                });
+            const isCrossOrigin = process.env.FRONTEND_URL !== undefined;
+            const sameSiteValue = isCrossOrigin ? "none" : "strict";
+            
+            response.cookie("accessToken", output.accessToken, {
+                httpOnly: true,
+                secure: true,
+                sameSite: sameSiteValue as "none" | "strict",
+                maxAge: 15 * 60 * 1000,
+                domain: process.env.COOKIE_DOMAIN || undefined,
+            });
 
-                response.cookie("refreshToken", output.refreshToken, {
-                    httpOnly: true,
-                    secure: true,
-                    sameSite: sameSiteValue as "none" | "strict",
-                    maxAge: 7 * 24 * 60 * 60 * 1000,
-                    domain: process.env.COOKIE_DOMAIN || undefined,
-                });
+            response.cookie("refreshToken", output.refreshToken, {
+                httpOnly: true,
+                secure: true,
+                sameSite: sameSiteValue as "none" | "strict",
+                maxAge: 7 * 24 * 60 * 60 * 1000,
+                domain: process.env.COOKIE_DOMAIN || undefined,
+            });
 
-                response.header('Access-Control-Allow-Credentials', 'true');
-                response.header('Access-Control-Allow-Origin', process.env.FRONTEND_URL || '*');
-                response.status(200).json({ message: "Login successful" });
-            } catch(error: any) {
-                response.status(401).json({ error: error.message });
-            }
-        };
-    }
+            response.header('Access-Control-Allow-Credentials', 'true');
+            response.header('Access-Control-Allow-Origin', process.env.FRONTEND_URL || '*');
+            
+            // Pour Swagger : retourner aussi les tokens dans le body
+            response.status(200).json({ 
+                message: "Login successful",
+                accessToken: output.accessToken,
+                refreshToken: output.refreshToken
+            });
+        } catch(error: any) {
+            response.status(401).json({ error: error.message });
+        }
+    };
+}
 
     public getPath(): string {
         return this.path;

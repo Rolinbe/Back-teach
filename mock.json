@@ -38,5 +38,32 @@
   "volet": "ENTREPRENEURIAT",
   "niveau": "AVANCE",
   "dureeEstimee": 300
+},
+
+
+{
+  "moduleId": "b2917961-678a-4b97-851c-5b92508cdf44",
+  "titre": "Introduction à la planification de projet",
+  "description": "Comprendre l'importance de la planification et ses bénéfices pour la réussite des projets.",
+  "ordre": 1,
+  "dureeMinutes": 25,
+  "typeCours": "THEORIQUE",
+  "resume": "Pourquoi planifier ? Les 5 piliers d'une bonne planification.",
+  "estGratuit": true
+},
+
+
+{
+  "moduleId": "b2917961-678a-4b97-851c-5b92508cdf44",
+  "titre": "Définition de la portée du projet",
+  "description": "Apprenez à délimiter clairement ce qui est inclus et exclu du projet.",
+  "ordre": 2,
+  "dureeMinutes": 30,
+  "typeCours": "THEORIQUE",
+  "resume": "Le scope management et la matrice des responsabilités.",
+  "estGratuit": false
 }
+
+
 ]
+

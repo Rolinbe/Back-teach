@@ -4,8 +4,6 @@ import type { SupportGateway } from "../../domain/gateways/support.gateway.js";
 import type { UpdateSupportDTO, UpdateSupportResult } from "../../domain/dtos/support.dtos.js";
 import { AccessLevel, SupportStatus } from "../../shared/constant.js";
 
-
-
 export class UpdateSupportUseCase {
   private constructor(private readonly supportGateway: SupportGateway) {}
 
@@ -48,6 +46,19 @@ export class UpdateSupportUseCase {
       }
     }
 
+    // RG-TS-002 : Validation de l'URL (ajoutée)
+    if (dto.urlFichier !== undefined) {
+      if (typeof dto.urlFichier !== "string") {
+        throw new Error("L'URL du fichier doit être une chaîne de caractères");
+      }
+      if (!dto.urlFichier.startsWith('https://res.cloudinary.com/')) {
+        throw new Error("L'URL du fichier doit provenir de Cloudinary");
+      }
+      if (dto.urlFichier.length > 500) {
+        throw new Error("L'URL du fichier ne peut pas dépasser 500 caractères");
+      }
+    }
+
     // RG-TS-003 : Validation du niveau d'accès
     if (dto.accessLevel !== undefined) {
       const validAccessLevels = ["FREE", "PREMIUM", "VIP"];
@@ -76,7 +87,6 @@ export class UpdateSupportUseCase {
 
     // ─────────────────────────────────────────
     // CONSTRUCTION DE L'OBJET DE MISE À JOUR
-    // Note: 'type' n'est PAS inclus car il ne peut pas être modifié
     // ─────────────────────────────────────────
     const updatePayload: {
       titre?: string;
@@ -84,6 +94,7 @@ export class UpdateSupportUseCase {
       ordre?: number;
       accessLevel?: AccessLevel;
       status?: SupportStatus;
+      urlFichier?: string;
     } = {};
 
     if (dto.titre !== undefined) {
@@ -104,6 +115,10 @@ export class UpdateSupportUseCase {
 
     if (dto.status !== undefined) {
       updatePayload.status = dto.status as SupportStatus;
+    }
+
+    if (dto.urlFichier !== undefined) {
+      updatePayload.urlFichier = dto.urlFichier;
     }
 
     // ─────────────────────────────────────────
@@ -187,7 +202,7 @@ export class UpdateSupportUseCase {
   }
 
   /**
-   * Publie un support (changement de statut vers PUBLIE)
+   * Publie un support
    */
   public async publish(supportId: string): Promise<UpdateSupportResult> {
     return this.updateStatus(supportId, "PUBLIE");
@@ -199,4 +214,38 @@ export class UpdateSupportUseCase {
   public async archive(supportId: string): Promise<UpdateSupportResult> {
     return this.updateStatus(supportId, "ARCHIVE");
   }
+
+  /**
+   * Restaure un support archivé
+   */
+  public async restore(supportId: string): Promise<UpdateSupportResult> {
+    if (!supportId) {
+      throw new Error("L'ID du support est requis");
+    }
+
+    const existingSupport = await this.supportGateway.findById(supportId);
+
+    if (!existingSupport) {
+      throw new Error("Support non trouvé");
+    }
+
+    if (existingSupport.status !== "ARCHIVE") {
+      throw new Error("Seul un support archivé peut être restauré");
+    }
+
+    return this.updateStatus(supportId, "PUBLIE");
+  }
+
+  public async getSupportById(supportId: string): Promise<any> {
+  if (!supportId) {
+    throw new Error("L'ID du support est requis");
+  }
+  
+  const support = await this.supportGateway.findById(supportId);
+  if (!support) {
+    throw new Error("Support non trouvé");
+  }
+  
+  return support;
+}
 }

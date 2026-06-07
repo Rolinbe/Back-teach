@@ -23,8 +23,15 @@ export function authMiddleware(refreshTokenGateway: RefreshTokenGateway) {
                 return;
             }
 
+            // Support à la fois cookie et header Authorization
             let accessToken = req.cookies?.accessToken;
             const refreshToken = req.cookies?.refreshToken;
+            
+            // Vérifier le header Authorization
+            const authHeader = req.headers.authorization;
+            if (!accessToken && authHeader && authHeader.startsWith('Bearer ')) {
+                accessToken = authHeader.substring(7);
+            }
 
             // ESSAYER L'ACCESS TOKEN D'ABORD
             if (accessToken) {

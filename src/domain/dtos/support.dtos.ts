@@ -44,6 +44,11 @@ export type CreateSupportOutputDTO = {
   createdAt: Date;
 };
 
+/**
+ * ─────────────────────────────────────────────
+ * UPDATE SUPPORT DTO
+ * ─────────────────────────────────────────────
+ */
 export interface UpdateSupportDTO {
   supportId: string;
   titre?: string;
@@ -51,9 +56,15 @@ export interface UpdateSupportDTO {
   ordre?: number;
   accessLevel?: string;
   status?: string;
+  urlFichier?: string;  // ✅ AJOUTÉ
   // Note: 'type' n'est pas inclus car il ne peut pas être modifié après création
 }
 
+/**
+ * ─────────────────────────────────────────────
+ * DETAIL SUPPORT RESULT
+ * ─────────────────────────────────────────────
+ */
 export interface DetailSupportResult {
   id: string;
   coursId: string;
@@ -93,6 +104,11 @@ export interface DetailSupportResult {
   };
 }
 
+/**
+ * ─────────────────────────────────────────────
+ * UPDATE SUPPORT RESULT
+ * ─────────────────────────────────────────────
+ */
 export interface UpdateSupportResult {
   id: string;
   coursId: string;
@@ -111,4 +127,17 @@ export interface UpdateSupportResult {
   version: number;
   createdAt: Date;
   updatedAt: Date;
+}
+
+/**
+ * ─────────────────────────────────────────────
+ * LIST SUPPORT FILTERS
+ * ─────────────────────────────────────────────
+ */
+export interface ListSupportFilters {
+  coursId?: string;
+  type?: string;
+  status?: string;
+  page?: number;
+  limit?: number;
 }

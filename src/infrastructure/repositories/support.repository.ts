@@ -42,7 +42,7 @@ export class SupportRepositoryPrisma implements SupportGateway {
       isOfflineAllowed: support.isOfflineAllowed,
       accessLevel: support.accessLevel as any,
       status: support.status as any,
-      isDownloadable: false,
+      // isDownloadable: false,
       createdAt: support.createdAt,
       updatedAt: support.updatedAt,
     };
@@ -64,7 +64,7 @@ export class SupportRepositoryPrisma implements SupportGateway {
       isOfflineAllowed: raw.isOfflineAllowed,
       accessLevel: raw.accessLevel,
       status: raw.status,
-      isDownloadable: raw.isDownloadable,
+      // isDownloadable: raw.isDownloadable,
       version: raw.version,
       createdAt: raw.createdAt,
       updatedAt: raw.updatedAt,
@@ -91,20 +91,23 @@ export class SupportRepositoryPrisma implements SupportGateway {
     return support ? this.toDomain(support) : null;
   }
 
-  public async update(support: Support): Promise<Support> {
-    const updated = await this.prisma.support.update({
-      where: { id: support.id },
-      data: {
-        titre: support.titre,
-        description: support.description,
-        ordre: support.ordre,
-        accessLevel: support.accessLevel as any,
-        status: support.status as any,
-        updatedAt: new Date(),
-      },
-    });
-    return this.toDomain(updated);
-  }
+// infrastructure/repositories/support.repository.ts
+
+public async update(support: Support): Promise<Support> {
+  const updated = await this.prisma.support.update({
+    where: { id: support.id },
+    data: {
+      titre: support.titre,
+      description: support.description,
+      ordre: support.ordre,
+      accessLevel: support.accessLevel as any,
+      status: support.status as any,
+      urlFichier: support.urlFichier,  // ✅ AJOUTER CETTE LIGNE
+      updatedAt: new Date(),
+    },
+  });
+  return this.toDomain(updated);
+}
 
   public async delete(id: string): Promise<void> {
     await this.prisma.support.delete({ where: { id } });

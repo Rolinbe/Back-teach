@@ -1,4 +1,4 @@
-// src/interfaces/http/routes/support/update.support.route.ts
+// src/infrastructure/api/express/routes/support/update.support.route.ts
 
 import type { Request, Response, RequestHandler } from "express";
 import type { Route } from "../route.js";
@@ -6,7 +6,8 @@ import { HttpMethod } from "../route.js";
 import { UpdateSupportUseCase } from "../../../../../usecases/support_usecase/update.support.usecase.js";
 import { authMiddleware } from "../../middlewares/auth.middleware.js";
 import { rbacMiddleware } from "../../middlewares/role.middleware.js";
-import { RefreshTokenGateway } from "../../../../../domain/gateways/refresh.gateway.js";
+import type { RefreshTokenGateway } from "../../../../../domain/gateways/refresh.gateway.js";
+import { CloudinaryValidator } from "../../../../media/cloudinary.validator.js";
 
 /**
  * @swagger
@@ -51,70 +52,24 @@ import { RefreshTokenGateway } from "../../../../../domain/gateways/refresh.gate
  *               status:
  *                 type: string
  *                 enum: [BROUILLON, PUBLIE, ARCHIVE]
+ *               urlFichier:
+ *                 type: string
+ *                 description: URL du fichier sur Cloudinary
+ *                 example: "https://res.cloudinary.com/.../fichier.pdf"
  *
  *     responses:
  *       200:
  *         description: Support mis à jour avec succès
- *         content:
- *           application/json:
- *             schema:
- *               type: object
- *               properties:
- *                 success:
- *                   type: boolean
- *                 support:
- *                   type: object
- *
  *       400:
  *         description: Erreur de validation
- *
  *       401:
  *         description: Non authentifié
- *
  *       403:
  *         description: Accès non autorisé
- *
  *       404:
  *         description: Support non trouvé
- *
  *       500:
  *         description: Erreur serveur
- *
- * /supports/{id}/publish:
- *   post:
- *     summary: Publie un support
- *     tags:
- *       - Supports
- *     security:
- *       - cookieAuth: []
- *     parameters:
- *       - in: path
- *         name: id
- *         required: true
- *         schema:
- *           type: string
- *           format: uuid
- *     responses:
- *       200:
- *         description: Support publié avec succès
- *
- * /supports/{id}/archive:
- *   post:
- *     summary: Archive un support
- *     tags:
- *       - Supports
- *     security:
- *       - cookieAuth: []
- *     parameters:
- *       - in: path
- *         name: id
- *         required: true
- *         schema:
- *           type: string
- *           format: uuid
- *     responses:
- *       200:
- *         description: Support archivé avec succès
  */
 export class UpdateSupportRoute implements Route {
   private constructor(
@@ -124,50 +79,112 @@ export class UpdateSupportRoute implements Route {
     private readonly refreshTokenGateway: RefreshTokenGateway
   ) {}
 
-  public static create(usecase: UpdateSupportUseCase, refreshTokenGateway: RefreshTokenGateway) {
-    return new UpdateSupportRoute("/supports/:id", HttpMethod.PATCH, usecase, refreshTokenGateway);
+  public static create(
+    usecase: UpdateSupportUseCase,
+    refreshTokenGateway: RefreshTokenGateway
+  ): UpdateSupportRoute {
+    return new UpdateSupportRoute(
+      "/supports/:id",
+      HttpMethod.PATCH,
+      usecase,
+      refreshTokenGateway
+    );
   }
 
   public getMiddlewares(): RequestHandler[] {
-    return [authMiddleware(this.refreshTokenGateway), rbacMiddleware(["ADMIN", "PEDAGOGIQUE", "FORMATEUR"])];
+    return [
+      authMiddleware(this.refreshTokenGateway),
+      rbacMiddleware(["ADMIN", "PEDAGOGIQUE", "FORMATEUR"])
+    ];
   }
 
   public getHandler(): RequestHandler {
     return async (req: Request, res: Response): Promise<void> => {
       try {
         const { id } = req.params;
-        const { titre, description, ordre, accessLevel, status } = req.body;
+        let { titre, description, ordre, accessLevel, status, urlFichier } = req.body;
 
         // ─────────────────────────────────────────
         // VALIDATION DE L'ID
         // ─────────────────────────────────────────
         if (!id) {
-          res.status(400).json({ error: "L'ID du support est requis" });
+          res.status(400).json({ 
+            success: false,
+            error: "L'ID du support est requis" 
+          });
           return;
         }
 
         const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
         if (!uuidRegex.test(id)) {
-          res.status(400).json({ error: "L'ID du support doit être un UUID valide" });
+          res.status(400).json({ 
+            success: false,
+            error: "L'ID du support doit être un UUID valide" 
+          });
           return;
         }
 
         // ─────────────────────────────────────────
-        // VALIDATION DES CHAMPS
+        // VALIDATION DE L'URL AVEC CLOUDINARY
+        // ─────────────────────────────────────────
+        if (urlFichier !== undefined) {
+          if (!urlFichier || urlFichier.trim().length === 0) {
+            res.status(400).json({ 
+              success: false,
+              error: "L'URL du fichier ne peut pas être vide" 
+            });
+            return;
+          }
+
+          try {
+            // Valider l'URL via CloudinaryValidator
+            // Récupérer le support existant pour connaître son type
+            const existingSupport = await this.usecase.getSupportById(id);
+            const supportType = existingSupport?.type || "PDF"; // Fallback
+            
+            const validatedUrl = await CloudinaryValidator.validateSupport(
+              supportType,
+              urlFichier,
+              false  // Désactiver la vérification d'existence pour les updates
+            );
+            
+            if (validatedUrl) {
+              urlFichier = validatedUrl;
+            }
+          } catch (validationError) {
+            res.status(400).json({ 
+              success: false,
+              error: `URL Cloudinary invalide: ${validationError instanceof Error ? validationError.message : "Format non supporté"}`
+            });
+            return;
+          }
+        }
+
+        // ─────────────────────────────────────────
+        // VALIDATION DES AUTRES CHAMPS
         // ─────────────────────────────────────────
 
         // Validation du titre
         if (titre !== undefined) {
           if (typeof titre !== "string") {
-            res.status(400).json({ error: "Le titre doit être une chaîne de caractères" });
+            res.status(400).json({ 
+              success: false,
+              error: "Le titre doit être une chaîne de caractères" 
+            });
             return;
           }
           if (titre.trim().length < 3) {
-            res.status(400).json({ error: "Le titre doit contenir au moins 3 caractères" });
+            res.status(400).json({ 
+              success: false,
+              error: "Le titre doit contenir au moins 3 caractères" 
+            });
             return;
           }
           if (titre.length > 255) {
-            res.status(400).json({ error: "Le titre ne peut pas dépasser 255 caractères" });
+            res.status(400).json({ 
+              success: false,
+              error: "Le titre ne peut pas dépasser 255 caractères" 
+            });
             return;
           }
         }
@@ -176,7 +193,10 @@ export class UpdateSupportRoute implements Route {
         if (ordre !== undefined) {
           const ordreNum = Number(ordre);
           if (isNaN(ordreNum) || ordreNum <= 0) {
-            res.status(400).json({ error: "L'ordre doit être un nombre supérieur à 0" });
+            res.status(400).json({ 
+              success: false,
+              error: "L'ordre doit être un nombre supérieur à 0" 
+            });
             return;
           }
         }
@@ -186,6 +206,7 @@ export class UpdateSupportRoute implements Route {
           const validAccessLevels = ["FREE", "PREMIUM", "VIP"];
           if (!validAccessLevels.includes(accessLevel)) {
             res.status(400).json({
+              success: false,
               error: `Niveau d'accès invalide. Valeurs acceptées: ${validAccessLevels.join(", ")}`,
             });
             return;
@@ -197,6 +218,7 @@ export class UpdateSupportRoute implements Route {
           const validStatuses = ["BROUILLON", "PUBLIE", "ARCHIVE"];
           if (!validStatuses.includes(status)) {
             res.status(400).json({
+              success: false,
               error: `Statut invalide. Valeurs acceptées: ${validStatuses.join(", ")}`,
             });
             return;
@@ -205,19 +227,26 @@ export class UpdateSupportRoute implements Route {
 
         // Validation de la description
         if (description !== undefined && description !== null && description.length > 2000) {
-          res.status(400).json({ error: "La description ne peut pas dépasser 2000 caractères" });
+          res.status(400).json({ 
+            success: false,
+            error: "La description ne peut pas dépasser 2000 caractères" 
+          });
           return;
         }
 
-        // Au moins un champ à mettre à jour
+        // Vérification "au moins un champ"
         if (
           titre === undefined &&
           description === undefined &&
           ordre === undefined &&
           accessLevel === undefined &&
-          status === undefined
+          status === undefined &&
+          urlFichier === undefined
         ) {
-          res.status(400).json({ error: "Au moins un champ doit être fourni pour la mise à jour" });
+          res.status(400).json({ 
+            success: false,
+            error: "Au moins un champ doit être fourni pour la mise à jour" 
+          });
           return;
         }
 
@@ -231,29 +260,17 @@ export class UpdateSupportRoute implements Route {
           ordre?: number;
           accessLevel?: string;
           status?: string;
+          urlFichier?: string;
         } = {
           supportId: id,
         };
 
-        if (titre !== undefined) {
-          dto.titre = titre.trim();
-        }
-
-        if (description !== undefined) {
-          dto.description = description?.trim() ?? null;
-        }
-
-        if (ordre !== undefined) {
-          dto.ordre = Number(ordre);
-        }
-
-        if (accessLevel !== undefined) {
-          dto.accessLevel = accessLevel;
-        }
-
-        if (status !== undefined) {
-          dto.status = status;
-        }
+        if (titre !== undefined) dto.titre = titre.trim();
+        if (description !== undefined) dto.description = description?.trim() ?? null;
+        if (ordre !== undefined) dto.ordre = Number(ordre);
+        if (accessLevel !== undefined) dto.accessLevel = accessLevel;
+        if (status !== undefined) dto.status = status;
+        if (urlFichier !== undefined) dto.urlFichier = urlFichier;
 
         // ─────────────────────────────────────────
         // EXÉCUTION DE L'USECASE
@@ -274,16 +291,23 @@ export class UpdateSupportRoute implements Route {
           error.message?.includes("invalide") ||
           error.message?.includes("requis")
         ) {
-          res.status(400).json({ error: error.message });
+          res.status(400).json({ 
+            success: false,
+            error: error.message 
+          });
           return;
         }
 
         if (error.message?.includes("non trouvé")) {
-          res.status(404).json({ error: error.message });
+          res.status(404).json({ 
+            success: false,
+            error: error.message 
+          });
           return;
         }
 
         res.status(500).json({
+          success: false,
           error: error.message || "Erreur serveur lors de la mise à jour du support",
         });
       }
@@ -302,6 +326,33 @@ export class UpdateSupportRoute implements Route {
 // ─────────────────────────────────────────
 // ROUTE : Publication d'un support
 // ─────────────────────────────────────────
+
+/**
+ * @swagger
+ * /supports/{id}/publish:
+ *   post:
+ *     summary: Publie un support
+ *     tags:
+ *       - Supports
+ *     security:
+ *       - cookieAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *     responses:
+ *       200:
+ *         description: Support publié avec succès
+ *       404:
+ *         description: Support non trouvé
+ *       401:
+ *         description: Non authentifié
+ *       403:
+ *         description: Accès non autorisé
+ */
 export class PublishSupportRoute implements Route {
   private constructor(
     private readonly path: string,
@@ -310,14 +361,23 @@ export class PublishSupportRoute implements Route {
     private readonly refreshTokenGateway: RefreshTokenGateway
   ) {}
 
-  public static create(usecase: UpdateSupportUseCase, refreshTokenGateway: RefreshTokenGateway) {
-    return new PublishSupportRoute("/supports/:id/publish", HttpMethod.POST, usecase, refreshTokenGateway);
+  public static create(
+    usecase: UpdateSupportUseCase,
+    refreshTokenGateway: RefreshTokenGateway
+  ): PublishSupportRoute {
+    return new PublishSupportRoute(
+      "/supports/:id/publish",
+      HttpMethod.POST,
+      usecase,
+      refreshTokenGateway
+    );
   }
 
   public getMiddlewares(): RequestHandler[] {
-    return [authMiddleware(this.refreshTokenGateway
-
-    ), rbacMiddleware(["ADMIN", "PEDAGOGIQUE", "FORMATEUR"])];
+    return [
+      authMiddleware(this.refreshTokenGateway),
+      rbacMiddleware(["ADMIN", "PEDAGOGIQUE", "FORMATEUR"])
+    ];
   }
 
   public getHandler(): RequestHandler {
@@ -326,13 +386,19 @@ export class PublishSupportRoute implements Route {
         const { id } = req.params;
 
         if (!id) {
-          res.status(400).json({ error: "L'ID du support est requis" });
+          res.status(400).json({ 
+            success: false,
+            error: "L'ID du support est requis" 
+          });
           return;
         }
 
         const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
         if (!uuidRegex.test(id)) {
-          res.status(400).json({ error: "L'ID du support doit être un UUID valide" });
+          res.status(400).json({ 
+            success: false,
+            error: "L'ID du support doit être un UUID valide" 
+          });
           return;
         }
 
@@ -347,11 +413,15 @@ export class PublishSupportRoute implements Route {
         console.error("PublishSupportRoute error:", error);
 
         if (error.message?.includes("non trouvé")) {
-          res.status(404).json({ error: error.message });
+          res.status(404).json({ 
+            success: false,
+            error: error.message 
+          });
           return;
         }
 
         res.status(500).json({
+          success: false,
           error: error.message || "Erreur serveur lors de la publication du support",
         });
       }
@@ -370,6 +440,33 @@ export class PublishSupportRoute implements Route {
 // ─────────────────────────────────────────
 // ROUTE : Archivage d'un support
 // ─────────────────────────────────────────
+
+/**
+ * @swagger
+ * /supports/{id}/archive:
+ *   post:
+ *     summary: Archive un support
+ *     tags:
+ *       - Supports
+ *     security:
+ *       - cookieAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *     responses:
+ *       200:
+ *         description: Support archivé avec succès
+ *       404:
+ *         description: Support non trouvé
+ *       401:
+ *         description: Non authentifié
+ *       403:
+ *         description: Accès non autorisé
+ */
 export class ArchiveSupportRoute implements Route {
   private constructor(
     private readonly path: string,
@@ -378,12 +475,23 @@ export class ArchiveSupportRoute implements Route {
     private readonly refreshTokenGateway: RefreshTokenGateway
   ) {}
 
-  public static create(usecase: UpdateSupportUseCase, refreshTokenGateway: RefreshTokenGateway) {
-    return new ArchiveSupportRoute("/supports/:id/archive", HttpMethod.POST, usecase, refreshTokenGateway);
+  public static create(
+    usecase: UpdateSupportUseCase,
+    refreshTokenGateway: RefreshTokenGateway
+  ): ArchiveSupportRoute {
+    return new ArchiveSupportRoute(
+      "/supports/:id/archive",
+      HttpMethod.POST,
+      usecase,
+      refreshTokenGateway
+    );
   }
 
   public getMiddlewares(): RequestHandler[] {
-    return [authMiddleware(this.refreshTokenGateway), rbacMiddleware(["ADMIN", "PEDAGOGIQUE", "FORMATEUR"])];
+    return [
+      authMiddleware(this.refreshTokenGateway),
+      rbacMiddleware(["ADMIN", "PEDAGOGIQUE", "FORMATEUR"])
+    ];
   }
 
   public getHandler(): RequestHandler {
@@ -392,13 +500,19 @@ export class ArchiveSupportRoute implements Route {
         const { id } = req.params;
 
         if (!id) {
-          res.status(400).json({ error: "L'ID du support est requis" });
+          res.status(400).json({ 
+            success: false,
+            error: "L'ID du support est requis" 
+          });
           return;
         }
 
         const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
         if (!uuidRegex.test(id)) {
-          res.status(400).json({ error: "L'ID du support doit être un UUID valide" });
+          res.status(400).json({ 
+            success: false,
+            error: "L'ID du support doit être un UUID valide" 
+          });
           return;
         }
 
@@ -413,12 +527,138 @@ export class ArchiveSupportRoute implements Route {
         console.error("ArchiveSupportRoute error:", error);
 
         if (error.message?.includes("non trouvé")) {
-          res.status(404).json({ error: error.message });
+          res.status(404).json({ 
+            success: false,
+            error: error.message 
+          });
           return;
         }
 
         res.status(500).json({
+          success: false,
           error: error.message || "Erreur serveur lors de l'archivage du support",
+        });
+      }
+    };
+  }
+
+  public getPath(): string {
+    return this.path;
+  }
+
+  public getMethod(): HttpMethod {
+    return this.method;
+  }
+}
+
+// ─────────────────────────────────────────
+// ROUTE : Restauration d'un support (ajoutée)
+// ─────────────────────────────────────────
+
+/**
+ * @swagger
+ * /supports/{id}/restore:
+ *   post:
+ *     summary: Restaure un support archivé
+ *     tags:
+ *       - Supports
+ *     security:
+ *       - cookieAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *     responses:
+ *       200:
+ *         description: Support restauré avec succès
+ *       404:
+ *         description: Support non trouvé
+ *       401:
+ *         description: Non authentifié
+ *       403:
+ *         description: Accès non autorisé
+ */
+export class RestoreSupportRoute implements Route {
+  private constructor(
+    private readonly path: string,
+    private readonly method: HttpMethod,
+    private readonly usecase: UpdateSupportUseCase,
+    private readonly refreshTokenGateway: RefreshTokenGateway
+  ) {}
+
+  public static create(
+    usecase: UpdateSupportUseCase,
+    refreshTokenGateway: RefreshTokenGateway
+  ): RestoreSupportRoute {
+    return new RestoreSupportRoute(
+      "/supports/:id/restore",
+      HttpMethod.POST,
+      usecase,
+      refreshTokenGateway
+    );
+  }
+
+  public getMiddlewares(): RequestHandler[] {
+    return [
+      authMiddleware(this.refreshTokenGateway),
+      rbacMiddleware(["ADMIN", "PEDAGOGIQUE", "FORMATEUR"])
+    ];
+  }
+
+  public getHandler(): RequestHandler {
+    return async (req: Request, res: Response): Promise<void> => {
+      try {
+        const { id } = req.params;
+
+        if (!id) {
+          res.status(400).json({ 
+            success: false,
+            error: "L'ID du support est requis" 
+          });
+          return;
+        }
+
+        const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+        if (!uuidRegex.test(id)) {
+          res.status(400).json({ 
+            success: false,
+            error: "L'ID du support doit être un UUID valide" 
+          });
+          return;
+        }
+
+        const result = await this.usecase.restore(id);
+
+        res.status(200).json({
+          success: true,
+          message: "Support restauré avec succès",
+          support: result,
+        });
+      } catch (error: any) {
+        console.error("RestoreSupportRoute error:", error);
+
+        if (error.message?.includes("non trouvé")) {
+          res.status(404).json({ 
+            success: false,
+            error: error.message 
+          });
+          return;
+        }
+
+        if (error.message?.includes("ne peut pas être restauré")) {
+          res.status(400).json({ 
+            success: false,
+            error: error.message 
+          });
+          return;
+        }
+
+        res.status(500).json({
+          success: false,
+          error: error.message || "Erreur serveur lors de la restauration du support",
         });
       }
     };

@@ -2,7 +2,7 @@ import type { Request, Response, RequestHandler } from "express";
 import type { Route } from "../route.js";
 import { HttpMethod } from "../route.js";
 
-import { DeleteFormationUseCase } from "../../../../../usecases/formaation_usecase/delete.formation.usecase.js";
+import { DeleteFormationUseCase } from "../../../../../usecases/formation_usecase/delete.formation.usecase.js";
 import { authMiddleware } from "../../middlewares/auth.middleware.js";
 import { rbacMiddleware } from "../../middlewares/role.middleware.js";
 import { RefreshTokenGateway } from "../../../../../domain/gateways/refresh.gateway.js";

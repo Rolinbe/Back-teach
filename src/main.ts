@@ -7,7 +7,7 @@ import { ApiExpress } from "./infrastructure/api/express/api.express.js";
 import { UserRepositoryPrisma } from "./infrastructure/repositories/user.repository.js";
 import { Argon2Hasher } from "./infrastructure/security/argon2-hasher.js";
 import { JwtService } from "./infrastructure/security/jwt.service.js";
-import { UpdateFormationUseCase } from "./usecases/formaation_usecase/update.formation.usecase.js";
+import { UpdateFormationUseCase } from "./usecases/formation_usecase/update.formation.usecase.js";
 import { UpdateFormationRoute } from "./infrastructure/api/express/routes/formation/update.formation.route.js";
 
 import { RegisterUseCase } from "./usecases/auth_usecase/register.usecase.js";
@@ -29,14 +29,14 @@ import { AdminRoute } from "./infrastructure/api/express/routes/user/admin.route
 
 // FORMATION
 import { FormationRepositoryPrisma } from "./infrastructure/repositories/formation.repository.js";
-import { CreateFormationUseCase } from "./usecases/formaation_usecase/create.formation.usecase.js";
+import { CreateFormationUseCase } from "./usecases/formation_usecase/create.formation.usecase.js";
 import { CreateFormationRoute } from "./infrastructure/api/express/routes/formation/create.formation.route.js";
-import { ListFormationUseCase } from "./usecases/formaation_usecase/list.formation.usecase.js";
+import { ListFormationUseCase } from "./usecases/formation_usecase/list.formation.usecase.js";
 import { ListFormationRoute } from "./infrastructure/api/express/routes/formation/list.formation.route.js";
-import { GetDetailFormationUseCase } from "./usecases/formaation_usecase/detail.formation.usecase.js";
+import { GetDetailFormationUseCase } from "./usecases/formation_usecase/detail.formation.usecase.js";
 import { DetailFormationRoute } from "./infrastructure/api/express/routes/formation/detail.formation.route.js";
 import { GetProfileUsecase } from "./usecases/user_usecase/profile.usecase.js";
-import { DeleteFormationUseCase } from "./usecases/formaation_usecase/delete.formation.usecase.js";
+import { DeleteFormationUseCase } from "./usecases/formation_usecase/delete.formation.usecase.js";
 import { DeleteFormationRoute } from "./infrastructure/api/express/routes/formation/delete.formation.route.js";
 import { ListModuleUseCase } from "./usecases/module_usecase/list.module.usecase.js";
 import { ListModuleRoute } from "./infrastructure/api/express/routes/module/list.module.route.js";

@@ -3,7 +3,7 @@ import type { Request, Response, RequestHandler } from "express";
 import type { Route } from "../route.js";
 import { HttpMethod } from "../route.js";
 
-import { UpdateFormationUseCase } from "../../../../../usecases/formaation_usecase/update.formation.usecase.js";
+import { UpdateFormationUseCase } from "../../../../../usecases/formation_usecase/update.formation.usecase.js";
 import { authMiddleware } from "../../middlewares/auth.middleware.js";
 
 import type {

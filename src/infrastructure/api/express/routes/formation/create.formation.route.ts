@@ -3,7 +3,7 @@
 import type { Request, Response, RequestHandler } from "express";
 import type { Route } from "../route.js";
 import { HttpMethod } from "../route.js";
-import { CreateFormationUseCase } from "../../../../../usecases/formaation_usecase/create.formation.usecase.js";
+import { CreateFormationUseCase } from "../../../../../usecases/formation_usecase/create.formation.usecase.js";
 import { authMiddleware } from "../../middlewares/auth.middleware.js";
 import { rbacMiddleware } from "../../middlewares/role.middleware.js";
 import { CloudinaryValidator } from "../../../../media/cloudinary.validator.js";

@@ -1,7 +1,7 @@
 // usecases/formation_usecase/list.formation.usecase.ts
 
-import type { FormationGateway } from "../../domain/gateways/formation_gateway.js";
-import type { FormationQueryFilters } from "../../domain/gateways/formation_gateway.js";
+import type { FormationGateway } from "../../domain/gateways/formation.gateway.js";
+import type { FormationQueryFilters } from "../../domain/gateways/formation.gateway.js";
 import type { FormationNiveau, FormationStatus, PaginatedResult, Volet } from "../../shared/constant.js";
 import type { Formation } from "../../domain/entities/Formation.js";
 

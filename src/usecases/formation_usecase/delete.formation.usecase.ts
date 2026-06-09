@@ -1,4 +1,4 @@
-import type { FormationGateway } from "../../domain/gateways/formation_gateway.js";
+import type { FormationGateway } from "../../domain/gateways/formation.gateway.js";
 
 export class DeleteFormationUseCase {
 

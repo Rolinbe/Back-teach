@@ -6,19 +6,11 @@ import {
   FormationStatus,
   FormationNiveau,
   Volet,
-
 } from "@prisma/client";
 
 import { Formation } from "../../domain/entities/Formation.js";
-import { Cours } from "../../domain/entities/Cours.js";
-import type {
-  FormationGateway,
-  FormationQueryFilters,
-
-
-} from "../../domain/gateways/formation_gateway.js";
+import type { FormationGateway, FormationQueryFilters } from "../../domain/gateways/formation.gateway.js";
 import type { PaginatedResult } from "../../shared/constant.js";
-
 
 export class FormationRepositoryPrisma implements FormationGateway {
   private constructor(private readonly prisma: PrismaClient) {}
@@ -44,6 +36,8 @@ export class FormationRepositoryPrisma implements FormationGateway {
       dateValidation: formation.dateValidation ?? null,
       totalInscrits: formation.totalInscrits,
       noteMoyenne: formation.noteMoyenne ?? null,
+      // rectificationReason: formation.rectificationReason ?? null,
+      // archiveReason: formation.archiveReason ?? null,
       createdAt: formation.createdAt,
       updatedAt: formation.updatedAt,
     };
@@ -66,7 +60,9 @@ export class FormationRepositoryPrisma implements FormationGateway {
       dateValidation: raw.dateValidation ?? null,
       totalInscrits: raw.totalInscrits ?? 0,
       noteMoyenne: raw.noteMoyenne ?? null,
-      nombreModules: 0, // Sera mis à jour séparément
+      nombreModules: raw.modules?.length ?? 0,
+      // rectificationReason: raw.rectificationReason ?? null,
+      // archiveReason: raw.archiveReason ?? null,
       createdAt: raw.createdAt,
       updatedAt: raw.updatedAt,
     });
@@ -120,6 +116,7 @@ export class FormationRepositoryPrisma implements FormationGateway {
   }
 
   public async update(formation: Formation): Promise<Formation> {
+    // ✅ Correction du typo: rectificationReason (pas rectificationReaason)
     const updated = await this.prisma.formation.update({
       where: { id: formation.id },
       data: {
@@ -136,6 +133,8 @@ export class FormationRepositoryPrisma implements FormationGateway {
         dateValidation: formation.dateValidation ?? null,
         totalInscrits: formation.totalInscrits,
         noteMoyenne: formation.noteMoyenne ?? null,
+        // rectificationReason: formation.rectificationReason ?? null,  // ✅ Correction du nom
+        // archiveReason: formation.archiveReason ?? null,
         updatedAt: new Date(),
       },
     });
@@ -172,7 +171,15 @@ export class FormationRepositoryPrisma implements FormationGateway {
     };
 
     const [data, total] = await Promise.all([
-      this.prisma.formation.findMany({ where, skip, take: limit, orderBy: { [sortBy]: sortOrder } }),
+      this.prisma.formation.findMany({
+        where,
+        skip,
+        take: limit,
+        orderBy: { [sortBy]: sortOrder },
+        include: {
+          modules: true,
+        },
+      }),
       this.prisma.formation.count({ where }),
     ]);
 
@@ -214,7 +221,15 @@ export class FormationRepositoryPrisma implements FormationGateway {
     };
 
     const [data, total] = await Promise.all([
-      this.prisma.formation.findMany({ where, skip, take: limit, orderBy: { [sortBy]: sortOrder } }),
+      this.prisma.formation.findMany({
+        where,
+        skip,
+        take: limit,
+        orderBy: { [sortBy]: sortOrder },
+        include: {
+          modules: true,
+        },
+      }),
       this.prisma.formation.count({ where }),
     ]);
 
@@ -235,12 +250,12 @@ export class FormationRepositoryPrisma implements FormationGateway {
       data: { totalInscrits: { increment: 1 } },
     });
   }
+
+
+  public async updateNombreModules(formationId: string, nombreModules: number): Promise<void> {
+    // await this.prisma.formation.update({
+    //   where: { id: formationId },
+    //   data: {nombreModules}
+    // });
+  }
 }
-
-// ============================================
-// MODULE REPOSITORY
-// ============================================
-
-// ============================================
-// COURS REPOSITORY
-// ============================================

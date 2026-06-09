@@ -1,7 +1,7 @@
 // usecases/formation_usecase/update.formation.usecase.ts
 
 import type { FormationGateway }
-from "../../domain/gateways/formation_gateway.js";
+from "../../domain/gateways/formation.gateway.js";
 import { UpdateFormationDTO } from "../../domain/dtos/formation.dtos.js";
 
 
@@ -21,6 +21,9 @@ export class UpdateFormationUseCase {
             formationGateway
         );
     }
+  
+
+    
 
   public async execute(dto: UpdateFormationDTO): Promise<Formation> {
 
@@ -59,6 +62,7 @@ export class UpdateFormationUseCase {
   if (dto.imageUrl !== undefined) {
     updateData.imageUrl = dto.imageUrl;
   }
+  
 
   if (dto.previewUrl !== undefined) {
     updateData.previewUrl = dto.previewUrl;
@@ -68,4 +72,6 @@ export class UpdateFormationUseCase {
 
   return this.formationGateway.update(updatedFormation);
 }
+
+ 
 }

@@ -21,6 +21,17 @@ export const MODULE_MIN_COURS = 1; // Un module doit avoir au moins 1 cours
 export const FORMATION_MIN_MODULES = 3; // Une formation doit avoir au moins 3 modules
 
 
+export const FORMATION_STATUS_TRANSITIONS = {
+
+  BROUILLON: "BROUILLON",
+  EN_REVUE:"EN_REVUE",
+  PUBLIE:"PUBLIC",
+  ARCHIVE:"ARCHIVE",
+  EN_MAINTENANCE:"EN_MAINTENANCE",
+  RECTIFIE:"RECTIFIE"
+}
+
+
 
 export const NOTIFICATIONTYPE = {
   REMINDER:'reminder',

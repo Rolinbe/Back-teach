@@ -1,7 +1,6 @@
-// src/domain/gateways/enrollment.gateway.ts
+// src/domain/gateways/enrollement.gateway.ts
 
 import { Enrollment } from "../entities/Enrollement";
-import type { EnrollmentStatus } from "../../shared/constant";
 
 export interface EnrollmentData {
   id: string;
@@ -9,10 +8,28 @@ export interface EnrollmentData {
   formationId: string;
   enrolledAt: Date;
   expiresAt: Date | null;
-  status: EnrollmentStatus;
+  lastAccessedAt: Date;
   completedAt: Date | null;
+  status: string;
+  suspendedAt: Date | null;
+  suspendedReason: string | null;
   cancelledAt: Date | null;
   cancelledReason: string | null;
+  progressPercent: number;
+  certificateIssued: boolean;
+  certificateUrl: string | null;
+  paymentStatus: string;
+  paymentMethod: string | null;
+  amountPaid: number | null;
+  currency: string | null;
+  transactionId: string | null;
+  createdAt: Date;
+  updatedAt: Date;
+  // Relations optionnelles
+  formation?: {
+    id: string;
+    titre: string;
+  };
 }
 
 export interface EnrollmentWithProgress extends EnrollmentData {
@@ -20,18 +37,32 @@ export interface EnrollmentWithProgress extends EnrollmentData {
     id: string;
     pourcentage: number;
     niveau: string;
-    dateDebut: Date;
-    dateFin: Date | null;
   } | null;
 }
 
 export interface EnrollmentGateway {
-  create(data: Omit<EnrollmentData, 'id' | 'enrolledAt'>): Promise<EnrollmentData>;
+  // Méthodes CRUD de base
+  create(enrollment: Enrollment): Promise<Enrollment>;
+  findById(id: string): Promise<EnrollmentData | null>;  // ✅ AJOUTER
+  update(enrollment: Enrollment): Promise<Enrollment>;   // ✅ AJOUTER
+  
+  // Méthodes de recherche
   findByUserAndFormation(userId: string, formationId: string): Promise<EnrollmentData | null>;
-  findByUser(userId: string, page?: number, limit?: number): Promise<{ enrollments: EnrollmentWithProgress[], total: number }>;
-  findByFormation(formationId: string, page?: number, limit?: number): Promise<{ enrollments: EnrollmentData[], total: number }>;
-  updateStatus(enrollmentId: string, status: EnrollmentStatus, reason?: string): Promise<EnrollmentData>;
+  findByUser(userId: string, page?: number, limit?: number): Promise<{ enrollments: EnrollmentWithProgress[]; total: number }>;
+  findByFormation(formationId: string, page?: number, limit?: number): Promise<{ enrollments: EnrollmentData[]; total: number }>;
+  findByPaymentStatus(paymentStatus: string, page?: number, limit?: number): Promise<{ enrollments: EnrollmentData[]; total: number }>; // ✅ AJOUTER
+  
+  // Méthodes de mise à jour
+  updateStatus(enrollmentId: string, status: string, reason?: string): Promise<EnrollmentData>;
   cancel(userId: string, formationId: string, reason?: string): Promise<void>;
+  
+  // Méthodes de vérification
   isEnrolled(userId: string, formationId: string): Promise<boolean>;
   countEnrolledByFormation(formationId: string): Promise<number>;
+  // src/domain/gateways/enrollement.gateway.ts (ajouts)
+
+
+  // ... méthodes existantes
+  
+ 
 }

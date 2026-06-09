@@ -74,6 +74,29 @@ import { DeleteSupportRoute } from "./infrastructure/api/express/routes/support/
 
 import { RefreshTokenRepositoryPrisma } from "./infrastructure/repositories/refresh.repository.js";
 import { ListCoursByModuleRoute } from "./infrastructure/api/express/routes/cours/list.coursByModule.route.js";
+import { EnrollmentRepositoryPrisma } from "./infrastructure/repositories/enrollment.repository.js";
+import { CreateEnrollmentUseCase } from "./usecases/enrollment_usecase/create.enrollment.usecase.js";
+import { ListPendingPaymentsUseCase } from "./usecases/enrollment_usecase/list.paiement.pending.usecase.js";
+import { ListUserEnrollmentsUseCase } from "./usecases/enrollment_usecase/list.user.enrollment.usecase.js";
+import { ConfirmPaymentUseCase } from "./usecases/enrollment_usecase/confirm.payment.usecase.js";
+import { CheckEnrollmentUseCase } from "./usecases/enrollment_usecase/check.enrollment.usecase.js";
+import { SuspendEnrollmentUseCase } from "./usecases/enrollment_usecase/suspend.enrollment.usecase.js";
+import { ReactivateEnrollmentUseCase } from "./usecases/enrollment_usecase/reactivate.enrollment.usecase.js";
+import { UpdateEnrollmentStatusUseCase } from "./usecases/enrollment_usecase/update.enrollment.status.usecase.js";
+import { CompleteEnrollmentUseCase } from "./usecases/enrollment_usecase/complete.enrollment.usecase.js";
+import { CancelPaymentUseCase } from "./usecases/enrollment_usecase/cancel.payment.usecase.js";
+import { CountFormationEnrollmentsUseCase } from "./usecases/enrollment_usecase/count.enrollment.usecase.js";
+import { CreateEnrollmentRoute } from "./infrastructure/api/express/routes/enrollment/create.enrollment.route.js";
+import { ListPendingPaymentsRoute } from "./infrastructure/api/express/routes/enrollment/list.pending.enrollment.route.js";
+import { ListUserEnrollmentsRoute } from "./infrastructure/api/express/routes/enrollment/list.user.enrollment.route.js";
+import { ConfirmPaymentRoute } from "./infrastructure/api/express/routes/enrollment/confirm.payment.route.js";
+import { CheckEnrollmentRoute } from "./infrastructure/api/express/routes/enrollment/check.enrollment.route.js";
+import { SuspendEnrollmentRoute } from "./infrastructure/api/express/routes/enrollment/suspend.enrollment.route.js";
+import { ReactivateEnrollmentRoute } from "./infrastructure/api/express/routes/enrollment/reactive.enrollment.route.js";
+import { UpdateEnrollmentStatusRoute } from "./infrastructure/api/express/routes/enrollment/updateStatus.enrollment.route.js";
+import { CompleteEnrollmentRoute } from "./infrastructure/api/express/routes/enrollment/complete.enrollment.route.js";
+import { CancelPaymentRoute } from "./infrastructure/api/express/routes/enrollment/cancel.enrollment.route.js";
+import { CountFormationEnrollmentsRoute } from "./infrastructure/api/express/routes/enrollment/formation.stats.route.js";
 
 async function main() {
     try {
@@ -87,6 +110,7 @@ async function main() {
         const moduleRepository = ModuleRepositoryPrisma.create(prisma);
         const supportRepository = SupportRepositoryPrisma.create(prisma);
         const coursRepository = CoursRepositoryPrisma.create(prisma);
+        const enrollmentrepository = EnrollmentRepositoryPrisma.create(prisma)
         
         // ✅ Refresh Token Repository (nouveau)
         const refreshTokenRepository = RefreshTokenRepositoryPrisma.create(prisma);
@@ -131,6 +155,38 @@ async function main() {
         const detailModuleRoute = DetailModuleRoute.create(detailModuleUsecase, refreshTokenRepository);
         const deleteModuleUseCase = DeleteModuleUseCase.create(moduleRepository);
         const deletemoduleroute = DeleteModuleRoute.create(deleteModuleUseCase, refreshTokenRepository);
+
+
+        // ─────────────────────────────
+        // USECASES Enrollment
+        // ─────────────────────────────
+        const createEnrollmentUsecase = CreateEnrollmentUseCase.create(enrollmentrepository, formationRepository, userRepository);
+        const listpendingEnrollmentUsecase = ListPendingPaymentsUseCase.create(enrollmentrepository);
+        const listUserEnrollmentUsecase = ListUserEnrollmentsUseCase.create(enrollmentrepository);
+        const confirmPaymentEnrollmentUsecase = ConfirmPaymentUseCase.create(enrollmentrepository, formationRepository, userRepository);
+        const checkEnrollmentUsecase = CheckEnrollmentUseCase.create(enrollmentrepository);
+        const suspendEnrollmentUsecase = SuspendEnrollmentUseCase.create(enrollmentrepository);
+        const reactivateEnrollmentUsecase = ReactivateEnrollmentUseCase.create(enrollmentrepository);
+        const updateStatusEnrollmentUsecase = UpdateEnrollmentStatusUseCase.create(enrollmentrepository);
+        const completeEnrollmentUsecase = CompleteEnrollmentUseCase.create(enrollmentrepository);
+        const cancelEnrollmentUsecase = CancelPaymentUseCase.create(enrollmentrepository,userRepository );
+        const countEnrollmentUsecase = CountFormationEnrollmentsUseCase.create(enrollmentrepository);
+    
+
+        // ─────────────────────────────
+        // Routes Enrollment
+        // ─────────────────────────────
+        const createEnrollmentRoute = CreateEnrollmentRoute.create(createEnrollmentUsecase, refreshTokenRepository);
+        const listpendingRoute = ListPendingPaymentsRoute.create(listpendingEnrollmentUsecase, refreshTokenRepository);
+        const listUserEnrollmentRoute = ListUserEnrollmentsRoute.create(listUserEnrollmentUsecase,refreshTokenRepository);
+        const confirmPaymentEnrollmentRoute = ConfirmPaymentRoute.create(confirmPaymentEnrollmentUsecase, refreshTokenRepository);
+        const checkEnrollmentRoute = CheckEnrollmentRoute.create(checkEnrollmentUsecase, refreshTokenRepository);
+        const suspendEnrollmentRoute = SuspendEnrollmentRoute.create(suspendEnrollmentUsecase, refreshTokenRepository);
+        const reactivateEnrollmentRoute = ReactivateEnrollmentRoute.create(reactivateEnrollmentUsecase,refreshTokenRepository);
+        const updateStatusEnrollmentRoute = UpdateEnrollmentStatusRoute.create(updateStatusEnrollmentUsecase,refreshTokenRepository);
+        const completeEnrollmentRoute = CompleteEnrollmentRoute.create(completeEnrollmentUsecase, refreshTokenRepository);
+        const cancelEnrollmentRoute = CancelPaymentRoute.create(cancelEnrollmentUsecase, refreshTokenRepository);
+        const countEnrollmentRoute = CountFormationEnrollmentsRoute.create(countEnrollmentUsecase, refreshTokenRepository)
 
         // ─────────────────────────────
         // USECASES COURS
@@ -219,6 +275,7 @@ const adminRoute = AdminRoute.create(
         const listFormationRoute = ListFormationRoute.create(listFormationUsecase, refreshTokenRepository);
         const createModuleRoute = CreateModuleRoute.create(createModuleUsecase, refreshTokenRepository);
 
+
         // ─────────────────────────────
         // JOB DE NETTOYAGE (optionnel)
         // ─────────────────────────────
@@ -277,7 +334,20 @@ const adminRoute = AdminRoute.create(
             deleteSupportRoute,
             publishSupportRoute,
             archiveSupportRoute,
-            restoreSupportRoute
+            restoreSupportRoute,
+            //enrollment
+            createEnrollmentRoute,
+            listpendingRoute,
+            listUserEnrollmentRoute,
+            updateStatusEnrollmentRoute,
+            checkEnrollmentRoute,
+            suspendEnrollmentRoute,
+            confirmPaymentEnrollmentRoute,
+            reactivateEnrollmentRoute,
+            completeEnrollmentRoute,
+            cancelEnrollmentRoute,
+            countEnrollmentRoute
+
         ]);
 
         const PORT = Number(process.env.PORT) || 8000;

@@ -42,7 +42,7 @@ export interface EnrollmentProps {
   paymentStatus: PaymentStatus;
   paymentMethod: string | null;
   amountPaid: number | null;
-  currency: string;
+  currency: string | null;
   transactionId: string | null;
   
   // Timestamps

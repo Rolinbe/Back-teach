@@ -1,6 +1,6 @@
 // src/domain/dtos/formation.dtos.ts
 
-import { FormationNiveau, Volet, TypeCours } from "../../shared/constant";
+import { FormationNiveau, Volet, FormationStatus } from "../../shared/constant";
 
 // ============================================
 // FORMATION DTOs
@@ -27,8 +27,9 @@ export type CreateFormationOutputDTO = {
   niveau: FormationNiveau;
   imageUrl: string | null;
   previewUrl: string | null;
-  statut: string;
+  statut: FormationStatus;
   dureeEstimee: number;
+  nombreModules: number;
   createdAt: Date;
 };
 
@@ -42,9 +43,163 @@ export interface UpdateFormationDTO {
   dureeEstimee?: number;
   imageUrl?: string | null;
   previewUrl?: string | null;
+  statut?: FormationStatus;
 }
 
 // ============================================
-// MODULE DTOs
+// VALIDATION & STATUT DTOs
 // ============================================
 
+/**
+ * DTO pour soumettre une formation à la validation
+ */
+export interface SubmitFormationDTO {
+  formationId: string;
+  createurId: string;
+}
+
+/**
+ * DTO pour valider et publier une formation
+ */
+export interface PublishFormationDTO {
+  formationId: string;
+  validateurId: string;
+  commentaire?: string;
+}
+
+/**
+ * DTO pour demander des rectifications
+ */
+export interface RequestRectificationDTO {
+  formationId: string;
+  validateurId: string;
+  raison: string;
+  commentaire?: string;
+}
+
+/**
+ * DTO pour rejeter une formation
+ */
+export interface RejectFormationDTO {
+  formationId: string;
+  validateurId: string;
+  raison: string;
+  commentaire?: string;
+}
+
+/**
+ * DTO pour archiver une formation
+ */
+export interface ArchiveFormationDTO {
+  formationId: string;
+  raison: string;
+  validateurId?: string;
+}
+
+/**
+ * DTO pour mettre en maintenance
+ */
+export interface MaintenanceFormationDTO {
+  formationId: string;
+  validateurId: string;
+  raison?: string;
+}
+
+/**
+ * DTO pour restaurer une formation archivée
+ */
+export interface RestoreFormationDTO {
+  formationId: string;
+  validateurId: string;
+}
+
+/**
+ * DTO pour la réponse de changement de statut
+ */
+export interface FormationStatusResponseDTO {
+  id: string;
+  titre: string;
+  statut: FormationStatus;
+  ancienStatut: FormationStatus;
+  message: string;
+  validateurId?: string | null;
+  dateValidation?: Date | null;
+  raison?: string | null;
+  updatedAt: Date;
+}
+
+// ============================================
+// DTOs pour les transitions d'état
+// ============================================
+
+export interface FormationTransitionDTO {
+  formationId: string;
+  userId: string;
+  userRole: string;
+  raison?: string;
+}
+
+// ============================================
+// DTOs pour les détails de formation (version étendue)
+// ============================================
+
+export interface FormationDetailOutputDTO {
+  id: string;
+  titre: string;
+  description: string;
+  objectifs: string[];
+  volet: Volet;
+  niveau: FormationNiveau;
+  statut: FormationStatus;
+  dureeEstimee: number;
+  imageUrl: string | null;
+  previewUrl: string | null;
+  totalInscrits: number;
+  noteMoyenne: number | null;
+  nombreModules: number;
+  createurId: string | null;
+  validateurId: string | null;
+  dateValidation: Date | null;
+  rectificationReason: string | null;
+  archiveReason: string | null;
+  rejectionReason: string | null;
+  publishedAt: Date | null;
+  submittedAt: Date | null;
+  createdAt: Date;
+  updatedAt: Date;
+  modules?: ModuleSummaryDTO[];
+}
+
+export interface ModuleSummaryDTO {
+  id: string;
+  titre: string;
+  ordre: number;
+  duree: number;
+  nombreCours: number;
+  estGratuit: boolean;
+}
+
+// ============================================
+// DTOs pour les requêtes de liste
+// ============================================
+
+export interface ListFormationsQueryDTO {
+  page?: number;
+  limit?: number;
+  search?: string;
+  volet?: Volet;
+  niveau?: FormationNiveau;
+  statut?: FormationStatus;
+  sortBy?: "createdAt" | "noteMoyenne" | "totalInscrits" | "dureeEstimee" | "titre";
+  sortOrder?: "asc" | "desc";
+}
+
+export interface FormationStatsDTO {
+  total: number;
+  byStatus: Record<FormationStatus, number>;
+  byVolet: Record<Volet, number>;
+  byNiveau: Record<FormationNiveau, number>;
+  averageRating: number;
+  totalEnrollments: number;
+  completionRate: number;
+}

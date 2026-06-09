@@ -1,7 +1,7 @@
 // src/usecases/formation_usecase/create.formation.usecase.ts
 
 import { Formation } from "../../domain/entities/Formation.js";
-import type { FormationGateway } from "../../domain/gateways/formation_gateway.js";
+import type { FormationGateway } from "../../domain/gateways/formation.gateway.js";
 import type {
   CreateFormationInputDTO,
   CreateFormationOutputDTO,
@@ -58,6 +58,7 @@ export class CreateFormationUseCase {
       volet: saved.volet,
       niveau: saved.niveau,
       imageUrl: saved.imageUrl ?? null,
+      nombreModules: saved.nombreModules,
       previewUrl: saved.previewUrl ?? null,
       statut: saved.statut,
       dureeEstimee: saved.dureeEstimee,

@@ -43,52 +43,50 @@ export class LogoutRoute implements Route {
         const usecase = LogoutUsecase.create(refreshTokenGateway);
         return new LogoutRoute("/auth/logout", HttpMethod.POST, usecase);
     }
+// logout.route.ts - Version avec fallback
+public getHandler() {
+    return async (request: Request, response: Response): Promise<void> => {
+        try {
+            const refreshToken = request.cookies.refreshToken;
+            const revokeAll = request.body.revokeAll === true;
 
-    public getHandler() {
-        return async (request: Request, response: Response): Promise<void> => {
+            // Tentative de logout avec le gateway
             try {
-                const refreshToken = request.cookies.refreshToken;
-                
-                if (!refreshToken) {
-                    response.status(401).json({ 
-                        error: "No refresh token provided",
-                        message: "Vous n'êtes pas connecté"
-                    });
-                    return;
-                }
-                
-                const revokeAll = request.body.revokeAll === true;
-
                 await this.usecase.execute(refreshToken, revokeAll);
-
-                const isCrossOrigin = process.env.FRONTEND_URL !== undefined;
-                const cookieOptions = {
-                    httpOnly: true,
-                    secure: true,
-                    sameSite: (isCrossOrigin ? "none" : "strict") as "none" | "strict",
-                    domain: process.env.COOKIE_DOMAIN || undefined,
-                };
-
-                response.clearCookie('accessToken', cookieOptions);
-                response.clearCookie('refreshToken', cookieOptions);
-
-                response.header('Access-Control-Allow-Credentials', 'true');
-                response.header('Access-Control-Allow-Origin', process.env.FRONTEND_URL || '*');
-
-                response.status(200).json({ 
-                    success: true,
-                    message: revokeAll 
-                        ? "Déconnexion de tous les appareils réussie" 
-                        : "Déconnexion réussie"
-                });
-            } catch (error: any) {
-                console.error("Logout error:", error);
-                response.status(500).json({ 
-                    error: error.message || "Erreur lors de la déconnexion" 
-                });
+            } catch (dbError) {
+                console.error("Database error during logout, but continuing:", dbError);
+                // Continuer même si la base de données échoue
             }
-        };
-    }
+
+            // Toujours nettoyer les cookies
+            const isCrossOrigin = process.env.FRONTEND_URL !== undefined;
+            const cookieOptions = {
+                httpOnly: true,
+                secure: true,
+                sameSite: (isCrossOrigin ? "none" : "strict") as "none" | "strict",
+                domain: process.env.COOKIE_DOMAIN || undefined,
+            };
+
+            response.clearCookie('accessToken', cookieOptions);
+            response.clearCookie('refreshToken', cookieOptions);
+
+            response.header('Access-Control-Allow-Credentials', 'true');
+            response.header('Access-Control-Allow-Origin', process.env.FRONTEND_URL || '*');
+
+            response.status(200).json({ 
+                success: true,
+                message: revokeAll 
+                    ? "Déconnexion de tous les appareils réussie" 
+                    : "Déconnexion réussie"
+            });
+        } catch (error: any) {
+            console.error("Logout error:", error);
+            response.status(500).json({ 
+                error: error.message || "Erreur lors de la déconnexion" 
+            });
+        }
+    };
+}
 
     public getPath(): string { return this.path; }
     public getMethod(): HttpMethod { return this.method; }

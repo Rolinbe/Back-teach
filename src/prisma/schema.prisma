@@ -69,26 +69,35 @@ model RefreshToken {
 }
 
 model Formation {
-  titre          String
-  description    String
-  objectifs      String[]        @default([])
-  volet          Volet
-  niveau         FormationNiveau @default(DEBUTANT)
-  statut         FormationStatus @default(BROUILLON)
-  dureeEstimee   Int
-  imageUrl       String?
-  previewUrl     String?
-  createurId     String?
-  validateurId   String?
-  dateValidation DateTime?       @db.Timestamptz(6)
-  totalInscrits  Int             @default(0)
-  noteMoyenne    Float?
-  createdAt      DateTime        @default(now()) @db.Timestamptz(6)
-  updatedAt      DateTime        @default(now()) @updatedAt @db.Timestamptz(6)
-  id             String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  enrollments    Enrollment[]
-  modules        Module[]
-  progressions   Progression[]
+  titre                 String
+  description           String
+  objectifs             String[]        @default([])
+  volet                 Volet
+  niveau                FormationNiveau @default(DEBUTANT)
+  statut                FormationStatus @default(BROUILLON)
+  dureeEstimee          Int
+  imageUrl              String?
+  previewUrl            String?
+  createurId            String?
+  validateurId          String?
+  dateValidation        DateTime?       @db.Timestamptz(6)
+  totalInscrits         Int             @default(0)
+  noteMoyenne           Float?
+  nombreModules         Int             @default(0) 
+  rectificationReason   ValidationReason?
+  rectificationComment  String?
+  archiveReason         ValidationReason?
+  archiveComment        String?
+  rejectionReason       ValidationReason?
+  rejectionComment      String?
+  publishedAt          DateTime?          @db.Timestamptz(6)  // ← AJOUTER (optionnel)
+  submittedAt           DateTime?          @db.Timestamptz(6)
+  createdAt             DateTime        @default(now()) @db.Timestamptz(6)
+  updatedAt             DateTime        @default(now()) @updatedAt @db.Timestamptz(6)
+  id                    String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  enrollments           Enrollment[]
+  modules               Module[]
+  progressions          Progression[]
 
   @@map("formations")
 }
@@ -258,7 +267,13 @@ enum Role {
   FORMATEUR
   PEDAGOGIQUE
 }
-
+enum ValidationReason {
+  INCOMPLETE_CONTENT
+  MISSING_MODULES
+  TECHNICAL_ISSUE
+  PEDAGOGICAL_REVIEW
+  OTHER
+}
 enum AccountStatus {
   ACTIF
   SUSPENDU

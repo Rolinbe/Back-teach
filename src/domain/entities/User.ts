@@ -117,7 +117,43 @@ public static create(props: {
     updatedAt: new Date(),
   });
 }
-
+  public update(props: Partial<{
+    nom: string;
+    prenom: string;
+    pseudo: string | null;
+    telephone: string | null;
+    adresse: string | null;
+    cin: string | null;
+    bio: string | null;
+    photoUrl: string | null;
+    dateNaissance: Date | null;
+    role: Role;
+    volet: Volet;
+    statut: AccountStatus;
+    loginAttempts: number;
+    lockUntil: Date | null;
+    password: string;
+  }>): User {
+    return User.reconstitute({
+      ...this.props,
+      ...(props.nom !== undefined && { nom: props.nom }),
+      ...(props.prenom !== undefined && { prenom: props.prenom }),
+      ...(props.pseudo !== undefined && { pseudo: props.pseudo }),
+      ...(props.telephone !== undefined && { telephone: props.telephone }),
+      ...(props.adresse !== undefined && { adresse: props.adresse }),
+      ...(props.cin !== undefined && { cin: props.cin }),
+      ...(props.bio !== undefined && { bio: props.bio }),
+      ...(props.photoUrl !== undefined && { photoUrl: props.photoUrl }),
+      ...(props.dateNaissance !== undefined && { dateNaissance: props.dateNaissance }),
+      ...(props.role !== undefined && { role: props.role }),
+      ...(props.volet !== undefined && { volet: props.volet }),
+      ...(props.statut !== undefined && { statut: props.statut }),
+      ...(props.loginAttempts !== undefined && { loginAttempts: props.loginAttempts }),
+      ...(props.lockUntil !== undefined && { lockUntil: props.lockUntil }),
+      ...(props.password !== undefined && { password: props.password }),
+      updatedAt: new Date()
+    });
+  }
 public static reconstitute(props: UserProps): User {
     return new User(props);
   }

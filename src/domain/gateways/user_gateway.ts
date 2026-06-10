@@ -1,15 +1,36 @@
-import { User } from "../entities/User.js";
+// src/domain/gateways/user_gateway.ts
 
-export interface UserGateway{
-    
-    save(user:User): Promise<User>;
-    findByEmail(email: string): Promise<User | null>;
-    findById(id:string): Promise<User | null>;
-    findByEmailVerificationToken(token: string): Promise<User | null>;
-    findByPasswordResetToken(token: string): Promise<User | null>;
-    update(user: User): Promise<User>
-    emailExist(email:string): Promise<Boolean>;
-    findAll(page: number, limit: number): Promise<{users: User[], total: number}>;
-    list(): Promise<User[]>
-    
+import { User } from "../entities/User.js";
+import { Role, AccountStatus, Volet } from "../../shared/constant.js";
+
+export interface UserQueryFilters {
+  page?: number;
+  limit?: number;
+  search?: string;
+  role?: Role;
+  statut?: AccountStatus;
+  volet?: Volet;
+  sortBy?: "createdAt" | "nom" | "email" | "role" | "derniereConnexion" | "updatedAt";
+  sortOrder?: "asc" | "desc";
+}
+
+export interface PaginatedUsersResult {
+  users: User[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+}
+
+export interface UserGateway {
+  save(user: User): Promise<User>;
+  findByEmail(email: string): Promise<User | null>;
+  findById(id: string): Promise<User | null>;
+  findByEmailVerificationToken(token: string): Promise<User | null>;
+  findByPasswordResetToken(token: string): Promise<User | null>;
+  update(user: User): Promise<User>;
+  emailExist(email: string): Promise<boolean>;
+  findAll(page: number, limit: number, filters?: UserQueryFilters): Promise<PaginatedUsersResult>;
+  list(): Promise<User[]>;
+  delete(userId: string): Promise<void>;
 }

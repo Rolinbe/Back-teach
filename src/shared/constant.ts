@@ -3,12 +3,21 @@
 export type Role = 'ABONNE' | 'MENTOR' | 'ADMIN' | 'PEDAGOGIQUE'| 'FORMATEUR';
 export type Volet = 'FREELANCE' | 'BUSINESS';
 export type contentType  = 'VIDEO' | 'DOC'
-export type AccountStatus =
-  | 'EN_ATTENTE_VALIDATION'
-  | 'ACTIF'
-  | 'SUSPENDU'
-  | 'BLOQUE'
-  | 'DESACTIVE';
+'DESACTIVE';
+
+
+export const ACCOUNTSTATUS = {
+  EN_ATTENTE_VALIDATION: 'EN_ATTENTE_VALIDATION',
+  ACTIF: 'ACTIF',
+  INACTIF: 'INACTIF',
+  SUSPEND: 'SUSPENDU',
+  BLOQUE:  'BLOQUE',
+  ACTIVE: 'ACTIVE',
+  DEACTIVE:'DESACTIVE'
+
+}
+
+export type AccountStatus = typeof ACCOUNTSTATUS[keyof typeof ACCOUNTSTATUS]
 
 export type SubscriptionType = 'BASIC' | 'ESSENTIEL' | 'PREMIUM';
 export type SubscriptionStatus = 'TRIAL' | 'ACTIVE' | 'SUSPENDED' | 'CANCELLED' | 'EXPIRED';

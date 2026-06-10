@@ -97,6 +97,8 @@ import { UpdateEnrollmentStatusRoute } from "./infrastructure/api/express/routes
 import { CompleteEnrollmentRoute } from "./infrastructure/api/express/routes/enrollment/complete.enrollment.route.js";
 import { CancelPaymentRoute } from "./infrastructure/api/express/routes/enrollment/cancel.enrollment.route.js";
 import { CountFormationEnrollmentsRoute } from "./infrastructure/api/express/routes/enrollment/formation.stats.route.js";
+import { ListModulesByFormationUseCase } from "./usecases/module_usecase/list.moduleByFormation.usecase.js";
+import { ListModulesByFormationRoute } from "./infrastructure/api/express/routes/module/list.module.by.formation.route.js";
 
 async function main() {
     try {
@@ -147,6 +149,7 @@ async function main() {
         const detailModuleUsecase = GetDetailModuleUseCase.create(moduleRepository);
         const updateModuleUseCase = UpdateModuleUseCase.create(moduleRepository);
         const updateModuleRoute = UpdateModuleRoute.create(updateModuleUseCase, refreshTokenRepository);
+        const listmoduleByFormationUsecase = ListModulesByFormationUseCase.create(moduleRepository, formationRepository)
         const updateFormationUsecase = UpdateFormationUseCase.create(formationRepository);
         const deleteFormationUsecase = DeleteFormationUseCase.create(formationRepository);
         const updateFormationRoute = UpdateFormationRoute.create(updateFormationUsecase, refreshTokenRepository);
@@ -154,6 +157,7 @@ async function main() {
         const deleteFormationRoute = DeleteFormationRoute.create(deleteFormationUsecase, refreshTokenRepository);
         const detailModuleRoute = DetailModuleRoute.create(detailModuleUsecase, refreshTokenRepository);
         const deleteModuleUseCase = DeleteModuleUseCase.create(moduleRepository);
+        const listmoduleByFormationRoute = ListModulesByFormationRoute.create(listmoduleByFormationUsecase,refreshTokenRepository)
         const deletemoduleroute = DeleteModuleRoute.create(deleteModuleUseCase, refreshTokenRepository);
 
 
@@ -319,6 +323,7 @@ const adminRoute = AdminRoute.create(
             detailModuleRoute,
             updateModuleRoute,
             deletemoduleroute,
+            listmoduleByFormationRoute,
             // Cours
             createCoursRoute,
             listCoursRoute,

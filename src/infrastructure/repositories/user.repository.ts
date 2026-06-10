@@ -1,12 +1,17 @@
 // src/infrastructure/repositories/user.repository.ts
+
 import { PrismaClient, Role, AccountStatus, Volet } from "@prisma/client";
 import { User } from "../../domain/entities/User.js";
-import type { UserGateway } from "../../domain/gateways/user_gateway.js";
+import type { UserGateway, UserQueryFilters, PaginatedUsersResult } from "../../domain/gateways/user_gateway.js";
 
 export class UserRepositoryPrisma implements UserGateway {
     private constructor(private readonly prisma: PrismaClient) {}
 
-    async emailExist(email: string): Promise<Boolean> {
+    public static create(prisma: PrismaClient): UserRepositoryPrisma {
+        return new UserRepositoryPrisma(prisma);
+    }
+
+    async emailExist(email: string): Promise<boolean> {
         const user = await this.prisma.user.findUnique({
             where: { email: email.toLowerCase() },
             select: { id: true }
@@ -39,21 +44,46 @@ export class UserRepositoryPrisma implements UserGateway {
         return user ? User.reconstitute(this.toDomain(user)) : null;
     }
 
-    async findAll(page: number = 1, limit: number = 10): Promise<{ users: User[]; total: number; }> {
+    // ✅ CORRECTION : Méthode findAll avec filtres optionnels
+    async findAll(
+        page: number = 1, 
+        limit: number = 10, 
+        filters: UserQueryFilters = {}
+    ): Promise<PaginatedUsersResult> {
         const skip = (page - 1) * limit;
-        
+        const { search, role, statut, volet, sortBy = "createdAt", sortOrder = "desc" } = filters;
+
+        const where: any = {};
+
+        if (search) {
+            where.OR = [
+                { nom: { contains: search, mode: "insensitive" } },
+                { prenom: { contains: search, mode: "insensitive" } },
+                { email: { contains: search, mode: "insensitive" } },
+                { pseudo: { contains: search, mode: "insensitive" } }
+            ];
+        }
+
+        if (role) where.role = role;
+        if (statut) where.statut = statut;
+        if (volet) where.volet = volet;
+
         const [users, total] = await Promise.all([
             this.prisma.user.findMany({
+                where,
                 skip,
                 take: limit,
-                orderBy: { createdAt: 'desc' }
+                orderBy: { [sortBy]: sortOrder }
             }),
-            this.prisma.user.count()
+            this.prisma.user.count({ where })
         ]);
 
         return {
             users: users.map(user => User.reconstitute(this.toDomain(user))),
-            total
+            total,
+            page,
+            limit,
+            totalPages: Math.ceil(total / limit)
         };
     }
 
@@ -62,7 +92,6 @@ export class UserRepositoryPrisma implements UserGateway {
         return users.map(user => User.reconstitute(this.toDomain(user)));
     }
 
-    // Convertir du domaine vers Prisma (persistence)
     private toPersistence(user: User): any {
         return {
             id: user.id,
@@ -96,17 +125,16 @@ export class UserRepositoryPrisma implements UserGateway {
         };
     }
 
-    // Convertir de Prisma vers le domaine
     private toDomain(prismaUser: any) {
         return {
             id: prismaUser.id,
             email: prismaUser.email,
             nom: prismaUser.nom,
             prenom: prismaUser.prenom,
-            pseudo: prismaUser.pseudo,
-            telephone: prismaUser.telephone,
-            adresse: prismaUser.adresse,
-            cin: prismaUser.cin,
+            pseudo: prismaUser.pseudo ?? null,
+            telephone: prismaUser.telephone ?? null,
+            adresse: prismaUser.adresse ?? null,
+            cin: prismaUser.cin ?? null,
             password: prismaUser.password,
             role: prismaUser.role,
             statut: prismaUser.statut,
@@ -131,10 +159,6 @@ export class UserRepositoryPrisma implements UserGateway {
         };
     }
 
-    public static create(prisma: PrismaClient) {
-        return new UserRepositoryPrisma(prisma);
-    }
-
     public async save(user: User): Promise<User> {
         const createdUser = await this.prisma.user.create({
             data: this.toPersistence(user)
@@ -156,5 +180,11 @@ export class UserRepositoryPrisma implements UserGateway {
         });
         if (!user) return null;
         return User.reconstitute(this.toDomain(user));
+    }
+
+    public async delete(userId: string): Promise<void> {
+        await this.prisma.user.delete({
+            where: { id: userId }
+        });
     }
 }

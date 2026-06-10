@@ -119,15 +119,15 @@ export interface CreateUsersInputDTO {
   nom: string;
   prenom: string;
   password: string;
-  role?: Role;
-  volet?: Volet;
-  telephone?: string | null;
-  adresse?: string | null;
-  cin?: string | null;
-  pseudo?: string | null;
-  dateNaissance?: Date | null;
-  bio?: string | null;
-  photoUrl?: string | null;
+  role?: Role | undefined;
+  volet?: Volet | undefined;
+  telephone?: string | null | undefined;
+  adresse?: string | null | undefined;
+  cin?: string | null | undefined;
+  pseudo?: string | null | undefined;
+  dateNaissance?: Date | null | undefined;
+  bio?: string | null | undefined;
+  photoUrl?: string | null | undefined;
 }
 
 export interface CreateUsersOutputDTO {

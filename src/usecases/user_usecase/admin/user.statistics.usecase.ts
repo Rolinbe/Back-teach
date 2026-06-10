@@ -2,7 +2,7 @@
 
 import type { UserGateway } from "../../../domain/gateways/user_gateway.js";
 import type { UserStatisticsDTO } from "../../../domain/dtos/user.dtos.js";
-import { Role, AccountStatus, Volet, ACCOUNTSTATUS } from "../../../shared/constant.js";
+import { Role, AccountStatus, Volet } from "../../../shared/constant.js";
 
 export class UserStatisticsUseCase {
   private constructor(private readonly userGateway: UserGateway) {}
@@ -22,42 +22,33 @@ export class UserStatisticsUseCase {
     const result = await this.userGateway.findAll(1, 10000);
     const users = result.users;
 
-    const now = new Date();
     const oneMonthAgo = new Date();
     oneMonthAgo.setMonth(oneMonthAgo.getMonth() - 1);
     const firstDayOfMonth = new Date();
     firstDayOfMonth.setDate(1);
     firstDayOfMonth.setHours(0, 0, 0, 0);
 
-    // ✅ Initialisation correcte des records avec les valeurs de l'enum
-    const byRole: Record<Role, number> = {
-      ADMIN: 0,
-      PEDAGOGIQUE: 0,
-      FORMATEUR: 0,
-      MENTOR: 0,
-      ABONNE: 0
-    };
-
-    const byStatus: Record<AccountStatus, number> = {
-      [ACCOUNTSTATUS.ACTIF]: 0,
-      [ACCOUNTSTATUS.SUSPENDU]: 0,
-      [ACCOUNTSTATUS.BLOQUE]: 0,
-      [ACCOUNTSTATUS.INACTIF]: 0
-    };
-
-    const byVolet: Record<Volet, number> = {
-      BUSINESS: 0,
-      FREELANCE: 0
-    };
+    // ✅ Initialisation avec valeurs par défaut
+    const byRole: Partial<Record<Role, number>> = {};
+    const byStatus: Partial<Record<AccountStatus, number>> = {};
+    const byVolet: Partial<Record<Volet, number>> = {};
 
     let activeLastMonth = 0;
     let newThisMonth = 0;
     let emailVerified = 0;
 
     for (const user of users) {
-      byRole[user.role]++;
-      byStatus[user.statut]++;
-      byVolet[user.volet]++;
+      // Rôle
+      if (!byRole[user.role]) byRole[user.role] = 0;
+      byRole[user.role]!++;
+      
+      // Statut
+      if (!byStatus[user.statut]) byStatus[user.statut] = 0;
+      byStatus[user.statut]!++;
+      
+      // Volet
+      if (!byVolet[user.volet]) byVolet[user.volet] = 0;
+      byVolet[user.volet]!++;
       
       if (user.emailVerifie) emailVerified++;
       
@@ -70,11 +61,31 @@ export class UserStatisticsUseCase {
       }
     }
 
+    // ✅ Compléter les valeurs manquantes avec 0
+    const allRoles: Role[] = ["ADMIN", "PEDAGOGIQUE", "FORMATEUR", "MENTOR", "ABONNE"];
+    const allStatuses: AccountStatus[] = ["ACTIF", "SUSPENDU", "BLOQUE", "INACTIF"];
+    const allVolets: Volet[] = ["BUSINESS", "FREELANCE"];
+
+    const completeByRole = allRoles.reduce((acc, role) => {
+      acc[role] = byRole[role] || 0;
+      return acc;
+    }, {} as Record<Role, number>);
+
+    const completeByStatus = allStatuses.reduce((acc, status) => {
+      acc[status] = byStatus[status] || 0;
+      return acc;
+    }, {} as Record<AccountStatus, number>);
+
+    const completeByVolet = allVolets.reduce((acc, volet) => {
+      acc[volet] = byVolet[volet] || 0;
+      return acc;
+    }, {} as Record<Volet, number>);
+
     return {
       total: result.total,
-      byRole,
-      byStatus,
-      byVolet,
+      byRole: completeByRole,
+      byStatus: completeByStatus,
+      byVolet: completeByVolet,
       activeLastMonth,
       newThisMonth,
       emailVerified

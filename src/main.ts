@@ -25,7 +25,7 @@ import { RefreshRoute } from "./infrastructure/api/express/routes/auth/refresh.r
 import { LogoutRoute } from "./infrastructure/api/express/routes/auth/logout.route.js";
 
 import { ProfileRoute } from "./infrastructure/api/express/routes/user/profil.route.js";
-import { AdminRoute } from "./infrastructure/api/express/routes/user/admin.route.js";
+import { AdminRoute } from "./infrastructure/api/express/routes/admin/admin.route.js";
 
 // FORMATION
 import { FormationRepositoryPrisma } from "./infrastructure/repositories/formation.repository.js";
@@ -99,6 +99,12 @@ import { CancelPaymentRoute } from "./infrastructure/api/express/routes/enrollme
 import { CountFormationEnrollmentsRoute } from "./infrastructure/api/express/routes/enrollment/formation.stats.route.js";
 import { ListModulesByFormationUseCase } from "./usecases/module_usecase/list.moduleByFormation.usecase.js";
 import { ListModulesByFormationRoute } from "./infrastructure/api/express/routes/module/list.module.by.formation.route.js";
+import { CreateUserUseCase } from "./usecases/user_usecase/admin/create.user.usecase.js";
+import { CreateUserRoute } from "./infrastructure/api/express/routes/admin/create.user.route.js";
+import { GetUserDetailUseCase } from "./usecases/user_usecase/admin/get.user.detail.usecase.js";
+import { GetUserDetailRoute } from "./infrastructure/api/express/routes/admin/get.user.detail.route.js";
+import { UserStatisticsUseCase } from "./usecases/user_usecase/admin/user.statistics.usecase.js";
+import { UserStatisticsRoute } from "./infrastructure/api/express/routes/admin/user.statistics.route.js";
 
 async function main() {
     try {
@@ -256,8 +262,18 @@ const refreshRoute = RefreshRoute.create(jwtService, refreshTokenRepository);  /
 const logoutRoute = LogoutRoute.create(refreshTokenRepository);
 
         // ─────────────────────────────
+        // USECASE USER
+        // ─────────────────────────────
+const createUserUsecase = CreateUserUseCase.create(userRepository, hashService)
+const getUserDetailUsecase = GetUserDetailUseCase.create(userRepository)
+const userstaticsUsecase = UserStatisticsUseCase.create(userRepository)
+        // ─────────────────────────────
         // ROUTES USER
         // ─────────────────────────────
+const createUserRoute = CreateUserRoute.create(createUserUsecase,refreshTokenRepository)
+const userStaticsRoute = UserStatisticsRoute.create(userstaticsUsecase,refreshTokenRepository)
+const getUserDetailRoute = GetUserDetailRoute.create(getUserDetailUsecase, refreshTokenRepository)
+
         // ─────────────────────────────
 
 // ─────────────────────────────
@@ -311,6 +327,12 @@ const adminRoute = AdminRoute.create(
             logoutRoute,
             profileRoute,
             adminRoute,
+
+            //users
+            createUserRoute,
+            userStaticsRoute,
+            getUserDetailRoute,
+            
             // Formations
             createFormationRoute,
             listFormationRoute,

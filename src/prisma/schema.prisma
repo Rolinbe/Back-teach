@@ -136,7 +136,7 @@ model Cours {
   id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   moduleId     String    @db.Uuid
   module       Module    @relation(fields: [moduleId], references: [id], onDelete: Cascade)
-  support      Support[]?
+  support      Support[]
 
   @@index([moduleId])
   @@map("cours")

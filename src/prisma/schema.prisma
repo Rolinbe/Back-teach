@@ -159,7 +159,7 @@ model Support {
   version          Int           @default(1)
   status           SupportStatus @default(PUBLIE)
   id               String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  coursId          String        @unique @db.Uuid
+  coursId          String        @db.Uuid
   cours            Cours         @relation(fields: [coursId], references: [id], onDelete: Cascade)
 
   @@index([coursId])

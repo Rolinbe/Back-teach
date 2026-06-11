@@ -57,6 +57,14 @@ import { RefreshTokenGateway } from "../../../../../domain/gateways/refresh.gate
  *         schema:
  *           type: string
  *           enum: [BROUILLON, PUBLIE, ARCHIVE]
+ * 
+ *       - in: query
+ *         name: coursId
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *         description: Filtrer par ID de module
+ *         example: "550e8400-e29b-41d4-a716-446655440000"
  *
  *       - in: query
  *         name: sortBy
@@ -135,6 +143,7 @@ export class ListSupportRoute implements Route {
                     type,
                     accessLevel,
                     status,
+                    coursId,
                     sortBy,
                     sortOrder
                 } = req.query;
@@ -147,6 +156,7 @@ export class ListSupportRoute implements Route {
                 if (type) filters.type = type;
                 if (accessLevel) filters.accessLevel = accessLevel;
                 if (status) filters.status = status;
+                if(coursId) filters.coursId = coursId;
                 if (sortBy) filters.sortBy = sortBy;
                 if (sortOrder) filters.sortOrder = sortOrder;
 

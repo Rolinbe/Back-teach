@@ -59,7 +59,7 @@ import { UpdateCoursUseCase } from "./usecases/cours_usecase/update.cours.usecas
 import { DeleteCoursUseCase } from "./usecases/cours_usecase/delete.cours.usecase.js";
 import { CreateCoursRoute } from "./infrastructure/api/express/routes/cours/create.cours.route.js";
 import { ListCoursRoute } from "./infrastructure/api/express/routes/cours/list.cours.route.js";
-import { DetailCoursRoute } from "./infrastructure/api/express/routes/cours/list.detail.cours.route.js";
+import { CheckCoursAccessRoute, DetailCoursRoute } from "./infrastructure/api/express/routes/cours/list.detail.cours.route.js";
 import { UpdateCoursRoute } from "./infrastructure/api/express/routes/cours/update.cours.route.js";
 import { DeleteCoursRoute } from "./infrastructure/api/express/routes/cours/delete.cours.route.js";
 
@@ -203,7 +203,7 @@ async function main() {
         // ─────────────────────────────
         const createCoursUsecase = CreateCoursUseCase.create(coursRepository);
         const listCoursUsecase = ListCoursUseCase.create(coursRepository);
-        const listDetailCoursUsecase = DetailCoursUseCase.create(coursRepository, supportRepository);
+        const listDetailCoursUsecase = DetailCoursUseCase.create(coursRepository, moduleRepository, formationRepository);
         const updateCoursUsecase = UpdateCoursUseCase.create(coursRepository, supportRepository);
         const deleteCoursUsecase = DeleteCoursUseCase.create(coursRepository, supportRepository);
 
@@ -217,6 +217,7 @@ async function main() {
         const updateCoursRoute = UpdateCoursRoute.create(updateCoursUsecase, refreshTokenRepository);
         const deleteCoursRoute = DeleteCoursRoute.create(deleteCoursUsecase, refreshTokenRepository);
         const listCourModuleByRoute = ListCoursByModuleRoute.create(listCoursUsecase, refreshTokenRepository)
+        const checkCourAccessRoute = CheckCoursAccessRoute.create(listDetailCoursUsecase, refreshTokenRepository)
 
 
         // ─────────────────────────────
@@ -351,6 +352,7 @@ const adminRoute = AdminRoute.create(
             listCoursRoute,
             listCourModuleByRoute,
             detailCoursRoute,
+            checkCourAccessRoute,
             updateCoursRoute,
             deleteCoursRoute,
             // Support

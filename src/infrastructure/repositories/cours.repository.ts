@@ -1,14 +1,11 @@
+// src/infrastructure/repositories/cours.repository.ts
 
 import { Prisma, PrismaClient, TypeCours } from "@prisma/client";
-import { CoursGateway} from "../../domain/gateways/cours.gateway";
-import { CoursQueryFilters } from "../../domain/dtos/cours.dtos";
-import { Cours } from "../../domain/entities/Cours";
-import { PaginatedResult } from "../../shared/constant";
-
-
-
-
-
+import { CoursGateway } from "../../domain/gateways/cours.gateway.js";
+import { CoursQueryFilters } from "../../domain/dtos/cours.dtos.js";
+import { Cours } from "../../domain/entities/Cours.js";
+import { PaginatedResult } from "../../shared/constant.js";
+import { Support } from "../../domain/entities/Support.js";
 
 export class CoursRepositoryPrisma implements CoursGateway {
   private constructor(private readonly prisma: PrismaClient) {}
@@ -36,6 +33,29 @@ export class CoursRepositoryPrisma implements CoursGateway {
   }
 
   private toDomain(raw: any): Cours {
+    let supportEntity = null;
+    if (raw.support) {
+      supportEntity = Support.reconstitute({
+        id: raw.support.id,
+        coursId: raw.support.coursId,
+        titre: raw.support.titre,
+        description: raw.support.description,
+        type: raw.support.type,
+        urlFichier: raw.support.urlFichier,
+        mimeType: raw.support.mimeType,
+        tailleMo: raw.support.tailleMo,
+        dureeSecondes: raw.support.dureeSecondes,
+        ordre: raw.support.ordre,
+        isStreamable: raw.support.isStreamable,
+        isOfflineAllowed: raw.support.isOfflineAllowed,
+        accessLevel: raw.support.accessLevel,
+        status: raw.support.status,
+        version: raw.support.version,
+        createdAt: raw.support.createdAt,
+        updatedAt: raw.support.updatedAt,
+      });
+    }
+
     return Cours.reconstitute({
       id: raw.id,
       moduleId: raw.moduleId,
@@ -50,6 +70,7 @@ export class CoursRepositoryPrisma implements CoursGateway {
       vueCount: raw.vueCount,
       createdAt: raw.createdAt,
       updatedAt: raw.updatedAt,
+      support: supportEntity,
     });
   }
 
@@ -63,7 +84,9 @@ export class CoursRepositoryPrisma implements CoursGateway {
   public async findById(id: string): Promise<Cours | null> {
     const cours = await this.prisma.cours.findUnique({
       where: { id },
-      include: { support: true },
+      include: { 
+        support: true
+      },
     });
     return cours ? this.toDomain(cours) : null;
   }
@@ -165,10 +188,3 @@ export class CoursRepositoryPrisma implements CoursGateway {
     });
   }
 }
-
-// ============================================
-// SUPPORT REPOSITORY
-// ============================================
-// ============================================
-// SUPPORT REPOSITORY
-// ============================================

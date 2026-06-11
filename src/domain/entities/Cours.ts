@@ -2,26 +2,37 @@
 
 import crypto from "crypto";
 import { TypeCours } from "../../shared/constant";
+import { Support } from "./Support";
+
+export interface SupportData {
+  id: string;
+  titre: string;
+  description: string | null;
+  type: string;
+  urlFichier: string;
+  mimeType: string | null;
+  tailleMo: number | null;
+  dureeSecondes: number | null;
+  isStreamable: boolean;
+  isOfflineAllowed: boolean;
+  accessLevel: string;
+}
 
 export interface CoursProps {
   id: string;
   moduleId: string;
-
   titre: string;
   description: string | null;
-
   ordre: number;
   dureeMinutes: number;
-
   typeCours: TypeCours;
   resume: string | null;
-
   estGratuit: boolean;
   estDebloque: boolean;
   vueCount: number;
-
   createdAt: Date;
   updatedAt: Date;
+  support?: SupportData | null;  // ← Utiliser SupportData au lieu de Support
 }
 
 /**
@@ -131,6 +142,9 @@ export class Cours {
   }
   get vueCount() {
     return this.props.vueCount;
+  }
+  get support() {
+    return this.props.support;
   }
   get createdAt() {
     return this.props.createdAt;

@@ -1,4 +1,4 @@
-import { TypeCours } from "../../shared/constant";
+import { FormationNiveau, TypeCours, Volet } from "../../shared/constant";
 
 export type CreateCoursInputDTO = {
   moduleId: string;
@@ -21,6 +21,30 @@ export interface ListCoursFilters {
   estDebloque?: boolean;
 }
 
+// src/domain/dtos/cours.dtos.ts
+
+export interface CoursDetailDTO {
+  id: string;
+  moduleId: string;
+  titre: string;
+  description: string | null;
+  ordre: number;
+  dureeMinutes: number;
+  typeCours: string;
+  resume: string | null;
+  estGratuit: boolean;
+  estDebloque: boolean;
+  vueCount: number;
+  createdAt: Date;
+  updatedAt: Date;
+  support?: {  // ← Support uniquement dans le DTO
+    id: string;
+    titre: string;
+    type: string;
+    urlFichier: string;
+    dureeSecondes: number | null;
+  } | null;
+}
 
 export interface CoursQueryFilters {
   page?: number;
@@ -31,6 +55,7 @@ export interface CoursQueryFilters {
 }
 
 
+// src/domain/dtos/cours.dtos.ts
 export interface DetailCoursResult {
   id: string;
   moduleId: string;
@@ -66,10 +91,10 @@ export interface DetailCoursResult {
     formation: {
       id: string;
       titre: string;
-      volet: string;
-      niveau: string;
-    };
-  };
+      volet: Volet;           // ← Type Volet (enum)
+      niveau: FormationNiveau; // ← Type FormationNiveau (enum)
+    } | null;  // ← La formation peut être null
+  } | null;
   progression?: {
     estComplete: boolean;
     tempsPasse: number;

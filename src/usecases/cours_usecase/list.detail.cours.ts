@@ -6,123 +6,97 @@ import type { Cours } from "../../domain/entities/Cours.js";
 import type { Support } from "../../domain/entities/Support.js";
 import { ACCESSLEVEL } from "../../shared/constant.js";
 import { DetailCoursOptions, DetailCoursResult } from "../../domain/dtos/cours.dtos.js";
+import { ModuleGateway } from "../../domain/gateways/module.gateway.js";
+import { FormationGateway } from "../../domain/gateways/formation.gateway.js";
 
 
 export class DetailCoursUseCase {
   private constructor(
     private readonly coursGateway: CoursGateway,
-    private readonly supportGateway: SupportGateway
+    private readonly moduleGateway: ModuleGateway,
+    private readonly formationGateway: FormationGateway
   ) {}
 
   public static create(
     coursGateway: CoursGateway,
-    supportGateway: SupportGateway
+    moduleGateway: ModuleGateway,
+    formationGateway: FormationGateway
   ) {
-    return new DetailCoursUseCase(coursGateway, supportGateway);
+    return new DetailCoursUseCase(coursGateway, moduleGateway, formationGateway);
   }
 
   public async execute(
     coursId: string,
     options: DetailCoursOptions = {}
   ): Promise<DetailCoursResult> {
-    // ─────────────────────────────────────────
-    // VALIDATION DE L'ID
-    // ─────────────────────────────────────────
+    // Validation
     if (!coursId) {
       throw new Error("L'ID du cours est requis");
     }
 
-    if (typeof coursId !== "string" || coursId.trim().length === 0) {
-      throw new Error("L'ID du cours est invalide");
-    }
-
-    // ─────────────────────────────────────────
-    // RECHERCHE DU COURS
-    // ─────────────────────────────────────────
+    // Récupération du cours
     const cours = await this.coursGateway.findById(coursId);
-
     if (!cours) {
       throw new Error("Cours non trouvé");
     }
 
-    // ─────────────────────────────────────────
-    // RÉCUPÉRATION DU SUPPORT (optionnel)
-    // ─────────────────────────────────────────
-    let supportData: DetailCoursResult["support"] = null;
+    // ✅ Récupération du module depuis la base de données
+    let moduleData = null;
+    if (options.includeModule !== false) {
+      const module = await this.moduleGateway.findById(cours.moduleId);
+      if (module) {
+        // ✅ Récupération de la formation depuis la base de données
+        let formationData = null;
+        if (options.includeFormation !== false) {
+          const formation = await this.formationGateway.findById(module.formationId);
+          if (formation) {
+            formationData = {
+              id: formation.id,
+              titre: formation.titre,
+              volet: formation.volet,
+              niveau: formation.niveau,
+            };
+          }
+        }
 
-    if (options.includeSupport !== false) {
-      const support = await this.supportGateway.findByCoursId(coursId);
-      if (support) {
-        supportData = {
-          id: support.id,
-          titre: support.titre,
-          description: support.description,
-          type: support.type,
-          urlFichier: support.isStreamable ? support.urlFichier : "",
-          mimeType: support.mimeType,
-          tailleMo: support.tailleMo,
-          dureeSecondes: support.dureeSecondes,
-          isStreamable: support.isStreamable,
-          isOfflineAllowed: support.isOfflineAllowed,
-          accessLevel: support.accessLevel,
+        moduleData = {
+          id: module.id,
+          titre: module.titre,
+          ordre: module.ordre,
+          formationId: module.formationId,
+          formation: formationData,
         };
       }
     }
 
-    // ─────────────────────────────────────────
-    // RÉCUPÉRATION DU MODULE ET DE LA FORMATION
-    // ─────────────────────────────────────────
-    // Note: Ces données devraient être récupérées via un repository dédié
-    // Pour l'instant, on simule avec les données du cours
-    
-    const moduleData = {
-      id: cours.moduleId,
-      titre: "Module par défaut", // À remplacer par une vraie requête
-      ordre: 1,
-      formationId: "formation-id", // À remplacer
-      formation: {
-        id: "formation-id",
-        titre: "Formation par défaut",
-        volet: "FREELANCE",
-        niveau: "DEBUTANT",
-      },
-    };
-
-    // ─────────────────────────────────────────
-    // RÉCUPÉRATION DE LA PROGRESSION (si userId fourni)
-    // ─────────────────────────────────────────
-    // CORRECTION 1: Utiliser 'undefined' pour les propriétés optionnelles
-    // Ne pas inclure la propriété si elle n'existe pas
-    let progressionData: DetailCoursResult["progression"] | undefined;
-
-    if (options.userId) {
-      // À implémenter : récupération de la progression depuis ProgressionGateway
-      // progressionData = await this.progressionGateway.getCoursProgression(
-      //   options.userId,
-      //   coursId
-      // );
-      progressionData = undefined;
+    // Récupération du support
+    let supportData: DetailCoursResult["support"] = null;
+    if (options.includeSupport !== false && cours.support) {
+      const support = cours.support;
+      supportData = {
+        id: support.id,
+        titre: support.titre,
+        description: support.description,
+        type: support.type,
+        urlFichier: support.isStreamable ? support.urlFichier : "",
+        mimeType: support.mimeType,
+        tailleMo: support.tailleMo,
+        dureeSecondes: support.dureeSecondes,
+        isStreamable: support.isStreamable,
+        isOfflineAllowed: support.isOfflineAllowed,
+        accessLevel: support.accessLevel,
+      };
     }
 
-    // ─────────────────────────────────────────
-    // INCRÉMENTATION DU COMPTEUR DE VUES
-    // ─────────────────────────────────────────
-    // CORRECTION 2: Récupérer le compteur mis à jour sans modifier l'objet read-only
+    // Incrémentation du compteur de vues
     let updatedVueCount = cours.vueCount;
-    
-    if (options.includeSupport !== false) {
-      await this.coursGateway.incrementerVue(coursId);
-      // Récupérer la valeur mise à jour depuis la base
-      const updatedCours = await this.coursGateway.findById(coursId);
-      if (updatedCours) {
-        updatedVueCount = updatedCours.vueCount;
-      }
+    await this.coursGateway.incrementerVue(coursId);
+    const updatedCours = await this.coursGateway.findById(coursId);
+    if (updatedCours) {
+      updatedVueCount = updatedCours.vueCount;
     }
 
-    // ─────────────────────────────────────────
-    // CONSTRUCTION DU RÉSULTAT
-    // ─────────────────────────────────────────
-    // CORRECTION 1 (suite): Construire l'objet sans la propriété progression si undefined
+    // Construction du résultat final
     const result: DetailCoursResult = {
       id: cours.id,
       moduleId: cours.moduleId,
@@ -134,17 +108,12 @@ export class DetailCoursUseCase {
       resume: cours.resume,
       estGratuit: cours.estGratuit,
       estDebloque: cours.estDebloque,
-      vueCount: updatedVueCount, // Utiliser la valeur mise à jour
+      vueCount: updatedVueCount,
       createdAt: cours.createdAt,
       updatedAt: cours.updatedAt,
       support: supportData,
       module: moduleData,
     };
-
-    // Ajouter progression uniquement si elle est définie
-    if (progressionData !== undefined) {
-      result.progression = progressionData;
-    }
 
     return result;
   }

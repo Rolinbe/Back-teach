@@ -84,7 +84,7 @@ export class SupportRepositoryPrisma implements SupportGateway {
   }
 
   public async findByCoursId(coursId: string): Promise<Support | null> {
-    const support = await this.prisma.support.findFirst({
+    const support = await this.prisma.support.findMany({
       where: { coursId },
       orderBy: { ordre: "asc" },
     });

@@ -122,35 +122,37 @@ model Module {
 }
 
 model Cours {
-  titre        String
-  description  String?
-  ordre        Int
+  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  moduleId  String    @db.Uuid
+  titre     String
+  description String?
+  ordre     Int
   dureeMinutes Int
-  typeCours    TypeCours @default(THEORIQUE)
-  resume       String?   @db.VarChar(500)
-  estGratuit   Boolean   @default(false)
-  estDebloque  Boolean   @default(false)
-  vueCount     Int       @default(0)
-  createdAt    DateTime  @default(now()) @db.Timestamptz(6)
-  updatedAt    DateTime  @default(now()) @updatedAt @db.Timestamptz(6)
-  id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  moduleId     String    @db.Uuid
-  module       Module    @relation(fields: [moduleId], references: [id], onDelete: Cascade)
-  support      Support?
+  typeCours TypeCours @default(THEORIQUE)
+  resume    String?   @db.VarChar(500)
+  estGratuit Boolean   @default(false)
+  estDebloque Boolean   @default(false)
+  vueCount  Int       @default(0)
+  createdAt DateTime  @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime  @default(now()) @updatedAt @db.Timestamptz(6)
+  
+  module    Module    @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  supports  Support[]  // ← PLUSIEURS supports
 
   @@index([moduleId])
+  @@index([ordre])
   @@map("cours")
 }
 
 model Support {
+  id               String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  coursId          String        @db.Uuid  // ← Plus de @unique
   titre            String
   type             TypeSupport
   urlFichier       String
   tailleMo         Float?
   dureeSecondes    Int?
   ordre            Int           @default(1)
-  createdAt        DateTime      @default(now()) @db.Timestamptz(6)
-  updatedAt        DateTime      @default(now()) @updatedAt @db.Timestamptz(6)
   accessLevel      AccessLevel   @default(FREE)
   description      String?
   isOfflineAllowed Boolean       @default(false)
@@ -158,13 +160,15 @@ model Support {
   mimeType         String?
   version          Int           @default(1)
   status           SupportStatus @default(PUBLIE)
-  id               String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  coursId          String        @unique @db.Uuid
+  createdAt        DateTime      @default(now()) @db.Timestamptz(6)
+  updatedAt        DateTime      @default(now()) @updatedAt @db.Timestamptz(6)
+  
   cours            Cours         @relation(fields: [coursId], references: [id], onDelete: Cascade)
 
   @@index([coursId])
   @@index([status])
   @@index([type])
+  @@index([accessLevel])
   @@map("supports")
 }
 

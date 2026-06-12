@@ -225,7 +225,7 @@ async function main() {
         // ─────────────────────────────
         const listSupportUseCase = ListSupportUsecase.create(supportRepository);
         const addSupportUseCase = CreateSupportUseCase.create(supportRepository);
-        const listDetailSupportUsecase = DetailSupportUseCase.create(supportRepository, coursRepository);
+        const listDetailSupportUsecase = DetailSupportUseCase.create(supportRepository, coursRepository, moduleRepository,formationRepository);
         const updateSupportUsecase = UpdateSupportUseCase.create(supportRepository);
         const deleteSupportUsecase = DeleteSupportUseCase.create(supportRepository);
 

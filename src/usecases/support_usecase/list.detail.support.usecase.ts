@@ -1,11 +1,51 @@
 // src/usecases/support_usecase/detail.support.usecase.ts
 
-
 import type { SupportGateway } from "../../domain/gateways/support.gateway.js";
 import type { CoursGateway } from "../../domain/gateways/cours.gateway.js";
-import type { AccessLevel } from "../../shared/constant.js";
-import { DetailSupportResult } from "../../domain/dtos/support.dtos.js";
+import type { ModuleGateway } from "../../domain/gateways/module.gateway.js";
 
+import type { FormationGateway } from "../../domain/gateways/formation.gateway.js";
+import type { AccessLevel } from "../../shared/constant.js";
+
+export interface DetailSupportResult {
+  id: string;
+  coursId: string;
+  titre: string;
+  description: string | null;
+  type: string;
+  urlFichier: string;
+  mimeType: string | null;
+  tailleMo: number | null;
+  dureeSecondes: number | null;
+  ordre: number;
+  isStreamable: boolean;
+  isOfflineAllowed: boolean;
+  accessLevel: string;
+  status: string;
+  version: number;
+  createdAt: Date;
+  updatedAt: Date;
+  cours?: {
+    id: string;
+    titre: string;
+    typeCours: string;
+    ordre: number;
+    dureeMinutes: number;
+    moduleId: string;
+    module?: {
+      id: string;
+      titre: string;
+      ordre: number;
+      formationId: string;
+      formation?: {
+        id: string;
+        titre: string;
+        volet: string;
+        niveau: string;
+      };
+    };
+  };
+}
 
 export interface DetailSupportOptions {
   includeCours?: boolean;
@@ -18,50 +58,41 @@ export interface DetailSupportOptions {
 export class DetailSupportUseCase {
   private constructor(
     private readonly supportGateway: SupportGateway,
-    private readonly coursGateway: CoursGateway
+    private readonly coursGateway: CoursGateway,
+    private readonly moduleGateway: ModuleGateway,
+    private readonly formationGateway: FormationGateway
   ) {}
 
   public static create(
     supportGateway: SupportGateway,
-    coursGateway: CoursGateway
+    coursGateway: CoursGateway,
+    moduleGateway: ModuleGateway,
+    formationGateway: FormationGateway
   ) {
-    return new DetailSupportUseCase(supportGateway, coursGateway);
+    return new DetailSupportUseCase(supportGateway, coursGateway, moduleGateway, formationGateway);
   }
 
   public async execute(
     supportId: string,
     options: DetailSupportOptions = {}
   ): Promise<DetailSupportResult> {
-    // ─────────────────────────────────────────
-    // VALIDATION DE L'ID
-    // ─────────────────────────────────────────
+    // Validation
     if (!supportId) {
       throw new Error("L'ID du support est requis");
     }
 
-    if (typeof supportId !== "string" || supportId.trim().length === 0) {
-      throw new Error("L'ID du support est invalide");
-    }
-
-    // ─────────────────────────────────────────
-    // RECHERCHE DU SUPPORT
-    // ─────────────────────────────────────────
+    // Récupération du support
     const support = await this.supportGateway.findById(supportId);
-
     if (!support) {
       throw new Error("Support non trouvé");
     }
 
-    // ─────────────────────────────────────────
-    // VÉRIFICATION D'ACCÈS (si userAccessLevel fourni)
-    // ─────────────────────────────────────────
+    // Vérification d'accès
     if (options.userAccessLevel && !support.canAccess(options.userAccessLevel)) {
       throw new Error("Accès non autorisé à ce support");
     }
 
-    // ─────────────────────────────────────────
-    // CONSTRUCTION DU RÉSULTAT DE BASE
-    // ─────────────────────────────────────────
+    // Construction du résultat de base
     const result: DetailSupportResult = {
       id: support.id,
       coursId: support.coursId,
@@ -82,12 +113,9 @@ export class DetailSupportUseCase {
       updatedAt: support.updatedAt,
     };
 
-    // ─────────────────────────────────────────
-    // INCLURE LES INFORMATIONS DU COURS (optionnel)
-    // ─────────────────────────────────────────
+    // Inclure les informations du cours
     if (options.includeCours) {
       const cours = await this.coursGateway.findById(support.coursId);
-      
       if (cours) {
         result.cours = {
           id: cours.id,
@@ -98,28 +126,29 @@ export class DetailSupportUseCase {
           moduleId: cours.moduleId,
         };
 
-        // ─────────────────────────────────────────
-        // INCLURE LES INFORMATIONS DU MODULE (optionnel)
-        // ─────────────────────────────────────────
-        if (options.includeModule && result.cours) {
-          // Ici, vous devriez avoir un ModuleGateway pour récupérer les infos du module
-          // Pour l'instant, on laisse la structure vide
-          result.cours.module = {
-            id: cours.moduleId,
-            titre: "Module", // À remplacer par une vraie requête
-            ordre: 1,
-            formationId: "formation-id", // À remplacer
-          };
-
-          // ─────────────────────────────────────────
-          // INCLURE LES INFORMATIONS DE LA FORMATION (optionnel)
-          // ─────────────────────────────────────────
-          if (options.includeFormation && result.cours.module) {
-            result.cours.module.formation = {
-              id: "formation-id", // À remplacer
-              titre: "Formation", // À remplacer
-              volet: "FREELANCE", // À remplacer
+        // Inclure les informations du module
+        if (options.includeModule) {
+          const module = await this.moduleGateway.findById(cours.moduleId);
+          if (module) {
+            result.cours.module = {
+              id: module.id,
+              titre: module.titre,
+              ordre: module.ordre,
+              formationId: module.formationId,
             };
+
+            // Inclure les informations de la formation
+            if (options.includeFormation) {
+              const formation = await this.formationGateway.findById(module.formationId);
+              if (formation) {
+                result.cours.module.formation = {
+                  id: formation.id,
+                  titre: formation.titre,
+                  volet: formation.volet,
+                  niveau: formation.niveau,
+                };
+              }
+            }
           }
         }
       }
@@ -128,9 +157,6 @@ export class DetailSupportUseCase {
     return result;
   }
 
-  /**
-   * Récupère un support avec son cours (version publique, sans vérification d'accès)
-   */
   public async executePublic(supportId: string): Promise<DetailSupportResult> {
     return this.execute(supportId, {
       includeCours: true,
@@ -139,9 +165,6 @@ export class DetailSupportUseCase {
     });
   }
 
-  /**
-   * Récupère un support et vérifie si l'utilisateur peut y accéder
-   */
   public async canAccess(
     supportId: string,
     userAccessLevel: AccessLevel
@@ -151,9 +174,7 @@ export class DetailSupportUseCase {
     support?: DetailSupportResult;
   }> {
     try {
-      const support = await this.execute(supportId, {
-        includeCours: false,
-      });
+      const support = await this.execute(supportId, { includeCours: false });
 
       if (support.status !== "PUBLIE") {
         return {
@@ -188,20 +209,14 @@ export class DetailSupportUseCase {
     }
   }
 
-  /**
-   * Récupère l'URL sécurisée pour le streaming
-   */
   public async getSecureStreamUrl(supportId: string): Promise<string> {
     const support = await this.supportGateway.findById(supportId);
-
     if (!support) {
       throw new Error("Support non trouvé");
     }
-
     if (!support.isStreamable) {
       throw new Error("Ce support n'est pas streamable");
     }
-
     return support.getSecureUrl();
   }
 }

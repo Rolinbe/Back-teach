@@ -22,4 +22,5 @@ export interface SupportGateway {
   save(support: Support): Promise<Support>;
   update(support: Support): Promise<Support>;
   delete(id: string): Promise<void>;
+  findFirstByCoursId(coursId: string): Promise<Support | null>; 
 }

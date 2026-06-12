@@ -1,16 +1,11 @@
-// infrastructure/repositories/support.repository.ts
+// src/infrastructure/repositories/support.repository.ts
 
 import {
   SupportGateway,
   SupportQueryFilters
-} from "../../domain/gateways/support.gateway";
-
-import { Support } from "../../domain/entities/Support";
-
-import {
-  PaginatedResult
-} from "../../shared/constant";
-
+} from "../../domain/gateways/support.gateway.js";
+import { Support } from "../../domain/entities/Support.js";
+import { PaginatedResult } from "../../shared/constant.js";
 import {
   PrismaClient,
   Prisma,
@@ -42,7 +37,7 @@ export class SupportRepositoryPrisma implements SupportGateway {
       isOfflineAllowed: support.isOfflineAllowed,
       accessLevel: support.accessLevel as any,
       status: support.status as any,
-      // isDownloadable: false,
+      version: support.version,
       createdAt: support.createdAt,
       updatedAt: support.updatedAt,
     };
@@ -64,7 +59,6 @@ export class SupportRepositoryPrisma implements SupportGateway {
       isOfflineAllowed: raw.isOfflineAllowed,
       accessLevel: raw.accessLevel,
       status: raw.status,
-      // isDownloadable: raw.isDownloadable,
       version: raw.version,
       createdAt: raw.createdAt,
       updatedAt: raw.updatedAt,
@@ -79,11 +73,13 @@ export class SupportRepositoryPrisma implements SupportGateway {
   }
 
   public async findById(id: string): Promise<Support | null> {
-    const support = await this.prisma.support.findUnique({ where: { id } });
+    const support = await this.prisma.support.findUnique({
+      where: { id }
+    });
     return support ? this.toDomain(support) : null;
   }
 
-  public async findByCoursId(coursId: string): Promise<Support | null> {
+public async findByCoursId(coursId: string): Promise<Support | null> {
     const support = await this.prisma.support.findMany({
       where: { coursId },
       orderBy: { ordre: "asc" },
@@ -91,38 +87,44 @@ export class SupportRepositoryPrisma implements SupportGateway {
     return support ? this.toDomain(support) : null;
   }
 
-// infrastructure/repositories/support.repository.ts
+  public async findFirstByCoursId(coursId: string): Promise<Support | null> {
+    const support = await this.prisma.support.findFirst({
+      where: { coursId },
+      orderBy: { ordre: "asc" },
+    });
+    return support ? this.toDomain(support) : null;
+  }
 
-public async update(support: Support): Promise<Support> {
-  const updated = await this.prisma.support.update({
-    where: { id: support.id },
-    data: {
-      titre: support.titre,
-      description: support.description,
-      ordre: support.ordre,
-      accessLevel: support.accessLevel as any,
-      status: support.status as any,
-      urlFichier: support.urlFichier,  // ✅ AJOUTER CETTE LIGNE
-      updatedAt: new Date(),
-    },
-  });
-  return this.toDomain(updated);
-}
+  public async update(support: Support): Promise<Support> {
+    const updated = await this.prisma.support.update({
+      where: { id: support.id },
+      data: {
+        titre: support.titre,
+        description: support.description,
+        ordre: support.ordre,
+        accessLevel: support.accessLevel as any,
+        status: support.status as any,
+        updatedAt: new Date(),
+      },
+    });
+    return this.toDomain(updated);
+  }
 
   public async delete(id: string): Promise<void> {
     await this.prisma.support.delete({ where: { id } });
   }
 
   public async findAll(filters: SupportQueryFilters = {}): Promise<PaginatedResult<Support>> {
-    const { coursId, type, page = 1, limit = 20 } = filters;
+    const { coursId, type, status, page = 1, limit = 20 } = filters;
     const skip = (page - 1) * limit;
     const where: Prisma.SupportWhereInput = {
       ...(coursId && { coursId }),
       ...(type && { type: type as any }),
+      ...(status && { status: status as any }),
     };
 
     const [data, total] = await Promise.all([
-      this.prisma.support.findMany({ where, skip, take: limit }),
+      this.prisma.support.findMany({ where, skip, take: limit, orderBy: { ordre: "asc" } }),
       this.prisma.support.count({ where }),
     ]);
 

@@ -17,4 +17,5 @@ export interface CoursGateway {
   delete(id: string): Promise<void>;
   incrementerVue(coursId: string): Promise<void>;
   updateDebloque(coursId: string, estDebloque: boolean): Promise<void>;
+  
 }

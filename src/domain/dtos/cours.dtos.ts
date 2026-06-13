@@ -1,4 +1,6 @@
-import { FormationNiveau, TypeCours, Volet } from "../../shared/constant";
+// src/domain/dtos/cours.dtos.ts
+
+import { FormationNiveau, TypeCours, Volet } from "../../shared/constant.js";
 
 export type CreateCoursInputDTO = {
   moduleId: string;
@@ -11,6 +13,7 @@ export type CreateCoursInputDTO = {
   estGratuit?: boolean;
   createurId: string;
 };
+
 export interface ListCoursFilters {
   page?: number;
   limit?: number;
@@ -20,8 +23,6 @@ export interface ListCoursFilters {
   estGratuit?: boolean;
   estDebloque?: boolean;
 }
-
-// src/domain/dtos/cours.dtos.ts
 
 export interface CoursDetailDTO {
   id: string;
@@ -37,7 +38,7 @@ export interface CoursDetailDTO {
   vueCount: number;
   createdAt: Date;
   updatedAt: Date;
-  support?: {  // ← Support uniquement dans le DTO
+  support?: {
     id: string;
     titre: string;
     type: string;
@@ -54,8 +55,23 @@ export interface CoursQueryFilters {
   search?: string;
 }
 
+// ✅ DTO pour un support dans la liste des cours
+export interface SupportInCoursDTO {
+  id: string;
+  titre: string;
+  description: string | null;
+  type: string;
+  urlFichier: string;
+  mimeType: string | null;
+  tailleMo: number | null;
+  dureeSecondes: number | null;
+  ordre: number;
+  isStreamable: boolean;
+  isOfflineAllowed: boolean;
+  accessLevel: string;
+}
 
-// src/domain/dtos/cours.dtos.ts
+// ✅ DTO pour les détails d'un cours (1:N)
 export interface DetailCoursResult {
   id: string;
   moduleId: string;
@@ -70,19 +86,7 @@ export interface DetailCoursResult {
   vueCount: number;
   createdAt: Date;
   updatedAt: Date;
-  support: {
-    id: string;
-    titre: string;
-    description: string | null;
-    type: string;
-    urlFichier: string;
-    mimeType: string | null;
-    tailleMo: number | null;
-    dureeSecondes: number | null;
-    isStreamable: boolean;
-    isOfflineAllowed: boolean;
-    accessLevel: string;
-  } | null;
+  supports: SupportInCoursDTO[];  // ✅ Tableau de supports (1:N)
   module: {
     id: string;
     titre: string;
@@ -91,9 +95,9 @@ export interface DetailCoursResult {
     formation: {
       id: string;
       titre: string;
-      volet: Volet;           // ← Type Volet (enum)
-      niveau: FormationNiveau; // ← Type FormationNiveau (enum)
-    } | null;  // ← La formation peut être null
+      volet: Volet;
+      niveau: FormationNiveau;
+    } | null;
   } | null;
   progression?: {
     estComplete: boolean;
@@ -102,12 +106,16 @@ export interface DetailCoursResult {
   };
 }
 
+// ✅ Options pour le use case
 export interface DetailCoursOptions {
-  includeSupport?: boolean;
+  includeSupports?: boolean;  // ✅ Changé: includeSupport → includeSupports
   includeModule?: boolean;
   includeFormation?: boolean;
-  userId?: string; // Pour récupérer la progression de l'utilisateur
+  userId?: string;
 }
+
+// src/domain/dtos/cours.dtos.ts
+
 export interface ListCoursResult {
   cours: Array<{
     id: string;
@@ -121,10 +129,19 @@ export interface ListCoursResult {
     estGratuit: boolean;
     estDebloque: boolean;
     vueCount: number;
-    supportId: string | null;
-    supportType: string | null;
     createdAt: Date;
     updatedAt: Date;
+    supportId: string | null;
+    supportType: string | null;
+    // ✅ Optionnel : liste complète des supports
+    supports?: Array<{
+      id: string;
+      titre: string;
+      type: string;
+      urlFichier: string;
+      dureeSecondes: number | null;
+      accessLevel: string;
+    }>;
   }>;
   pagination: {
     total: number;
@@ -135,6 +152,7 @@ export interface ListCoursResult {
     hasPrevPage: boolean;
   };
 }
+
 export type CreateCoursOutputDTO = {
   id: string;
   moduleId: string;
@@ -178,15 +196,9 @@ export interface UpdateCoursDTO {
   resume?: string | null;
   estGratuit?: boolean;
 }
+
 export interface DeleteCoursResult {
   success: boolean;
   id: string;
   message: string;
 }
-
-// ============================================
-// SUPPORT DTOs
-// ============================================
-
-
-

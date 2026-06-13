@@ -1,14 +1,9 @@
 // src/usecases/cours_usecase/detail.cours.usecase.ts
 
 import type { CoursGateway } from "../../domain/gateways/cours.gateway.js";
-import type { SupportGateway } from "../../domain/gateways/support.gateway.js";
-import type { Cours } from "../../domain/entities/Cours.js";
-import type { Support } from "../../domain/entities/Support.js";
-import { ACCESSLEVEL } from "../../shared/constant.js";
-import { DetailCoursOptions, DetailCoursResult } from "../../domain/dtos/cours.dtos.js";
+import type { DetailCoursOptions, DetailCoursResult, SupportInCoursDTO } from "../../domain/dtos/cours.dtos.js";
 import { ModuleGateway } from "../../domain/gateways/module.gateway.js";
 import { FormationGateway } from "../../domain/gateways/formation.gateway.js";
-
 
 export class DetailCoursUseCase {
   private constructor(
@@ -34,18 +29,36 @@ export class DetailCoursUseCase {
       throw new Error("L'ID du cours est requis");
     }
 
-    // Récupération du cours
-    const cours = await this.coursGateway.findById(coursId);
+    // Récupération du cours avec ses supports
+    const cours = await this.coursGateway.findByIdWithSupports(coursId);
     if (!cours) {
       throw new Error("Cours non trouvé");
     }
 
-    // ✅ Récupération du module depuis la base de données
+    // ✅ Récupération des supports (tableau pour 1:N)
+    let supportsData: SupportInCoursDTO[] = [];
+    if (options.includeSupports !== false && cours.supports && cours.supports.length > 0) {
+      supportsData = cours.supports.map((support) => ({
+        id: support.id,
+        titre: support.titre,
+        description: support.description,
+        type: support.type,
+        urlFichier: support.isStreamable ? support.urlFichier : "",
+        mimeType: support.mimeType,
+        tailleMo: support.tailleMo,
+        dureeSecondes: support.dureeSecondes,
+        ordre: support.ordre,
+        isStreamable: support.isStreamable,
+        isOfflineAllowed: support.isOfflineAllowed,
+        accessLevel: support.accessLevel,
+      }));
+    }
+
+    // Récupération du module
     let moduleData = null;
     if (options.includeModule !== false) {
       const module = await this.moduleGateway.findById(cours.moduleId);
       if (module) {
-        // ✅ Récupération de la formation depuis la base de données
         let formationData = null;
         if (options.includeFormation !== false) {
           const formation = await this.formationGateway.findById(module.formationId);
@@ -69,29 +82,10 @@ export class DetailCoursUseCase {
       }
     }
 
-    // Récupération du support
-    let supportData: DetailCoursResult["support"] = null;
-    if (options.includeSupport !== false && cours.support) {
-      const support = cours.support;
-      supportData = {
-        id: support.id,
-        titre: support.titre,
-        description: support.description,
-        type: support.type,
-        urlFichier: support.isStreamable ? support.urlFichier : "",
-        mimeType: support.mimeType,
-        tailleMo: support.tailleMo,
-        dureeSecondes: support.dureeSecondes,
-        isStreamable: support.isStreamable,
-        isOfflineAllowed: support.isOfflineAllowed,
-        accessLevel: support.accessLevel,
-      };
-    }
-
     // Incrémentation du compteur de vues
     let updatedVueCount = cours.vueCount;
     await this.coursGateway.incrementerVue(coursId);
-    const updatedCours = await this.coursGateway.findById(coursId);
+    const updatedCours = await this.coursGateway.findByIdWithSupports(coursId);
     if (updatedCours) {
       updatedVueCount = updatedCours.vueCount;
     }
@@ -111,32 +105,21 @@ export class DetailCoursUseCase {
       vueCount: updatedVueCount,
       createdAt: cours.createdAt,
       updatedAt: cours.updatedAt,
-      support: supportData,
+      supports: supportsData,  // ✅ Tableau de supports
       module: moduleData,
     };
 
     return result;
   }
 
-  /**
-   * Récupère un cours avec son support (version publique, sans authentification)
-   */
-  public async executePublic(coursId: string): Promise<Omit<DetailCoursResult, "progression">> {
-    const result = await this.execute(coursId, {
-      includeSupport: true,
+  public async executePublic(coursId: string): Promise<DetailCoursResult> {
+    return this.execute(coursId, {
+      includeSupports: true,
       includeModule: true,
       includeFormation: true,
     });
-
-    // Ne pas inclure la progression dans la version publique
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    const { progression, ...publicResult } = result;
-    return publicResult;
   }
 
-  /**
-   * Vérifie si un utilisateur peut accéder à un cours
-   */
   public async canAccess(
     coursId: string,
     userId: string,
@@ -148,19 +131,15 @@ export class DetailCoursUseCase {
   }> {
     try {
       const cours = await this.execute(coursId, {
-        includeSupport: false,
+        includeSupports: true,
         includeModule: true,
       });
 
-      // RG-ACC-001 : Cours gratuit → accessible à tous
       if (cours.estGratuit) {
         return { accessible: true, cours };
       }
 
-      // Vérification si le cours est débloqué pour l'utilisateur
       if (!cours.estDebloque) {
-        // Vérifier si l'utilisateur a complété le cours précédent
-        // Cette logique devrait être dans un service de progression
         return {
           accessible: false,
           reason: "Le cours n'est pas encore débloqué. Veuillez compléter le cours précédent.",
@@ -168,22 +147,21 @@ export class DetailCoursUseCase {
         };
       }
 
-      // Vérification du niveau d'accès pour le support
-      if (cours.support) {
-        const supportAccessLevel = cours.support.accessLevel;
+      // ✅ Vérification du niveau d'accès pour les supports
+      if (cours.supports && cours.supports.length > 0) {
+        const levelValue: Record<string, number> = { FREE: 0, PREMIUM: 1, VIP: 2 };
         
-        if (supportAccessLevel === "PREMIUM" && userAccessLevel !== "PREMIUM" && userAccessLevel !== "VIP") {
+        const requiredAccessLevel = cours.supports.reduce((highest: number, support: SupportInCoursDTO) => {
+          return Math.max(highest, levelValue[support.accessLevel] || 0);
+        }, 0);
+
+        const userLevel = levelValue[userAccessLevel] || 0;
+
+        if (userLevel < requiredAccessLevel) {
+          const requiredLevel = requiredAccessLevel === 1 ? "PREMIUM" : "VIP";
           return {
             accessible: false,
-            reason: "Ce contenu nécessite un abonnement PREMIUM",
-            cours,
-          };
-        }
-        
-        if (supportAccessLevel === "VIP" && userAccessLevel !== "VIP") {
-          return {
-            accessible: false,
-            reason: "Ce contenu nécessite un abonnement VIP",
+            reason: `Ce cours contient du contenu nécessitant un abonnement ${requiredLevel}`,
             cours,
           };
         }
@@ -198,19 +176,12 @@ export class DetailCoursUseCase {
     }
   }
 
-  /**
-   * Récupère le cours précédent dans le même module
-   */
   public async getPreviousCours(
     moduleId: string,
     currentOrdre: number
   ): Promise<{ id: string; titre: string; ordre: number } | null> {
     const previousCours = await this.coursGateway.findPreviousCours(moduleId, currentOrdre);
-    
-    if (!previousCours) {
-      return null;
-    }
-
+    if (!previousCours) return null;
     return {
       id: previousCours.id,
       titre: previousCours.titre,
@@ -218,21 +189,13 @@ export class DetailCoursUseCase {
     };
   }
 
-  /**
-   * Récupère le cours suivant dans le même module
-   */
   public async getNextCours(
     moduleId: string,
     currentOrdre: number
   ): Promise<{ id: string; titre: string; ordre: number } | null> {
     const coursList = await this.coursGateway.findByModuleId(moduleId);
-    
     const nextCours = coursList.find((c) => c.ordre === currentOrdre + 1);
-    
-    if (!nextCours) {
-      return null;
-    }
-
+    if (!nextCours) return null;
     return {
       id: nextCours.id,
       titre: nextCours.titre,

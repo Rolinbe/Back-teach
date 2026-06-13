@@ -4,6 +4,8 @@ import { PaginatedResult } from "../../shared/constant.js";
 import { CoursGateway } from "../../domain/gateways/cours.gateway.js";
 import { ListCoursResult, ListCoursFilters } from "../../domain/dtos/cours.dtos.js";
 import { TypeCours } from "@prisma/client";
+// En haut du fichier, ajoutez l'import
+import type { SupportInCoursDTO } from "../../domain/dtos/cours.dtos.js";
 
 export class ListCoursUseCase {
   private constructor(private readonly coursGateway: CoursGateway) {}
@@ -56,7 +58,7 @@ export class ListCoursUseCase {
       queryFilters.search = search;
     }
 
-    // Récupération des cours (avec supports inclus)
+    // Récupération des cours
     const result = await this.coursGateway.findAll(queryFilters);
 
     // Filtrage supplémentaire
@@ -70,34 +72,31 @@ export class ListCoursUseCase {
       filteredCours = filteredCours.filter((c) => c.estDebloque === estDebloque);
     }
 
-    // ✅ Transformation avec inclusion des supports
-    const coursList = filteredCours.map((cours) => ({
-      id: cours.id,
-      moduleId: cours.moduleId,
-      titre: cours.titre,
-      description: cours.description,
-      ordre: cours.ordre,
-      dureeMinutes: cours.dureeMinutes,
-      typeCours: cours.typeCours,
-      resume: cours.resume,
-      estGratuit: cours.estGratuit,
-      estDebloque: cours.estDebloque,
-      vueCount: cours.vueCount,
-      createdAt: cours.createdAt,
-      updatedAt: cours.updatedAt,
-      // ✅ Ajout des supports (premier support pour l'aperçu)
-      supportId: cours.supports && cours.supports.length > 0 ? cours.supports[0].id : null,
-      supportType: cours.supports && cours.supports.length > 0 ? cours.supports[0].type : null,
-      // ✅ Optionnel : inclure tous les supports (si nécessaire)
-      supports: cours.supports ? cours.supports.map(support => ({
-        id: support.id,
-        titre: support.titre,
-        type: support.type,
-        urlFichier: support.urlFichier,
-        dureeSecondes: support.dureeSecondes,
-        accessLevel: support.accessLevel,
-      })) : [],
-    }));
+    // ✅ TRANSFORMATION ULTRA SÉCURISÉE
+    const coursList = filteredCours.map((cours) => {
+      // TypeScript peut penser que supports est undefined, on force la sécurité
+      const supportsList = (cours.supports || []) as SupportInCoursDTO[];
+      const firstSupport = supportsList.length > 0 ? supportsList[0] : null;
+      
+      return {
+        id: cours.id,
+        moduleId: cours.moduleId,
+        titre: cours.titre,
+        description: cours.description,
+        ordre: cours.ordre,
+        dureeMinutes: cours.dureeMinutes,
+        typeCours: cours.typeCours,
+        resume: cours.resume,
+        estGratuit: cours.estGratuit,
+        estDebloque: cours.estDebloque,
+        vueCount: cours.vueCount,
+        createdAt: cours.createdAt,
+        updatedAt: cours.updatedAt,
+        supportId: firstSupport?.id ?? null,
+        supportType: firstSupport?.type ?? null,
+        supports: supportsList,
+      };
+    });
 
     const totalFiltered = coursList.length;
     const totalPages = Math.ceil(totalFiltered / validatedLimit);
@@ -115,7 +114,6 @@ export class ListCoursUseCase {
     };
   }
 
-  // ✅ Version avec supports pour un module spécifique
   public async findByModuleId(moduleId: string): Promise<ListCoursResult["cours"]> {
     if (!moduleId) {
       throw new Error("L'ID du module est requis");
@@ -123,32 +121,30 @@ export class ListCoursUseCase {
 
     const cours = await this.coursGateway.findByModuleId(moduleId);
 
-    return cours.map((c) => ({
-      id: c.id,
-      moduleId: c.moduleId,
-      titre: c.titre,
-      description: c.description,
-      ordre: c.ordre,
-      dureeMinutes: c.dureeMinutes,
-      typeCours: c.typeCours,
-      resume: c.resume,
-      estGratuit: c.estGratuit,
-      estDebloque: c.estDebloque,
-      vueCount: c.vueCount,
-      createdAt: c.createdAt,
-      updatedAt: c.updatedAt,
-      // ✅ Ajout des supports
-      supportId: c.supports && c.supports.length > 0 ? c.supports[0].id : null,
-      supportType: c.supports && c.supports.length > 0 ? c.supports[0].type : null,
-      supports: c.supports ? c.supports.map(support => ({
-        id: support.id,
-        titre: support.titre,
-        type: support.type,
-        urlFichier: support.urlFichier,
-        dureeSecondes: support.dureeSecondes,
-        accessLevel: support.accessLevel,
-      })) : [],
-    }));
+    // ✅ VERSION ULTRA SÉCURISÉE
+    return cours.map((c) => {
+      const supportsList = (c.supports || []) as SupportInCoursDTO[];
+      const firstSupport = supportsList.length > 0 ? supportsList[0] : null;
+      
+      return {
+        id: c.id,
+        moduleId: c.moduleId,
+        titre: c.titre,
+        description: c.description,
+        ordre: c.ordre,
+        dureeMinutes: c.dureeMinutes,
+        typeCours: c.typeCours,
+        resume: c.resume,
+        estGratuit: c.estGratuit,
+        estDebloque: c.estDebloque,
+        vueCount: c.vueCount,
+        createdAt: c.createdAt,
+        updatedAt: c.updatedAt,
+        supportId: firstSupport?.id ?? null,
+        supportType: firstSupport?.type ?? null,
+        supports: supportsList,
+      };
+    });
   }
 
   public async findFreeCours(): Promise<ListCoursResult["cours"]> {

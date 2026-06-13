@@ -1,13 +1,11 @@
-// src/infrastructure/api/express/routes/cours/list.detail.cours.route.ts
+// src/infrastructure/api/express/routes/cours/detail.cours.route.ts
 
 import type { Request, Response, RequestHandler } from "express";
 import type { Route } from "../route.js";
 import { HttpMethod } from "../route.js";
 import { DetailCoursUseCase } from "../../../../../usecases/cours_usecase/list.detail.cours.js";
-import { optionalAuthMiddleware } from "../../middlewares/optional.middleware.js";
-
 import { authMiddleware } from "../../middlewares/auth.middleware.js";
-
+import { optionalAuthMiddleware } from "../../middlewares/optional.middleware.js";
 import type { RefreshTokenGateway } from "../../../../../domain/gateways/refresh.gateway.js";
 
 /**
@@ -17,10 +15,8 @@ import type { RefreshTokenGateway } from "../../../../../domain/gateways/refresh
  *     summary: Récupère les détails d'un cours par son ID
  *     tags:
  *       - Cours
- *
  *     security:
  *       - cookieAuth: []
- *
  *     parameters:
  *       - in: path
  *         name: id
@@ -30,14 +26,12 @@ import type { RefreshTokenGateway } from "../../../../../domain/gateways/refresh
  *           format: uuid
  *         description: ID unique du cours
  *         example: "660e8400-e29b-41d4-a716-446655440001"
- *
  *       - in: query
  *         name: public
  *         schema:
  *           type: boolean
  *           default: false
- *         description: Mode public (sans authentification, sans progression)
- *
+ *         description: Mode public (sans authentification)
  *     responses:
  *       200:
  *         description: Détails du cours récupérés avec succès
@@ -49,15 +43,13 @@ import type { RefreshTokenGateway } from "../../../../../domain/gateways/refresh
  *                 success:
  *                   type: boolean
  *                   example: true
- *                 cours:
+ *                 data:
  *                   type: object
  *                   properties:
  *                     id:
  *                       type: string
- *                       format: uuid
  *                     moduleId:
  *                       type: string
- *                       format: uuid
  *                     titre:
  *                       type: string
  *                     description:
@@ -69,7 +61,6 @@ import type { RefreshTokenGateway } from "../../../../../domain/gateways/refresh
  *                       type: integer
  *                     typeCours:
  *                       type: string
- *                       enum: [THEORIQUE, PRATIQUE, QUIZ, PROJET]
  *                     resume:
  *                       type: string
  *                       nullable: true
@@ -85,89 +76,55 @@ import type { RefreshTokenGateway } from "../../../../../domain/gateways/refresh
  *                     updatedAt:
  *                       type: string
  *                       format: date-time
- *                     support:
- *                       type: object
- *                       nullable: true
- *                       properties:
- *                         id:
- *                           type: string
- *                         titre:
- *                           type: string
- *                         description:
- *                           type: string
- *                           nullable: true
- *                         type:
- *                           type: string
- *                         urlFichier:
- *                           type: string
- *                         mimeType:
- *                           type: string
- *                           nullable: true
- *                         tailleMo:
- *                           type: number
- *                           nullable: true
- *                         dureeSecondes:
- *                           type: integer
- *                           nullable: true
- *                         isStreamable:
- *                           type: boolean
- *                         isOfflineAllowed:
- *                           type: boolean
- *                         accessLevel:
- *                           type: string
+ *                     supports:
+ *                       type: array
+ *                       description: Liste des supports du cours
+ *                       items:
+ *                         type: object
+ *                         properties:
+ *                           id:
+ *                             type: string
+ *                           titre:
+ *                             type: string
+ *                           type:
+ *                             type: string
+ *                           urlFichier:
+ *                             type: string
+ *                           dureeSecondes:
+ *                             type: integer
+ *                             nullable: true
+ *                           accessLevel:
+ *                             type: string
  *                     module:
  *                       type: object
  *                       nullable: true
  *                       properties:
  *                         id:
  *                           type: string
- *                           format: uuid
  *                         titre:
  *                           type: string
  *                         ordre:
  *                           type: integer
  *                         formationId:
  *                           type: string
- *                           format: uuid
  *                         formation:
  *                           type: object
  *                           nullable: true
  *                           properties:
  *                             id:
  *                               type: string
- *                               format: uuid
  *                             titre:
  *                               type: string
  *                             volet:
  *                               type: string
- *                               enum: [BUSINESS, FREELANCE]
  *                             niveau:
  *                               type: string
- *                               enum: [DEBUTANT, INTERMEDIAIRE, AVANCE]
- *                     progression:
- *                       type: object
- *                       nullable: true
- *                       properties:
- *                         estComplete:
- *                           type: boolean
- *                         tempsPasse:
- *                           type: integer
- *                         derniereLecture:
- *                           type: string
- *                           format: date-time
- *                           nullable: true
- *
  *       401:
- *         description: Non authentifié (requis pour les cours non gratuits)
- *
+ *         description: Non authentifié
  *       403:
- *         description: Accès non autorisé (cours non débloqué ou besoin abonnement premium)
- *
+ *         description: Accès non autorisé
  *       404:
  *         description: Cours non trouvé
- *
- *       500:
- *         description: Erreur serveur
  */
 export class DetailCoursRoute implements Route {
   private constructor(
@@ -190,7 +147,7 @@ export class DetailCoursRoute implements Route {
   }
 
   public getMiddlewares(): RequestHandler[] {
-    // Middleware optionnel car le mode public ne nécessite pas d'auth
+    // ✅ Middleware optionnel pour le mode public
     return [authMiddleware(this.refreshTokenGateway)];
   }
 
@@ -264,7 +221,7 @@ export class DetailCoursRoute implements Route {
         // RÉCUPÉRATION DES DÉTAILS COMPLETS
         // ─────────────────────────────────────────
         const cours = await this.usecase.execute(id, {
-          includeSupport: true,
+          includeSupports: true,  // ✅ includeSupports (pluriel)
           includeModule: true,
           includeFormation: true,
           userId: user.sub,

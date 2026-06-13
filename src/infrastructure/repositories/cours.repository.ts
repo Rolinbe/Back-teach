@@ -32,82 +32,106 @@ export class CoursRepositoryPrisma implements CoursGateway {
     };
   }
 
-  private toDomain(raw: any): Cours {
-    let supportEntity = null;
-    if (raw.support) {
-      supportEntity = Support.reconstitute({
-        id: raw.support.id,
-        coursId: raw.support.coursId,
-        titre: raw.support.titre,
-        description: raw.support.description,
-        type: raw.support.type,
-        urlFichier: raw.support.urlFichier,
-        mimeType: raw.support.mimeType,
-        tailleMo: raw.support.tailleMo,
-        dureeSecondes: raw.support.dureeSecondes,
-        ordre: raw.support.ordre,
-        isStreamable: raw.support.isStreamable,
-        isOfflineAllowed: raw.support.isOfflineAllowed,
-        accessLevel: raw.support.accessLevel,
-        status: raw.support.status,
-        version: raw.support.version,
-        createdAt: raw.support.createdAt,
-        updatedAt: raw.support.updatedAt,
-      });
-    }
-
-    return Cours.reconstitute({
-      id: raw.id,
-      moduleId: raw.moduleId,
-      titre: raw.titre,
-      description: raw.description ?? null,
-      ordre: raw.ordre,
-      dureeMinutes: raw.dureeMinutes,
-      typeCours: raw.typeCours,
-      resume: raw.resume ?? null,
-      estGratuit: raw.estGratuit,
-      estDebloque: raw.estDebloque,
-      vueCount: raw.vueCount,
-      createdAt: raw.createdAt,
-      updatedAt: raw.updatedAt,
-      support: supportEntity,
-    });
+  // ✅ Conversion des supports (tableau) vers l'entité
+private toDomain(raw: any): Cours {
+  let supportsEntities: Support[] = [];
+  
+  // ✅ CORRECTION : utiliser "support" (singulier) car c'est le nom de la relation
+  // Dans votre schéma Prisma : model Cours { support Support[] }
+  if (raw.support && raw.support.length > 0) {
+    supportsEntities = raw.support.map((s: any) => Support.reconstitute({
+      id: s.id,
+      coursId: s.coursId,
+      titre: s.titre,
+      description: s.description,
+      type: s.type,
+      urlFichier: s.urlFichier,
+      mimeType: s.mimeType,
+      tailleMo: s.tailleMo,
+      dureeSecondes: s.dureeSecondes,
+      ordre: s.ordre,
+      isStreamable: s.isStreamable,
+      isOfflineAllowed: s.isOfflineAllowed,
+      accessLevel: s.accessLevel,
+      status: s.status,
+      version: s.version,
+      createdAt: s.createdAt,
+      updatedAt: s.updatedAt,
+    }));
   }
 
-  public async save(cours: Cours): Promise<Cours> {
-    const created = await this.prisma.cours.create({
-      data: this.toPersistence(cours),
-    });
-    return this.toDomain(created);
-  }
+  return Cours.reconstitute({
+    id: raw.id,
+    moduleId: raw.moduleId,
+    titre: raw.titre,
+    description: raw.description ?? null,
+    ordre: raw.ordre,
+    dureeMinutes: raw.dureeMinutes,
+    typeCours: raw.typeCours,
+    resume: raw.resume ?? null,
+    estGratuit: raw.estGratuit,
+    estDebloque: raw.estDebloque,
+    vueCount: raw.vueCount,
+    createdAt: raw.createdAt,
+    updatedAt: raw.updatedAt,
+    supports: supportsEntities, // ← Nom du champ dans l'entité (peut rester "supports")
+  });
+}
 
-  public async findById(id: string): Promise<Cours | null> {
+  // ✅ Récupère un cours avec TOUS ses supports
+  public async findByIdWithSupports(id: string): Promise<Cours | null> {
     const cours = await this.prisma.cours.findUnique({
       where: { id },
-      include: { 
-        support: true
+      include: {
+        support: {  // ✅ "supports" (pluriel) pour 1:N
+          orderBy: { ordre: "asc" }
+        }
       },
     });
     return cours ? this.toDomain(cours) : null;
   }
 
-  public async findByModuleId(moduleId: string): Promise<Cours[]> {
-    const cours = await this.prisma.cours.findMany({
-      where: { moduleId },
-      orderBy: { ordre: "asc" },
-      include: { support: true },
-    });
-    return cours.map((c) => this.toDomain(c));
-  }
-
-  public async findByIdAndModule(id: string, moduleId: string): Promise<Cours | null> {
-    const cours = await this.prisma.cours.findFirst({
-      where: { id, moduleId },
-      include: { support: true },
+  // ✅ Récupère un cours avec ses supports
+  public async findById(id: string): Promise<Cours | null> {
+    const cours = await this.prisma.cours.findUnique({
+      where: { id },
+      include: { 
+        support: {  // ✅ "supports" (pluriel)
+          orderBy: { ordre: "asc" }
+        }
+      },
     });
     return cours ? this.toDomain(cours) : null;
   }
 
+  // ✅ Récupère tous les cours d'un module avec leurs supports
+  public async findByModuleId(moduleId: string): Promise<Cours[]> {
+    const cours = await this.prisma.cours.findMany({
+      where: { moduleId },
+      orderBy: { ordre: "asc" },
+      include: { 
+        support: {  // ✅ "supports" (pluriel)
+          orderBy: { ordre: "asc" }
+        }
+      },
+    });
+    return cours.map((c) => this.toDomain(c));
+  }
+
+  // ✅ Récupère un cours par ID et module
+  public async findByIdAndModule(id: string, moduleId: string): Promise<Cours | null> {
+    const cours = await this.prisma.cours.findFirst({
+      where: { id, moduleId },
+      include: { 
+        support: {
+          orderBy: { ordre: "asc" }
+        }
+      },
+    });
+    return cours ? this.toDomain(cours) : null;
+  }
+
+  // ✅ Récupère le premier cours d'un module
   public async findFirstCoursByModule(moduleId: string): Promise<Cours | null> {
     const cours = await this.prisma.cours.findFirst({
       where: { moduleId },
@@ -116,6 +140,7 @@ export class CoursRepositoryPrisma implements CoursGateway {
     return cours ? this.toDomain(cours) : null;
   }
 
+  // ✅ Récupère le cours précédent dans le même module
   public async findPreviousCours(moduleId: string, currentOrdre: number): Promise<Cours | null> {
     const cours = await this.prisma.cours.findFirst({
       where: {
@@ -126,6 +151,15 @@ export class CoursRepositoryPrisma implements CoursGateway {
     return cours ? this.toDomain(cours) : null;
   }
 
+  // ✅ Sauvegarde un nouveau cours
+  public async save(cours: Cours): Promise<Cours> {
+    const created = await this.prisma.cours.create({
+      data: this.toPersistence(cours),
+    });
+    return this.toDomain(created);
+  }
+
+  // ✅ Met à jour un cours existant
   public async update(cours: Cours): Promise<Cours> {
     const updated = await this.prisma.cours.update({
       where: { id: cours.id },
@@ -145,10 +179,15 @@ export class CoursRepositoryPrisma implements CoursGateway {
     return this.toDomain(updated);
   }
 
+  // ✅ Supprime un cours (les supports sont supprimés en cascade)
   public async delete(id: string): Promise<void> {
+    if (!id) {
+      throw new Error("L'ID du cours est requis");
+    }
     await this.prisma.cours.delete({ where: { id } });
   }
 
+  // ✅ Liste paginée des cours avec filtres
   public async findAll(filters: CoursQueryFilters = {}): Promise<PaginatedResult<Cours>> {
     const { moduleId, typeCours, search, page = 1, limit = 20 } = filters;
     const skip = (page - 1) * limit;
@@ -159,7 +198,17 @@ export class CoursRepositoryPrisma implements CoursGateway {
     };
 
     const [data, total] = await Promise.all([
-      this.prisma.cours.findMany({ where, skip, take: limit, orderBy: { ordre: "asc" } }),
+      this.prisma.cours.findMany({ 
+        where, 
+        skip, 
+        take: limit, 
+        orderBy: { ordre: "asc" },
+        include: {
+          support: {  // ✅ Inclure les supports
+            orderBy: { ordre: "asc" }
+          }
+        }
+      }),
       this.prisma.cours.count({ where }),
     ]);
 
@@ -174,6 +223,7 @@ export class CoursRepositoryPrisma implements CoursGateway {
     };
   }
 
+  // ✅ Incrémente le compteur de vues
   public async incrementerVue(coursId: string): Promise<void> {
     await this.prisma.cours.update({
       where: { id: coursId },
@@ -181,6 +231,7 @@ export class CoursRepositoryPrisma implements CoursGateway {
     });
   }
 
+  // ✅ Met à jour le statut débloqué du cours
   public async updateDebloque(coursId: string, estDebloque: boolean): Promise<void> {
     await this.prisma.cours.update({
       where: { id: coursId },

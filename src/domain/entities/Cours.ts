@@ -1,8 +1,6 @@
-// src/domain/entities/cours.entity.ts
-
 import crypto from "crypto";
-import { TypeCours } from "../../shared/constant";
-import { Support } from "./Support";
+import { TypeCours } from "../../shared/constant.js";
+import { Support } from "./Support.js";
 
 export interface SupportData {
   id: string;
@@ -32,15 +30,9 @@ export interface CoursProps {
   vueCount: number;
   createdAt: Date;
   updatedAt: Date;
-  support?: SupportData | null;  // ← Utiliser SupportData au lieu de Support
+  supports: Support[];  // Tableau de supports (1:N)
 }
 
-/**
- * ─────────────────────────────────────────────
- * ENTITÉ COURS (Niveau 4 de la hiérarchie)
- * Formation → Module → Cours → Support
- * ─────────────────────────────────────────────
- */
 export class Cours {
   private constructor(private readonly props: CoursProps) {}
 
@@ -83,6 +75,7 @@ export class Cours {
       throw new Error("Type de cours invalide");
     }
 
+    // ✅ AJOUTER supports: [] (tableau vide)
     return new Cours({
       id: crypto.randomUUID(),
       moduleId: input.moduleId,
@@ -93,10 +86,11 @@ export class Cours {
       typeCours: input.typeCours,
       resume: input.resume?.trim() ?? null,
       estGratuit: input.estGratuit ?? false,
-      estDebloque: false, // Par défaut, non débloqué
+      estDebloque: false,
       vueCount: 0,
       createdAt: new Date(),
       updatedAt: new Date(),
+      supports: [],  // ✅ Initialiser un tableau vide pour supports
     });
   }
 
@@ -143,8 +137,8 @@ export class Cours {
   get vueCount() {
     return this.props.vueCount;
   }
-  get support() {
-    return this.props.support;
+  get supports() {
+    return this.props.supports;
   }
   get createdAt() {
     return this.props.createdAt;

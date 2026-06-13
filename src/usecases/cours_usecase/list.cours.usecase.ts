@@ -3,7 +3,7 @@
 import { PaginatedResult } from "../../shared/constant.js";
 import { CoursGateway } from "../../domain/gateways/cours.gateway.js";
 import { ListCoursResult, ListCoursFilters } from "../../domain/dtos/cours.dtos.js";
-import { TypeCours } from "@prisma/client"; // Importer l'enum Prisma
+import { TypeCours } from "@prisma/client";
 
 export class ListCoursUseCase {
   private constructor(private readonly coursGateway: CoursGateway) {}
@@ -23,62 +23,43 @@ export class ListCoursUseCase {
       estDebloque,
     } = filters;
 
-    // ─────────────────────────────────────────
-    // VALIDATIONS DES FILTRES
-    // ─────────────────────────────────────────
-
-    // Validation de la page
+    // Validations
     const validatedPage = Math.max(1, page);
-    
-    // Validation de la limite (entre 1 et 100)
     const validatedLimit = Math.min(100, Math.max(1, limit));
 
-    // Validation du type de cours si fourni
     const validTypes = ["THEORIQUE", "PRATIQUE", "QUIZ", "PROJET"];
     if (typeCours && !validTypes.includes(typeCours)) {
       throw new Error(`Type de cours invalide. Valeurs acceptées: ${validTypes.join(", ")}`);
     }
 
-    // ─────────────────────────────────────────
-    // CONSTRUCTION DES FILTRES (sans undefined)
-    // ─────────────────────────────────────────
-    
+    // Construction des filtres
     const queryFilters: {
       page: number;
       limit: number;
       moduleId?: string;
-      typeCours?: TypeCours; // Changé: string → TypeCours
+      typeCours?: TypeCours;
       search?: string;
     } = {
       page: validatedPage,
       limit: validatedLimit,
     };
 
-    // Ajouter moduleId seulement s'il est défini
     if (moduleId !== undefined) {
       queryFilters.moduleId = moduleId;
     }
 
-    // Ajouter typeCours seulement s'il est défini (convertir en TypeCours)
     if (typeCours !== undefined) {
       queryFilters.typeCours = typeCours as TypeCours;
     }
 
-    // Ajouter search seulement s'il est défini
     if (search !== undefined) {
       queryFilters.search = search;
     }
 
-    // ─────────────────────────────────────────
-    // RECHERCHE EN BASE
-    // ─────────────────────────────────────────
-
+    // Récupération des cours (avec supports inclus)
     const result = await this.coursGateway.findAll(queryFilters);
 
-    // ─────────────────────────────────────────
-    // FILTRAGE SUPPLÉMENTAIRE (si nécessaire)
-    // ─────────────────────────────────────────
-
+    // Filtrage supplémentaire
     let filteredCours = result.data;
 
     if (estGratuit !== undefined) {
@@ -89,10 +70,7 @@ export class ListCoursUseCase {
       filteredCours = filteredCours.filter((c) => c.estDebloque === estDebloque);
     }
 
-    // ─────────────────────────────────────────
-    // TRANSFORMATION EN DTO DE SORTIE
-    // ─────────────────────────────────────────
-
+    // ✅ Transformation avec inclusion des supports
     const coursList = filteredCours.map((cours) => ({
       id: cours.id,
       moduleId: cours.moduleId,
@@ -105,13 +83,22 @@ export class ListCoursUseCase {
       estGratuit: cours.estGratuit,
       estDebloque: cours.estDebloque,
       vueCount: cours.vueCount,
-      supportId: null,
-      supportType: null,
       createdAt: cours.createdAt,
       updatedAt: cours.updatedAt,
+      // ✅ Ajout des supports (premier support pour l'aperçu)
+      supportId: cours.supports && cours.supports.length > 0 ? cours.supports[0].id : null,
+      supportType: cours.supports && cours.supports.length > 0 ? cours.supports[0].type : null,
+      // ✅ Optionnel : inclure tous les supports (si nécessaire)
+      supports: cours.supports ? cours.supports.map(support => ({
+        id: support.id,
+        titre: support.titre,
+        type: support.type,
+        urlFichier: support.urlFichier,
+        dureeSecondes: support.dureeSecondes,
+        accessLevel: support.accessLevel,
+      })) : [],
     }));
 
-    // Recalcul de la pagination avec les données filtrées
     const totalFiltered = coursList.length;
     const totalPages = Math.ceil(totalFiltered / validatedLimit);
 
@@ -128,9 +115,7 @@ export class ListCoursUseCase {
     };
   }
 
-  /**
-   * Récupère tous les cours d'un module spécifique (sans pagination)
-   */
+  // ✅ Version avec supports pour un module spécifique
   public async findByModuleId(moduleId: string): Promise<ListCoursResult["cours"]> {
     if (!moduleId) {
       throw new Error("L'ID du module est requis");
@@ -150,24 +135,27 @@ export class ListCoursUseCase {
       estGratuit: c.estGratuit,
       estDebloque: c.estDebloque,
       vueCount: c.vueCount,
-      supportId: null,
-      supportType: null,
       createdAt: c.createdAt,
       updatedAt: c.updatedAt,
+      // ✅ Ajout des supports
+      supportId: c.supports && c.supports.length > 0 ? c.supports[0].id : null,
+      supportType: c.supports && c.supports.length > 0 ? c.supports[0].type : null,
+      supports: c.supports ? c.supports.map(support => ({
+        id: support.id,
+        titre: support.titre,
+        type: support.type,
+        urlFichier: support.urlFichier,
+        dureeSecondes: support.dureeSecondes,
+        accessLevel: support.accessLevel,
+      })) : [],
     }));
   }
 
-  /**
-   * Récupère les cours accessibles gratuitement
-   */
   public async findFreeCours(): Promise<ListCoursResult["cours"]> {
     const result = await this.execute({ estGratuit: true, limit: 100 });
     return result.cours;
   }
 
-  /**
-   * Récupère les cours débloqués pour un utilisateur (via sa progression)
-   */
   public async findDebloquesForUser(
     userId: string,
     formationId: string

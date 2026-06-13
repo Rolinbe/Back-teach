@@ -4,8 +4,7 @@ import { PaginatedResult } from "../../shared/constant.js";
 import { CoursGateway } from "../../domain/gateways/cours.gateway.js";
 import { ListCoursResult, ListCoursFilters } from "../../domain/dtos/cours.dtos.js";
 import { TypeCours } from "@prisma/client";
- 
-//list cours avec support
+
 export class ListCoursUseCase {
   private constructor(private readonly coursGateway: CoursGateway) {}
 

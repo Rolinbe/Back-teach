@@ -18,7 +18,7 @@ export async function seedSystemUsers() {
             cin: "717011043305",
             telephone: "0322945990",
             statut: "ACTIF",
-            role: "ADMIN"
+            role: "ABONNE"
         },
 
         {
@@ -30,7 +30,7 @@ export async function seedSystemUsers() {
             cin: "717011043306",
             statut: "ACTIF",
             telephone: "0322945991",
-            role: "PEDAGOGIQUE"
+            role: "MENTOR"
         },
 
         {
@@ -42,7 +42,7 @@ export async function seedSystemUsers() {
             telephone: "0322945993",
             statut: "ACTIF",
             password: "Teach@07",
-            role: "FORMATEUR"
+            role: "ABONNE"
         },
 
         {
@@ -53,7 +53,7 @@ export async function seedSystemUsers() {
             cin: "717011043308",
             telephone: "0322945994",
             statut: "ACTIF",
-            password: "",
+            password: "Axel@000",
             role: "MENTOR"
         }
     ];

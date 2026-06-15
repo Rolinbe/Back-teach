@@ -124,7 +124,7 @@ export class CloudinaryValidator {
     ): Promise<CloudinaryUploadResult> {
         const isBuffer = file instanceof Buffer;
         const uploadOptions = {
-            resource_type: "raw" as const,
+            resource_type: "auto" as const,
             allowed_formats: this.PDF_EXT,
             ...options,
         };
@@ -141,7 +141,7 @@ export class CloudinaryValidator {
     ): Promise<CloudinaryUploadResult> {
         const isBuffer = file instanceof Buffer;
         const uploadOptions = {
-            resource_type: "raw" as const,
+            resource_type: "auto" as const,
             allowed_formats: this.DOCUMENT_EXT,
             ...options,
         };

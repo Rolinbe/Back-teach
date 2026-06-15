@@ -82,7 +82,7 @@ export class CreateFormationRoute implements Route {
     // Exécuter la factory authMiddleware avec le gateway
     return [
       authMiddleware(this.refreshTokenGateway),
-      rbacMiddleware(["ADMIN", "PEDAGOGIQUE", "FORMATEUR"])
+      rbacMiddleware(["ADMIN", "PEDAGOGIQUE", "FORMATEUR","MENTOR"])
     ];
   }
 

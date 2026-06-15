@@ -91,7 +91,7 @@ export class UpdateModuleRoute implements Route{
      getMiddlewares(): RequestHandler[] {
         return [
             authMiddleware(this.refreshTokenGateway),
-            rbacMiddleware(['ADMIN', 'FORMATEUR','PEDAGOGIQUE'])
+            rbacMiddleware(['ADMIN', 'FORMATEUR','PEDAGOGIQUE','MENTOR'])
         ]
     }
 

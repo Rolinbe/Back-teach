@@ -1,5 +1,4 @@
 // src/infrastructure/api/express/routes/support/create.support.route.ts
-
 import type {
   Request,
   Response,
@@ -127,9 +126,7 @@ export class CreateSupportRoute implements Route {
 
   public getMiddlewares(): RequestHandler[] {
     return [
-      authMiddleware(this.refreshTokenGateway
-    
-      ),
+      authMiddleware(this.refreshTokenGateway),
       rbacMiddleware([
         "ADMIN",
         "PEDAGOGIQUE",
@@ -144,7 +141,6 @@ export class CreateSupportRoute implements Route {
       try {
         const files = req.files as any;
         
-        // ✅ CORRECTION : utiliser sub comme dans les autres routes
         const userId = (req as any).user?.sub;
 
         const {
@@ -158,6 +154,7 @@ export class CreateSupportRoute implements Route {
           dureeSecondes
         } = req.body;
 
+        // Validation des champs requis
         if (!userId) {
           res.status(401).json({
             success: false,
@@ -200,20 +197,34 @@ export class CreateSupportRoute implements Route {
           return;
         }
 
-        const validatedUrl = await CloudinaryValidator.validateSupport(type, rawUrl);
+        // ✅ Validation avec fullValidation = false (plus rapide et fiable)
+        // Pour une validation complète, passer true comme 3ème paramètre
+        const validatedUrl = await CloudinaryValidator.validateSupport(
+          type, 
+          rawUrl, 
+          false  // false = validation basique (recommandé), true = validation complète
+        );
+
+        if (!validatedUrl) {
+          res.status(400).json({
+            success: false,
+            message: "URL de fichier invalide"
+          });
+          return;
+        }
 
         const result = await this.usecase.execute({
           coursId,
           titre,
           description: description || null,
           type,
-          urlFichier: validatedUrl!,
+          urlFichier: validatedUrl,
           mimeType: mimeType ?? null,
           tailleMo: req.body.tailleMo ? Number(req.body.tailleMo) : null,
           dureeSecondes: dureeSecondes ? Number(dureeSecondes) : null,
           ordre: Number(ordre),
           accessLevel: accessLevel ?? ACCESSLEVEL.FREE,
-          createurId: userId  // ← maintenant userId est correct
+          createurId: userId
         });
 
         res.status(201).json({
@@ -240,9 +251,20 @@ export class CreateSupportRoute implements Route {
 
       } catch (error: any) {
         console.error("Erreur création support:", error);
-        res.status(400).json({
+        
+        // Gestion des erreurs plus précise
+        let errorMessage = error.message ?? "Erreur création support";
+        let statusCode = 400;
+        
+        if (errorMessage.includes("authentifié")) {
+          statusCode = 401;
+        } else if (errorMessage.includes("autorisation") || errorMessage.includes("rbac")) {
+          statusCode = 403;
+        }
+        
+        res.status(statusCode).json({
           success: false,
-          message: error.message ?? "Erreur création support"
+          message: errorMessage
         });
       }
     };

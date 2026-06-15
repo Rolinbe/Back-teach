@@ -23,6 +23,32 @@ export class CloudinaryValidator {
     private static readonly DOCUMENT_EXT = ["pdf", "ppt", "pptx", "odp", "doc", "docx"];
     private static readonly AUDIO_EXT = ["mp3", "wav", "ogg", "m4a", "aac", "flac"];
 
+    // Mapping des extensions vers les MIME types
+    private static readonly MIME_MAP: Record<string, string> = {
+        'mp4': 'video/mp4',
+        'webm': 'video/webm',
+        'mov': 'video/quicktime',
+        'ogg': 'video/ogg',
+        'avi': 'video/x-msvideo',
+        'pdf': 'application/pdf',
+        'jpg': 'image/jpeg',
+        'jpeg': 'image/jpeg',
+        'png': 'image/png',
+        'webp': 'image/webp',
+        'svg': 'image/svg+xml',
+        'gif': 'image/gif',
+        'mp3': 'audio/mpeg',
+        'wav': 'audio/wav',
+        'm4a': 'audio/mp4',
+        'aac': 'audio/aac',
+        'flac': 'audio/flac',
+        'ppt': 'application/vnd.ms-powerpoint',
+        'pptx': 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+        'doc': 'application/msword',
+        'docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        'odp': 'application/vnd.oasis.opendocument.presentation'
+    };
+
     // TAILLES MAXIMUM (en bytes)
     private static readonly MAX_IMAGE_SIZE = 10 * 1024 * 1024; // 10 MB
     private static readonly MAX_VIDEO_SIZE = 500 * 1024 * 1024; // 500 MB
@@ -118,14 +144,16 @@ export class CloudinaryValidator {
         return this.upload(file as string, uploadOptions);
     }
 
+    // ✅ CORRECTION IMPORTANTE : Utiliser 'image' au lieu de 'auto' pour les PDF
     public static async uploadPdf(
         file: string | Buffer,
         options?: UploadApiOptions
     ): Promise<CloudinaryUploadResult> {
         const isBuffer = file instanceof Buffer;
         const uploadOptions = {
-            resource_type: "auto" as const,
+            resource_type: "image" as const,  // ← Changé de 'auto' à 'image'
             allowed_formats: this.PDF_EXT,
+            format: "pdf",
             ...options,
         };
         
@@ -260,44 +288,14 @@ export class CloudinaryValidator {
         return parts?.pop()?.toLowerCase() ?? "";
     }
 
-    private static async getMime(url: string): Promise<string> {
-        const response = await fetch(url, { method: "HEAD" });
-        if (!response.ok) {
-            throw new Error("Impossible de vérifier le fichier Cloudinary");
-        }
-        const mime = response.headers.get("content-type");
-        if (!mime) {
-            throw new Error("MIME type introuvable");
-        }
-        return mime.toLowerCase();
-    }
-
     private static extractPublicId(url: string): string | null {
         try {
-            // Pattern robuste pour Cloudinary URLs
-            const match = url.match(/\/upload\/(?:v\d+\/)?([^\/]+)\./);
+            // Pattern amélioré pour extraire le publicId
+            const match = url.match(/\/upload\/(?:v\d+\/)?([^\/\?#]+)(?:\.\w+)?/);
             if (match && match[1]) {
                 return match[1];
             }
-            
-            // Fallback
-            const uploadIndex = url.indexOf('/upload/');
-            if (uploadIndex === -1) return null;
-            
-            let remaining = url.substring(uploadIndex + 8);
-            if (remaining.match(/^v\d+\//)) {
-                remaining = remaining.substring(remaining.indexOf('/') + 1);
-            }
-            const dotIndex = remaining.indexOf('.');
-            if (dotIndex !== -1) {
-                remaining = remaining.substring(0, dotIndex);
-            }
-            const queryIndex = remaining.indexOf('?');
-            if (queryIndex !== -1) {
-                remaining = remaining.substring(0, queryIndex);
-            }
-            
-            return remaining || null;
+            return null;
         } catch {
             return null;
         }
@@ -313,44 +311,38 @@ export class CloudinaryValidator {
     }
 
     // ─────────────────────────────────────────────
-    // VALIDATION - MÉTHODES PRIVÉES DE BASE
+    // VALIDATION - MÉTHODES DE BASE
     // ─────────────────────────────────────────────
 
-    private static async validate(
+    /**
+     * Validation basique basée sur l'URL et l'extension uniquement
+     */
+    private static async validateBasic(
         url: string,
-        allowedExt: string[],
-        mimePrefix: string
+        allowedExt: string[]
     ): Promise<string> {
         this.assertCloudinary(url);
         
         const extension = this.getExtension(url);
         if (extension && !allowedExt.includes(extension)) {
-            throw new Error(`Extension non autorisée : ${extension}`);
-        }
-        
-        const mime = await this.getMime(url);
-        if (!mime.startsWith(mimePrefix)) {
-            throw new Error(`Type MIME invalide : ${mime}`);
+            throw new Error(`Extension non autorisée : ${extension}. Extensions autorisées: ${allowedExt.join(', ')}`);
         }
         
         return url;
     }
 
-    public static async validateAndCheck(
+    /**
+     * Validation complète avec vérification sur Cloudinary
+     */
+    private static async validateFull(
         url: string,
-        allowedExt: string[],
-        mimePrefix: string
+        allowedExt: string[]
     ): Promise<string> {
         this.assertCloudinary(url);
         
         const extension = this.getExtension(url);
         if (extension && !allowedExt.includes(extension)) {
             throw new Error(`Extension non autorisée : ${extension}`);
-        }
-        
-        const mime = await this.getMime(url);
-        if (!mime.startsWith(mimePrefix) && mime !== mimePrefix) {
-            throw new Error(`Type MIME invalide : ${mime}`);
         }
         
         const publicId = this.extractPublicId(url);
@@ -370,61 +362,65 @@ export class CloudinaryValidator {
 
     public static async validateImage(
         url: string | null | undefined,
-        checkExists: boolean = false  // ← Changé à false par défaut
+        fullValidation: boolean = false
     ): Promise<string | null> {
         if (!url) return null;
-        if (checkExists) {
-            return this.validateAndCheck(url, this.IMAGE_EXT, "image/");
+        
+        if (fullValidation) {
+            return this.validateFull(url, this.IMAGE_EXT);
         }
-        return this.validate(url, this.IMAGE_EXT, "image/");
+        return this.validateBasic(url, this.IMAGE_EXT);
     }
 
     public static async validateVideo(
         url: string | null | undefined,
-        checkExists: boolean = false  // ← Changé à false par défaut
+        fullValidation: boolean = false
     ): Promise<string | null> {
         if (!url) return null;
-        if (checkExists) {
-            return this.validateAndCheck(url, this.VIDEO_EXT, "video/");
+        
+        if (fullValidation) {
+            return this.validateFull(url, this.VIDEO_EXT);
         }
-        return this.validate(url, this.VIDEO_EXT, "video/");
+        return this.validateBasic(url, this.VIDEO_EXT);
     }
 
     public static async validatePdf(
         url: string | null | undefined,
-        checkExists: boolean = false
+        fullValidation: boolean = false
     ): Promise<string | null> {
         if (!url) return null;
-        if (checkExists) {
-            return this.validateAndCheck(url, this.PDF_EXT, "application/pdf");
+        
+        if (fullValidation) {
+            return this.validateFull(url, this.PDF_EXT);
         }
-        return this.validate(url, this.PDF_EXT, "application/pdf");
+        return this.validateBasic(url, this.PDF_EXT);
     }
 
     public static async validateAudio(
         url: string | null | undefined,
-        checkExists: boolean = false
+        fullValidation: boolean = false
     ): Promise<string | null> {
         if (!url) return null;
-        if (checkExists) {
-            return this.validateAndCheck(url, this.AUDIO_EXT, "audio/");
+        
+        if (fullValidation) {
+            return this.validateFull(url, this.AUDIO_EXT);
         }
-        return this.validate(url, this.AUDIO_EXT, "audio/");
+        return this.validateBasic(url, this.AUDIO_EXT);
     }
 
     public static async validateDocument(
         url: string | null | undefined,
-        checkExists: boolean = false
+        fullValidation: boolean = false
     ): Promise<string | null> {
         if (!url) return null;
         this.assertCloudinary(url);
         
         const extension = this.getExtension(url);
         if (extension && !this.DOCUMENT_EXT.includes(extension)) {
-            throw new Error("Format de document non autorisé");
+            throw new Error(`Format de document non autorisé : ${extension}`);
         }
         
-        if (checkExists) {
+        if (fullValidation) {
             const publicId = this.extractPublicId(url);
             if (publicId && !(await this.fileExists(publicId))) {
                 throw new Error("Le fichier n'existe pas sur Cloudinary");
@@ -434,31 +430,82 @@ export class CloudinaryValidator {
         return url;
     }
 
+    /**
+     * Validation principale pour les supports
+     * @param type - Type de support (VIDEO, PDF, etc.)
+     * @param url - URL Cloudinary
+     * @param fullValidation - false par défaut (recommandé pour les performances)
+     */
     public static async validateSupport(
         type: string,
         url: string | null | undefined,
-        checkExists: boolean = false
+        fullValidation: boolean = false
     ): Promise<string | null> {
         if (!url) return null;
 
         switch (type) {
             case "VIDEO":
-                return this.validateVideo(url, checkExists);
+                return this.validateVideo(url, fullValidation);
             case "PDF":
-                return this.validatePdf(url, checkExists);
+                return this.validatePdf(url, fullValidation);
             case "AUDIO":
-                return this.validateAudio(url, checkExists);
+                return this.validateAudio(url, fullValidation);
             case "SLIDES":
             case "PPT":
             case "PPTX":
-                return this.validateDocument(url, checkExists);
+                return this.validateDocument(url, fullValidation);
             case "IMAGE":
-                return this.validateImage(url, checkExists);
+                return this.validateImage(url, fullValidation);
             case "TEXTE":
             case "EXERCICE_PRATIQUE":
                 return url;
             default:
-                throw new Error("Type de support non supporté");
+                throw new Error(`Type de support non supporté : ${type}`);
         }
+    }
+
+    /**
+     * Validation synchrone ultra-rapide (sans appel API)
+     */
+    public static validateSupportSync(type: string, url: string | null | undefined): string | null {
+        if (!url) return null;
+        
+        if (!this.isCloudinaryUrl(url)) {
+            throw new Error("Le fichier doit provenir de Cloudinary");
+        }
+        
+        const extension = this.getExtension(url);
+        
+        switch (type) {
+            case "VIDEO":
+                if (extension && !this.VIDEO_EXT.includes(extension)) {
+                    throw new Error(`Extension vidéo non autorisée : ${extension}`);
+                }
+                break;
+            case "PDF":
+                if (extension && !this.PDF_EXT.includes(extension)) {
+                    throw new Error(`Extension PDF non autorisée : ${extension}`);
+                }
+                break;
+            case "AUDIO":
+                if (extension && !this.AUDIO_EXT.includes(extension)) {
+                    throw new Error(`Extension audio non autorisée : ${extension}`);
+                }
+                break;
+            case "IMAGE":
+                if (extension && !this.IMAGE_EXT.includes(extension)) {
+                    throw new Error(`Extension image non autorisée : ${extension}`);
+                }
+                break;
+            case "SLIDES":
+            case "PPT":
+            case "PPTX":
+                if (extension && !this.DOCUMENT_EXT.includes(extension)) {
+                    throw new Error(`Extension document non autorisée : ${extension}`);
+                }
+                break;
+        }
+        
+        return url;
     }
 }

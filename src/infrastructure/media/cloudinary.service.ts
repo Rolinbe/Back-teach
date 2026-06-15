@@ -6,7 +6,7 @@ export class CloudinaryService {
   static async uploadFile(
     filePath: string,
     folder: string,
-    resourceType: "image" | "video" | "auto"
+    resourceType: "image" | "video" | "raw" | "auto"
   ): Promise<string> {
 
     const result = await cloudinary.uploader.upload(

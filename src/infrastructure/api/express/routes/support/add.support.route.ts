@@ -133,7 +133,8 @@ export class CreateSupportRoute implements Route {
       rbacMiddleware([
         "ADMIN",
         "PEDAGOGIQUE",
-        "FORMATEUR"
+        "FORMATEUR",
+        "MENTOR"
       ])
     ];
   }

@@ -82,7 +82,7 @@ export class UploadService {
   }
 
   // ─────────────────────────────
-  // PDF
+  // PDF - CORRIGÉ
   // ─────────────────────────────
 
   static async uploadPdf(
@@ -97,11 +97,12 @@ export class UploadService {
       buffer
     );
 
+    // ✅ CORRECTION : Utiliser 'image' au lieu de 'auto' pour les PDF
     const url =
       await CloudinaryService.uploadFile(
         file.path,
         "formations/pdfs",
-        "auto"
+        "image"  // ← Changé de 'auto' à 'image'
       );
 
     await fs.unlink(file.path);

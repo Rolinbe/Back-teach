@@ -94,7 +94,7 @@ export class UpdateSupportRoute implements Route {
   public getMiddlewares(): RequestHandler[] {
     return [
       authMiddleware(this.refreshTokenGateway),
-      rbacMiddleware(["ADMIN", "PEDAGOGIQUE", "FORMATEUR"])
+      rbacMiddleware(["ADMIN", "PEDAGOGIQUE", "FORMATEUR","MENTOR"])
     ];
   }
 

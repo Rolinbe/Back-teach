@@ -101,7 +101,7 @@ export class UploadService {
       await CloudinaryService.uploadFile(
         file.path,
         "formations/pdfs",
-        "raw"
+        "auto"
       );
 
     await fs.unlink(file.path);

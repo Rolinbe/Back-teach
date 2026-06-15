@@ -95,7 +95,7 @@ public async findByCoursId(coursId: string): Promise<Support | null> {
     return support ? this.toDomain(support) : null;
   }
 
-  public async update(support: Support): Promise<Support> {
+ public async update(support: Support): Promise<Support> {
     const updated = await this.prisma.support.update({
       where: { id: support.id },
       data: {
@@ -105,6 +105,7 @@ public async findByCoursId(coursId: string): Promise<Support | null> {
         accessLevel: support.accessLevel as any,
         status: support.status as any,
         updatedAt: new Date(),
+        urlFichier: support.urlFichier
       },
     });
     return this.toDomain(updated);

@@ -26,7 +26,7 @@ import { LogoutRoute } from "./infrastructure/api/express/routes/auth/logout.rou
 
 import { ProfileRoute } from "./infrastructure/api/express/routes/user/profil.route.js";
 import { AdminRoute } from "./infrastructure/api/express/routes/admin/admin.route.js";
-
+import {seedSystemUsers} from "./startup/seed.js"
 // FORMATION
 import { FormationRepositoryPrisma } from "./infrastructure/repositories/formation.repository.js";
 import { CreateFormationUseCase } from "./usecases/formation_usecase/create.formation.usecase.js";
@@ -105,7 +105,6 @@ import { GetUserDetailUseCase } from "./usecases/user_usecase/admin/get.user.det
 import { GetUserDetailRoute } from "./infrastructure/api/express/routes/admin/get.user.detail.route.js";
 import { UserStatisticsUseCase } from "./usecases/user_usecase/admin/user.statistics.usecase.js";
 import { UserStatisticsRoute } from "./infrastructure/api/express/routes/admin/user.statistics.route.js";
-
 async function main() {
     try {
         console.log("Starting app...");
@@ -341,6 +340,8 @@ const adminRoute = AdminRoute.create(
             updateFormationRoute,
             detailFormationRoute,
             deleteFormationRoute,
+
+
             // Module
             createModuleRoute,
             listModuleRoute,
@@ -348,6 +349,7 @@ const adminRoute = AdminRoute.create(
             updateModuleRoute,
             deletemoduleroute,
             listmoduleByFormationRoute,
+
             // Cours
             createCoursRoute,
             listCoursRoute,
@@ -386,6 +388,8 @@ const adminRoute = AdminRoute.create(
         console.log("✅ SERVER RUNNING on port", PORT);
         console.log("✅ Refresh token system active (PostgreSQL mode)");
         console.log("✅ Token cleanup job scheduled (every hour)");
+
+        await seedSystemUsers()
 
     } catch (error) {
         console.error("❌ APPLICATION ERROR", error);

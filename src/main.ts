@@ -389,7 +389,7 @@ const adminRoute = AdminRoute.create(
         console.log("✅ Refresh token system active (PostgreSQL mode)");
         console.log("✅ Token cleanup job scheduled (every hour)");
 
-        await seedSystemUsers()
+        // await seedSystemUsers()
 
     } catch (error) {
         console.error("❌ APPLICATION ERROR", error);

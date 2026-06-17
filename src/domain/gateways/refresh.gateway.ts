@@ -21,6 +21,10 @@ export interface RefreshTokenGateway {
   findByTokenHash(tokenHash: string): Promise<RefreshTokenData | null>;
   findBySessionId(sessionId: string): Promise<RefreshTokenData | null>;
   findByUserId(userId: string): Promise<RefreshTokenData[]>;
+  
+  // ✅ NOUVELLE MÉTHODE pour la période de grâce
+  findRevokedByHash(tokenHash: string): Promise<RefreshTokenData | null>;
+  
   revoke(tokenId: string, reason?: string): Promise<void>;
   revokeAllUserTokens(userId: string, excludeSessionId?: string): Promise<void>;
   updateLastUsed(tokenId: string): Promise<void>;

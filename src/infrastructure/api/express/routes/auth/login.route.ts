@@ -39,55 +39,70 @@ export class LoginRoute implements Route {
         return new LoginRoute("/auth/login", HttpMethod.POST, usecase);
     }
 
-// login.route.ts - Modification pour Swagger
-public getHandler() {
-    return async (request: Request, response: Response): Promise<void> => {
-        try {
-            const { email, password } = request.body;
-            
-            const deviceInfo = request.headers['user-agent'] || null;
-            const ipAddress = (request.ip || request.socket.remoteAddress) || null;
+    public getHandler() {
+        return async (request: Request, response: Response): Promise<void> => {
+            try {
+                const { email, password } = request.body;
+                
+                const deviceInfo = request.headers['user-agent'] || null;
+                const ipAddress = (request.ip || request.socket.remoteAddress) || null;
 
-            const output = await this.usecase.execute({
-                email,
-                password,
-                deviceInfo,
-                ipAddress
-            });
+                // ✅ Exécuter le usecase de login
+                const output = await this.usecase.execute({
+                    email,
+                    password,
+                    deviceInfo,
+                    ipAddress
+                });
 
-            const isCrossOrigin = process.env.FRONTEND_URL !== undefined;
-            const sameSiteValue = isCrossOrigin ? "none" : "strict";
-            
-            response.cookie("accessToken", output.accessToken, {
-                httpOnly: true,
-                secure: true,
-                sameSite: sameSiteValue as "none" | "strict",
-                maxAge: 15 * 60 * 1000,
-                domain: process.env.COOKIE_DOMAIN || undefined,
-            });
+                // ✅ Configuration des cookies
+                const isProduction = process.env.NODE_ENV === 'production';
+                const sameSiteValue = isProduction ? 'strict' : 'lax';
+                
+                // ✅ Access Token (15min)
+                response.cookie("accessToken", output.accessToken, {
+                    httpOnly: true,
+                    secure: isProduction,
+                    sameSite: sameSiteValue as "strict" | "lax",
+                    maxAge: 15 * 60 * 1000,
+                    path: '/',
+                    domain: isProduction ? process.env.COOKIE_DOMAIN : undefined,
+                });
 
-            response.cookie("refreshToken", output.refreshToken, {
-                httpOnly: true,
-                secure: true,
-                sameSite: sameSiteValue as "none" | "strict",
-                maxAge: 7 * 24 * 60 * 60 * 1000,
-                domain: process.env.COOKIE_DOMAIN || undefined,
-            });
+                // ✅ Refresh Token (7 jours)
+                response.cookie("refreshToken", output.refreshToken, {
+                    httpOnly: true,
+                    secure: isProduction,
+                    sameSite: sameSiteValue as "strict" | "lax",
+                    maxAge: 7 * 24 * 60 * 60 * 1000,
+                    path: '/',
+                    domain: isProduction ? process.env.COOKIE_DOMAIN : undefined,
+                });
 
-            response.header('Access-Control-Allow-Credentials', 'true');
-            response.header('Access-Control-Allow-Origin', process.env.FRONTEND_URL || '*');
-            
-            // Pour Swagger : retourner aussi les tokens dans le body
-            response.status(200).json({ 
-                message: "Login successful",
-                accessToken: output.accessToken,
-                refreshToken: output.refreshToken
-            });
-        } catch(error: any) {
-            response.status(401).json({ error: error.message });
-        }
-    };
-}
+                // ✅ Headers CORS
+                response.header('Access-Control-Allow-Credentials', 'true');
+                if (process.env.FRONTEND_URL) {
+                    response.header('Access-Control-Allow-Origin', process.env.FRONTEND_URL);
+                }
+
+                // ✅ Réponse SANS user (Option 1)
+                response.status(200).json({ 
+                    success: true,
+                    message: "Login successful",
+                    data: {
+                        accessToken: output.accessToken,
+                        refreshToken: output.refreshToken
+                    }
+                });
+            } catch(error: any) {
+                console.error("❌ Login error:", error);
+                response.status(401).json({ 
+                    success: false,
+                    error: error.message || "Email ou mot de passe invalide" 
+                });
+            }
+        };
+    }
 
     public getPath(): string {
         return this.path;

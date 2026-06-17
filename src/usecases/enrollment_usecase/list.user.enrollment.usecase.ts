@@ -1,7 +1,8 @@
-// src/usecases/enrollment_usecase/list.user.enrollments.usecase.ts
+// src/usecases/enrollment_usecase/list.user.enrollment.usecase.ts
 
 import type { EnrollmentGateway } from "../../domain/gateways/enrollement.gateway.js";
 import type { CreateEnrollmentOutputDTO } from "../../domain/dtos/enrollement.dtos.js";
+import { EnrollmentStatus, PaymentStatus } from "../../shared/constant.js";
 
 export class ListUserEnrollmentsUseCase {
   private constructor(private readonly enrollmentGateway: EnrollmentGateway) {}
@@ -23,15 +24,16 @@ export class ListUserEnrollmentsUseCase {
   }> {
     const result = await this.enrollmentGateway.findByUser(userId, page, limit);
 
-    const enrollments = result.enrollments.map((enrollment) => ({
+    // ✅ CORRECTION : Typer correctement status et paymentStatus
+    const enrollments: CreateEnrollmentOutputDTO[] = result.enrollments.map((enrollment) => ({
       id: enrollment.id,
       userId: enrollment.userId,
       formationId: enrollment.formationId,
       formationTitre: (enrollment as any).formation?.titre || "Formation",
       enrolledAt: enrollment.enrolledAt,
       expiresAt: enrollment.expiresAt,
-      status: enrollment.status,
-      paymentStatus: enrollment.paymentStatus,
+      status: enrollment.status as EnrollmentStatus, // ✅ Cast explicite
+      paymentStatus: enrollment.paymentStatus as PaymentStatus, // ✅ Cast explicite
       amountPaid: enrollment.amountPaid,
       progressPercent: enrollment.progressPercent,
       canAccess: enrollment.paymentStatus === "PAID" && enrollment.status === "ACTIVE",

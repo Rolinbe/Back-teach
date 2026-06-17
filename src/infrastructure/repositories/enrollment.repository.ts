@@ -4,6 +4,7 @@ import { PrismaClient } from "@prisma/client";
 import { EnrollmentData, EnrollmentGateway, EnrollmentWithProgress } from "../../domain/gateways/enrollement.gateway";
 import { EnrollmentStatus, PaymentStatus } from "../../shared/constant";
 import { Enrollment } from "../../domain/entities/Enrollement";
+import { withRetry, withRetrySilent, withRetryDefault } from "./prisma.util.js";
 
 export class EnrollmentRepositoryPrisma implements EnrollmentGateway {
     private constructor(private readonly prisma: PrismaClient) {}
@@ -66,82 +67,108 @@ export class EnrollmentRepositoryPrisma implements EnrollmentGateway {
         });
     }
 
+    // ─────────────────────────────────────────
+    // MÉTHODES AVEC RETRY
+    // ─────────────────────────────────────────
+
     public async create(enrollment: Enrollment): Promise<Enrollment> {
-        const created = await this.prisma.enrollment.create({
-            data: this.toPersistence(enrollment),
-        });
-        return this.toDomain(created);
+        return withRetry(async () => {
+            const created = await this.prisma.enrollment.create({
+                data: this.toPersistence(enrollment),
+            });
+            return this.toDomain(created);
+        }, 3, `create:${enrollment.id.substring(0, 8)}`);
     }
 
     public async findById(id: string): Promise<EnrollmentData | null> {
-        const enrollment = await this.prisma.enrollment.findUnique({
-            where: { id },
-            include: {
-                formation: {
-                    select: { id: true, titre: true }
+        return withRetrySilent(async () => {
+            const enrollment = await this.prisma.enrollment.findUnique({
+                where: { id },
+                include: {
+                    formation: {
+                        select: { id: true, titre: true }
+                    }
                 }
-            }
-        });
-        return enrollment ? this.toDomain(enrollment) as any : null;
+            });
+            return enrollment ? this.toDomain(enrollment) as any : null;
+        }, 3, `findById:${id}`);
     }
 
     public async update(enrollment: Enrollment): Promise<Enrollment> {
-        const updated = await this.prisma.enrollment.update({
-            where: { id: enrollment.id },
-            data: this.toPersistence(enrollment),
-            include: {
-                formation: {
-                    select: { id: true, titre: true }
+        return withRetry(async () => {
+            const updated = await this.prisma.enrollment.update({
+                where: { id: enrollment.id },
+                data: this.toPersistence(enrollment),
+                include: {
+                    formation: {
+                        select: { id: true, titre: true }
+                    }
                 }
-            }
-        });
-        return this.toDomain(updated);
+            });
+            return this.toDomain(updated);
+        }, 3, `update:${enrollment.id}`);
     }
 
     public async findByUserAndFormation(userId: string, formationId: string): Promise<EnrollmentData | null> {
-        const enrollment = await this.prisma.enrollment.findFirst({
-            where: { userId, formationId }
-        });
-        return enrollment ? this.toDomain(enrollment) as any : null;
+        return withRetrySilent(async () => {
+            const enrollment = await this.prisma.enrollment.findFirst({
+                where: { userId, formationId }
+            });
+            return enrollment ? this.toDomain(enrollment) as any : null;
+        }, 3, `findByUserAndFormation:${userId.substring(0, 8)}`);
     }
 
     public async findByUser(userId: string, page: number = 1, limit: number = 10): Promise<{ enrollments: EnrollmentWithProgress[]; total: number }> {
-        const skip = (page - 1) * limit;
-        
-        const [enrollments, total] = await Promise.all([
-            this.prisma.enrollment.findMany({
-                where: { userId },
-                skip,
-                take: limit,
-                orderBy: { enrolledAt: 'desc' },
-                include: { formation: true }
-            }),
-            this.prisma.enrollment.count({ where: { userId } })
-        ]);
+        return withRetryDefault(
+            async () => {
+                const skip = (page - 1) * limit;
+                
+                const [enrollments, total] = await Promise.all([
+                    this.prisma.enrollment.findMany({
+                        where: { userId },
+                        skip,
+                        take: limit,
+                        orderBy: { enrolledAt: 'desc' },
+                        include: { formation: true }
+                    }),
+                    this.prisma.enrollment.count({ where: { userId } })
+                ]);
 
-        return {
-            enrollments: enrollments as any,
-            total
-        };
+                return {
+                    enrollments: enrollments as any,
+                    total
+                };
+            },
+            { enrollments: [], total: 0 }, // Valeur par défaut
+            3,
+            `findByUser:${userId.substring(0, 8)}`
+        );
     }
 
     public async findByFormation(formationId: string, page: number = 1, limit: number = 10): Promise<{ enrollments: EnrollmentData[]; total: number }> {
-        const skip = (page - 1) * limit;
-        
-        const [enrollments, total] = await Promise.all([
-            this.prisma.enrollment.findMany({
-                where: { formationId },
-                skip,
-                take: limit,
-                orderBy: { enrolledAt: 'desc' }
-            }),
-            this.prisma.enrollment.count({ where: { formationId } })
-        ]);
+        return withRetryDefault(
+            async () => {
+                const skip = (page - 1) * limit;
+                
+                const [enrollments, total] = await Promise.all([
+                    this.prisma.enrollment.findMany({
+                        where: { formationId },
+                        skip,
+                        take: limit,
+                        orderBy: { enrolledAt: 'desc' }
+                    }),
+                    this.prisma.enrollment.count({ where: { formationId } })
+                ]);
 
-        return {
-            enrollments: enrollments as any,
-            total
-        };
+                return {
+                    enrollments: enrollments as any,
+                    total
+                };
+            },
+            { enrollments: [], total: 0 },
+            3,
+            `findByFormation:${formationId}`
+        );
     }
 
     public async findByPaymentStatus(
@@ -149,82 +176,105 @@ export class EnrollmentRepositoryPrisma implements EnrollmentGateway {
         page: number = 1,
         limit: number = 20
     ): Promise<{ enrollments: EnrollmentData[]; total: number }> {
-        const skip = (page - 1) * limit;
-        
-        const [enrollments, total] = await Promise.all([
-            this.prisma.enrollment.findMany({
-                where: { paymentStatus: paymentStatus as any },
-                skip,
-                take: limit,
-                orderBy: { enrolledAt: 'desc' },
-                include: {
-                    formation: {
-                        select: { id: true, titre: true }
-                    }
-                }
-            }),
-            this.prisma.enrollment.count({
-                where: { paymentStatus: paymentStatus as any }
-            })
-        ]);
+        return withRetryDefault(
+            async () => {
+                const skip = (page - 1) * limit;
+                
+                const [enrollments, total] = await Promise.all([
+                    this.prisma.enrollment.findMany({
+                        where: { paymentStatus: paymentStatus as any },
+                        skip,
+                        take: limit,
+                        orderBy: { enrolledAt: 'desc' },
+                        include: {
+                            formation: {
+                                select: { id: true, titre: true }
+                            }
+                        }
+                    }),
+                    this.prisma.enrollment.count({
+                        where: { paymentStatus: paymentStatus as any }
+                    })
+                ]);
 
-        return {
-            enrollments: enrollments as any,
-            total
-        };
+                return {
+                    enrollments: enrollments as any,
+                    total
+                };
+            },
+            { enrollments: [], total: 0 },
+            3,
+            `findByPaymentStatus:${paymentStatus}`
+        );
     }
 
     public async updateStatus(enrollmentId: string, status: string, reason?: string): Promise<EnrollmentData> {
-        const data: any = { status: status as any };
-        
-        if (status === "COMPLETED") {
-            data.completedAt = new Date();
-        } else if (status === "CANCELLED") {
-            data.cancelledAt = new Date();
-            data.cancelledReason = reason ?? null;
-        } else if (status === "SUSPENDED") {
-            data.suspendedAt = new Date();
-            data.suspendedReason = reason ?? null;
-        }
-        
-        const updated = await this.prisma.enrollment.update({
-            where: { id: enrollmentId },
-            data
-        });
-        
-        return this.toDomain(updated) as any;
+        return withRetry(async () => {
+            const data: any = { status: status as any };
+            
+            if (status === "COMPLETED") {
+                data.completedAt = new Date();
+            } else if (status === "CANCELLED") {
+                data.cancelledAt = new Date();
+                data.cancelledReason = reason ?? null;
+            } else if (status === "SUSPENDED") {
+                data.suspendedAt = new Date();
+                data.suspendedReason = reason ?? null;
+            }
+            
+            const updated = await this.prisma.enrollment.update({
+                where: { id: enrollmentId },
+                data
+            });
+            
+            return this.toDomain(updated) as any;
+        }, 3, `updateStatus:${enrollmentId}`);
     }
 
     public async cancel(userId: string, formationId: string, reason?: string): Promise<void> {
-        await this.prisma.enrollment.updateMany({
-            where: { userId, formationId },
-            data: {
-                status: "CANCELLED" as any,
-                cancelledAt: new Date(),
-                cancelledReason: reason ?? null
-            }
-        });
+        return withRetry(async () => {
+            await this.prisma.enrollment.updateMany({
+                where: { userId, formationId },
+                data: {
+                    status: "CANCELLED" as any,
+                    cancelledAt: new Date(),
+                    cancelledReason: reason ?? null
+                }
+            });
+        }, 3, `cancel:${userId.substring(0, 8)}`);
     }
 
     public async isEnrolled(userId: string, formationId: string): Promise<boolean> {
-        const count = await this.prisma.enrollment.count({
-            where: {
-                userId,
-                formationId,
-                status: { not: "CANCELLED" as any }
-            }
-        });
-        return count > 0;
+        return withRetryDefault(
+            async () => {
+                const count = await this.prisma.enrollment.count({
+                    where: {
+                        userId,
+                        formationId,
+                        status: { not: "CANCELLED" as any }
+                    }
+                });
+                return count > 0;
+            },
+            false, // Valeur par défaut si erreur
+            2,
+            `isEnrolled:${userId.substring(0, 8)}`
+        );
     }
 
     public async countEnrolledByFormation(formationId: string): Promise<number> {
-        return this.prisma.enrollment.count({
-            where: {
-                formationId,
-                status: { not: "CANCELLED" as any }
-            }
-        });
+        return withRetryDefault(
+            async () => {
+                return this.prisma.enrollment.count({
+                    where: {
+                        formationId,
+                        status: { not: "CANCELLED" as any }
+                    }
+                });
+            },
+            0, // Valeur par défaut si erreur
+            2,
+            `countEnrolledByFormation:${formationId}`
+        );
     }
-
-    
 }

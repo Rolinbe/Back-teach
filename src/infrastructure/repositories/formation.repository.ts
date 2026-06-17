@@ -11,6 +11,7 @@ import {
 import { Formation } from "../../domain/entities/Formation.js";
 import type { FormationGateway, FormationQueryFilters } from "../../domain/gateways/formation.gateway.js";
 import type { PaginatedResult } from "../../shared/constant.js";
+import { withRetry, withRetrySilent, withRetryDefault } from "./prisma.util.js";
 
 export class FormationRepositoryPrisma implements FormationGateway {
   private constructor(private readonly prisma: PrismaClient) {}
@@ -19,7 +20,7 @@ export class FormationRepositoryPrisma implements FormationGateway {
     return new FormationRepositoryPrisma(prisma);
   }
 
-  private toPersistence(formation: Formation) {
+ private toPersistence(formation: Formation) {
     return {
       id: formation.id,
       titre: formation.titre,
@@ -43,7 +44,7 @@ export class FormationRepositoryPrisma implements FormationGateway {
     };
   }
 
-  private toDomain(raw: any): Formation {
+private toDomain(raw: any): Formation {
     return Formation.reconstitute({
       id: raw.id,
       titre: raw.titre,
@@ -67,195 +68,214 @@ export class FormationRepositoryPrisma implements FormationGateway {
       updatedAt: raw.updatedAt,
     });
   }
+  // ─────────────────────────────────────────
+  // MÉTHODES AVEC RETRY
+  // ─────────────────────────────────────────
 
   public async save(formation: Formation): Promise<Formation> {
-    const created = await this.prisma.formation.create({
-      data: this.toPersistence(formation),
-    });
-    return this.toDomain(created);
+    return withRetry(async () => {
+      const created = await this.prisma.formation.create({
+       data: this.toPersistence(formation),
+      });
+      return this.toDomain(created);
+    }, 3, `save:${formation.titre.substring(0, 20)}`);
   }
 
   public async findById(id: string): Promise<Formation | null> {
-    const formation = await this.prisma.formation.findUnique({
-      where: { id },
-      include: {
-        modules: {
-          include: {
-            cours: {
-              include: {
-                support: true,
+    return withRetrySilent(async () => {
+      const formation = await this.prisma.formation.findUnique({
+        where: { id },
+        include: {
+          modules: {
+            include: {
+              cours: {
+                include: {
+                  support: true,
+                },
               },
             },
           },
         },
-      },
-    });
-    return formation ? this.toDomain(formation) : null;
+      });
+      return formation ? this.toDomain(formation) : null;
+    }, 3, `findById:${id}`);
   }
 
   public async findByIdAndVolet(id: string, volet: Volet): Promise<Formation | null> {
-    const formation = await this.prisma.formation.findFirst({
-      where: {
-        id,
-        volet,
-        statut: FormationStatus.PUBLIE,
-      },
-      include: {
-        modules: {
-          where: { estGratuit: true },
-          include: {
-            cours: {
-              where: { estGratuit: true },
-              include: { support: true },
+    return withRetrySilent(async () => {
+      const formation = await this.prisma.formation.findFirst({
+        where: {
+          id,
+          volet,
+          statut: FormationStatus.PUBLIE,
+        },
+        include: {
+          modules: {
+            where: { estGratuit: true },
+            include: {
+              cours: {
+                where: { estGratuit: true },
+                include: { support: true },
+              },
             },
           },
         },
-      },
-    });
-    return formation ? this.toDomain(formation) : null;
+      });
+      return formation ? this.toDomain(formation) : null;
+    }, 3, `findByIdAndVolet:${id}`);
   }
 
   public async update(formation: Formation): Promise<Formation> {
-    // ✅ Correction du typo: rectificationReason (pas rectificationReaason)
-    const updated = await this.prisma.formation.update({
-      where: { id: formation.id },
-      data: {
-        titre: formation.titre,
-        description: formation.description,
-        objectifs: formation.objectifs,
-        volet: formation.volet as Volet,
-        niveau: formation.niveau as FormationNiveau,
-        statut: formation.statut as FormationStatus,
-        dureeEstimee: formation.dureeEstimee,
-        imageUrl: formation.imageUrl ?? null,
-        previewUrl: formation.previewUrl ?? null,
-        validateurId: formation.validateurId ?? null,
-        dateValidation: formation.dateValidation ?? null,
-        totalInscrits: formation.totalInscrits,
-        noteMoyenne: formation.noteMoyenne ?? null,
-        // rectificationReason: formation.rectificationReason ?? null,  // ✅ Correction du nom
-        // archiveReason: formation.archiveReason ?? null,
-        updatedAt: new Date(),
-      },
-    });
-    return this.toDomain(updated);
+    return withRetry(async () => {
+      const updated = await this.prisma.formation.update({
+        where: { id: formation.id },
+        data: {
+          titre: formation.titre,
+          description: formation.description,
+          objectifs: formation.objectifs,
+          volet: formation.volet as Volet,
+          niveau: formation.niveau as FormationNiveau,
+          statut: formation.statut as FormationStatus,
+          dureeEstimee: formation.dureeEstimee,
+          imageUrl: formation.imageUrl ?? null,
+          previewUrl: formation.previewUrl ?? null,
+          validateurId: formation.validateurId ?? null,
+          dateValidation: formation.dateValidation ?? null,
+          totalInscrits: formation.totalInscrits,
+          noteMoyenne: formation.noteMoyenne ?? null,
+          // rectificationReason: formation.rectificationReason,
+          // archiveReason: formation.archiveReason,
+          updatedAt: new Date(),
+        },
+      });
+      return this.toDomain(updated);
+    }, 3, `update:${formation.id}`);
   }
 
   public async delete(id: string): Promise<void> {
-    await this.prisma.formation.delete({ where: { id } });
+    return withRetry(async () => {
+      await this.prisma.formation.delete({ where: { id } });
+    }, 3, `delete:${id}`);
   }
 
   public async findAll(filters: FormationQueryFilters = {}): Promise<PaginatedResult<Formation>> {
-    const {
-      volet,
-      niveau,
-      search,
-      statut,
-      page = 1,
-      limit = 12,
-      sortBy = "createdAt",
-      sortOrder = "desc",
-    } = filters;
+    return withRetry(async () => {
+      const {
+        volet,
+        niveau,
+        search,
+        statut,
+        page = 1,
+        limit = 12,
+        sortBy = "createdAt",
+        sortOrder = "desc",
+      } = filters;
 
-    const skip = (page - 1) * limit;
-    const where: Prisma.FormationWhereInput = {
-      ...(volet && { volet }),
-      ...(statut && { statut }),
-      ...(niveau && { niveau }),
-      ...(search && {
-        OR: [
-          { titre: { contains: search, mode: "insensitive" } },
-          { description: { contains: search, mode: "insensitive" } },
-        ],
-      }),
-    };
+      const skip = (page - 1) * limit;
+      const where: Prisma.FormationWhereInput = {
+        ...(volet && { volet }),
+        ...(statut && { statut }),
+        ...(niveau && { niveau }),
+        ...(search && {
+          OR: [
+            { titre: { contains: search, mode: "insensitive" } },
+            { description: { contains: search, mode: "insensitive" } },
+          ],
+        }),
+      };
 
-    const [data, total] = await Promise.all([
-      this.prisma.formation.findMany({
-        where,
-        skip,
-        take: limit,
-        orderBy: { [sortBy]: sortOrder },
-        include: {
-          modules: true,
-        },
-      }),
-      this.prisma.formation.count({ where }),
-    ]);
+      const [data, total] = await Promise.all([
+        this.prisma.formation.findMany({
+          where,
+          skip,
+          take: limit,
+          orderBy: { [sortBy]: sortOrder },
+          include: {
+            modules: true,
+          },
+        }),
+        this.prisma.formation.count({ where }),
+      ]);
 
-    return {
-      data: data.map((f) => this.toDomain(f)),
-      total,
-      page,
-      limit,
-      totalPages: Math.ceil(total / limit),
-      hasNextPage: page * limit < total,
-      hasPrevPage: page > 1,
-    };
+      return {
+        data: data.map((f) => this.toDomain(f)),
+        total,
+        page,
+        limit,
+        totalPages: Math.ceil(total / limit),
+        hasNextPage: page * limit < total,
+        hasPrevPage: page > 1,
+      };
+    }, 3, 'findAll');
   }
 
   public async findPublishedByVolet(
     volet: Volet,
     filters: Partial<FormationQueryFilters> = {}
   ): Promise<PaginatedResult<Formation>> {
-    const {
-      niveau,
-      search,
-      page = 1,
-      limit = 12,
-      sortBy = "createdAt",
-      sortOrder = "desc",
-    } = filters;
+    return withRetry(async () => {
+      const {
+        niveau,
+        search,
+        page = 1,
+        limit = 12,
+        sortBy = "createdAt",
+        sortOrder = "desc",
+      } = filters;
 
-    const skip = (page - 1) * limit;
-    const where: Prisma.FormationWhereInput = {
-      volet,
-      statut: FormationStatus.PUBLIE,
-      ...(niveau && { niveau }),
-      ...(search && {
-        OR: [
-          { titre: { contains: search, mode: "insensitive" } },
-          { description: { contains: search, mode: "insensitive" } },
-        ],
-      }),
-    };
+      const skip = (page - 1) * limit;
+      const where: Prisma.FormationWhereInput = {
+        volet,
+        statut: FormationStatus.PUBLIE,
+        ...(niveau && { niveau }),
+        ...(search && {
+          OR: [
+            { titre: { contains: search, mode: "insensitive" } },
+            { description: { contains: search, mode: "insensitive" } },
+          ],
+        }),
+      };
 
-    const [data, total] = await Promise.all([
-      this.prisma.formation.findMany({
-        where,
-        skip,
-        take: limit,
-        orderBy: { [sortBy]: sortOrder },
-        include: {
-          modules: true,
-        },
-      }),
-      this.prisma.formation.count({ where }),
-    ]);
+      const [data, total] = await Promise.all([
+        this.prisma.formation.findMany({
+          where,
+          skip,
+          take: limit,
+          orderBy: { [sortBy]: sortOrder },
+          include: {
+            modules: true,
+          },
+        }),
+        this.prisma.formation.count({ where }),
+      ]);
 
-    return {
-      data: data.map((f) => this.toDomain(f)),
-      total,
-      page,
-      limit,
-      totalPages: Math.ceil(total / limit),
-      hasNextPage: page * limit < total,
-      hasPrevPage: page > 1,
-    };
+      return {
+        data: data.map((f) => this.toDomain(f)),
+        total,
+        page,
+        limit,
+        totalPages: Math.ceil(total / limit),
+        hasNextPage: page * limit < total,
+        hasPrevPage: page > 1,
+      };
+    }, 3, `findPublishedByVolet:${volet}`);
   }
 
   public async incrementerInscrits(formationId: string): Promise<void> {
-    await this.prisma.formation.update({
-      where: { id: formationId },
-      data: { totalInscrits: { increment: 1 } },
-    });
+    return withRetry(async () => {
+      await this.prisma.formation.update({
+        where: { id: formationId },
+        data: { totalInscrits: { increment: 1 } },
+      });
+    }, 3, `incrementerInscrits:${formationId}`);
   }
 
-
   public async updateNombreModules(formationId: string, nombreModules: number): Promise<void> {
-    // await this.prisma.formation.update({
-    //   where: { id: formationId },
-    //   data: {nombreModules}
-    // });
+    return withRetry(async () => {
+      await this.prisma.formation.update({
+        where: { id: formationId },
+        data: { nombreModules },
+      });
+    }, 3, `updateNombreModules:${formationId}`);
   }
 }

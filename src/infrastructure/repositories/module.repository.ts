@@ -1,3 +1,5 @@
+// src/infrastructure/repositories/module.repository.ts
+
 import type { Prisma, PrismaClient } from "@prisma/client";
 
 import type {
@@ -7,6 +9,7 @@ import type {
 
 import { Module } from "../../domain/entities/Module.js";
 import { PaginatedResult } from "../../shared/constant.js";
+import { withRetry, withRetrySilent, withRetryDefault } from "./prisma.util.js";
 
 export class ModuleRepositoryPrisma implements ModuleGateway {
   private constructor(private readonly prisma: PrismaClient) {}
@@ -48,94 +51,127 @@ export class ModuleRepositoryPrisma implements ModuleGateway {
     });
   }
 
+  // ─────────────────────────────────────────
+  // MÉTHODES AVEC RETRY
+  // ─────────────────────────────────────────
+
   public async save(module: Module): Promise<Module> {
-    const created = await this.prisma.module.create({
-      data: this.toPersistence(module),
-      include: { _count: { select: { cours: true } } },
-    });
-    return this.toDomain(created);
+    return withRetry(async () => {
+      const created = await this.prisma.module.create({
+        data: this.toPersistence(module),
+        include: { _count: { select: { cours: true } } },
+      });
+      return this.toDomain(created);
+    }, 3, `save:${module.titre.substring(0, 20)}`);
   }
 
   public async findById(id: string): Promise<Module | null> {
-    const module = await this.prisma.module.findUnique({
-      where: { id },
-      include: { _count: { select: { cours: true } } },
-    });
-    return module ? this.toDomain(module) : null;
+    return withRetrySilent(async () => {
+      const module = await this.prisma.module.findUnique({
+        where: { id },
+        include: { _count: { select: { cours: true } } },
+      });
+      return module ? this.toDomain(module) : null;
+    }, 3, `findById:${id}`);
   }
 
   public async findByFormationId(formationId: string): Promise<Module[]> {
-    const modules = await this.prisma.module.findMany({
-      where: { formationId },
-      orderBy: { ordre: "asc" },
-      include: { _count: { select: { cours: true } } },
-    });
-    return modules.map((m) => this.toDomain(m));
+    return withRetryDefault(
+      async () => {
+        const modules = await this.prisma.module.findMany({
+          where: { formationId },
+          orderBy: { ordre: "asc" },
+          include: { _count: { select: { cours: true } } },
+        });
+        return modules.map((m) => this.toDomain(m));
+      },
+      [],
+      3,
+      `findByFormationId:${formationId}`
+    );
   }
 
   public async findByIdAndFormation(id: string, formationId: string): Promise<Module | null> {
-    const module = await this.prisma.module.findFirst({
-      where: { id, formationId },
-      include: { _count: { select: { cours: true } } },
-    });
-    return module ? this.toDomain(module) : null;
+    return withRetrySilent(async () => {
+      const module = await this.prisma.module.findFirst({
+        where: { id, formationId },
+        include: { _count: { select: { cours: true } } },
+      });
+      return module ? this.toDomain(module) : null;
+    }, 3, `findByIdAndFormation:${id}`);
   }
 
   public async update(module: Module): Promise<Module> {
-    const updated = await this.prisma.module.update({
-      where: { id: module.id },
-      data: {
-        titre: module.titre,
-        description: module.description,
-        ordre: module.ordre,
-        duree: module.duree,
-        prerequisIds: module.prerequisIds,
-        estGratuit: module.estGratuit,
-        image: module.image ?? null,
-        updatedAt: new Date(),
-      },
-      include: { _count: { select: { cours: true } } },
-    });
-    return this.toDomain(updated);
+    return withRetry(async () => {
+      const updated = await this.prisma.module.update({
+        where: { id: module.id },
+        data: {
+          titre: module.titre,
+          description: module.description,
+          ordre: module.ordre,
+          duree: module.duree,
+          prerequisIds: module.prerequisIds,
+          estGratuit: module.estGratuit,
+          image: module.image ?? null,
+          updatedAt: new Date(),
+        },
+        include: { _count: { select: { cours: true } } },
+      });
+      return this.toDomain(updated);
+    }, 3, `update:${module.id}`);
   }
 
   public async delete(id: string): Promise<void> {
-    await this.prisma.module.delete({ where: { id } });
+    return withRetry(async () => {
+      await this.prisma.module.delete({ where: { id } });
+    }, 3, `delete:${id}`);
   }
 
   public async findAll(filters: ModuleQueryFilters = {}): Promise<PaginatedResult<Module>> {
-    const { formationId, search, page = 1, limit = 20, ordre } = filters;
-    const skip = (page - 1) * limit;
-    const where: Prisma.ModuleWhereInput = {
-      ...(formationId && { formationId }),
-      ...(ordre && { ordre }),
-      ...(search && { titre: { contains: search, mode: "insensitive" } }),
-    };
+    return withRetry(async () => {
+      const { formationId, search, page = 1, limit = 20, ordre } = filters;
+      const skip = (page - 1) * limit;
+      const where: Prisma.ModuleWhereInput = {
+        ...(formationId && { formationId }),
+        ...(ordre && { ordre }),
+        ...(search && { titre: { contains: search, mode: "insensitive" } }),
+      };
 
-    const [data, total] = await Promise.all([
-      this.prisma.module.findMany({
-        where,
-        skip,
-        take: limit,
-        orderBy: { ordre: "asc" },
-        include: { _count: { select: { cours: true } } },
-      }),
-      this.prisma.module.count({ where }),
-    ]);
+      const [data, total] = await Promise.all([
+        this.prisma.module.findMany({
+          where,
+          skip,
+          take: limit,
+          orderBy: { ordre: "asc" },
+          include: { _count: { select: { cours: true } } },
+        }),
+        this.prisma.module.count({ where }),
+      ]);
 
-    return {
-      data: data.map((m) => this.toDomain(m)),
-      total,
-      page,
-      limit,
-      totalPages: Math.ceil(total / limit),
-      hasNextPage: page * limit < total,
-      hasPrevPage: page > 1,
-    };
+      return {
+        data: data.map((m) => this.toDomain(m)),
+        total,
+        page,
+        limit,
+        totalPages: Math.ceil(total / limit),
+        hasNextPage: page * limit < total,
+        hasPrevPage: page > 1,
+      };
+    }, 3, 'findAll');
   }
 
   public async updateNombreCours(moduleId: string, nombreCours: number): Promise<void> {
     // Le nombre de cours est calculé via _count, pas besoin de stocker
     // Cette méthode peut être utilisée pour des validations supplémentaires
+    // Ajout d'un log pour tracer l'appel
+    console.log(`📊 updateNombreCours appelé pour module ${moduleId} avec valeur ${nombreCours}`);
+    
+    // Optionnel : si vous voulez stocker cette information dans un champ dédié
+    // return withRetry(async () => {
+    //   await this.prisma.module.update({
+    //     where: { id: moduleId },
+    //     data: { nombreCours },
+    //   });
+    // }, 2, `updateNombreCours:${moduleId}`);
   }
 }

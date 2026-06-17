@@ -1,104 +1,11 @@
-// import type {
-//     JwtGateway
-// } from "../../domain/gateways/jwt.gateway.js";
-
-// import type {
-//     RedisGateway
-// } from "../../domain/gateways/redis.gateway.js";
-
-// import {
-//     hashToken
-// } from "../../infrastructure/security/token.utils.js";
-
-// export class RefreshUsecase {
-
-//     private constructor(
-//         private readonly jwtGateway: JwtGateway,
-//         // private readonly redis: RedisGateway
-//     ) {}
-
-//     public static create(
-//         jwtGateway: JwtGateway,
-//         // redis: RedisGateway
-//     ) {
-
-//         return new RefreshUsecase(
-//             jwtGateway
-//             // redis
-//         );
-//     }
-
-//     public async execute(
-//         refreshToken: string
-//     ) {
-
-//         const payload =
-//             this.jwtGateway
-//                 .verifyRefreshToken<any>(
-//                     refreshToken
-//                 );
-
-//         // const storedHash =
-//         //     await this.redis.get(
-//         //         `session:${payload.sub}`
-//         //     );
-
-//         // if (!storedHash) {
-
-//         //     throw new Error(
-//         //         "Session expired"
-//         //     );
-//         // }
-
-//         // if (
-//         //     storedHash !==
-//         //     hashToken(refreshToken)
-//         // ) {
-
-//         //     throw new Error(
-//         //         "Token reuse detected"
-//         //     );
-//         // }
-
-//         const newPayload = {
-
-//             sub: payload.sub,
-
-//             email: payload.email,
-
-//             role: payload.role
-//         };
-
-//         const newAccessToken =
-//             this.jwtGateway
-//                 .generateAccessToken(
-//                     newPayload
-//                 );
-
-//         const newRefreshToken =
-//             this.jwtGateway
-//                 .generateRefreshToken(
-//                     newPayload
-//                 );
-
-//         // await this.redis.set(
-//         //     `session:${payload.sub}`,
-//         //     hashToken(newRefreshToken),
-//         //     7 * 24 * 60 * 60
-//         // );
-
-//         return {
-//             accessToken: newAccessToken,
-//             refreshToken: newRefreshToken
-//         };
-//     }
-// }
-
 // src/usecases/auth_usecase/refresh.usecase.ts
 import crypto from "crypto";
 import type { JwtGateway } from "../../domain/gateways/jwt.gateway.js";
 import type { RefreshTokenGateway } from "../../domain/gateways/refresh.gateway.js";
 import { hashToken } from "../../infrastructure/security/token.utils.js";
+
+// ✅ Période de grâce pour éviter les erreurs en développement
+const GRACE_PERIOD_MS = 30000; // 30 secondes
 
 export class RefreshUsecase {
     private constructor(
@@ -114,7 +21,9 @@ export class RefreshUsecase {
     }
 
     public async execute(refreshToken: string) {
+        // ============================================================
         // 1. Vérifier et décoder le refresh token
+        // ============================================================
         let payload;
         try {
             payload = this.jwtGateway.verifyRefreshToken<any>(refreshToken);
@@ -129,38 +38,79 @@ export class RefreshUsecase {
             throw new Error("Invalid refresh token payload");
         }
 
-        // 2. Vérifier en base
+        // ============================================================
+        // 2. Rechercher le token en base
+        // ============================================================
         const tokenHash = hashToken(refreshToken);
-        const storedToken = await this.refreshTokenGateway.findByTokenHash(tokenHash);
+        let storedToken = await this.refreshTokenGateway.findByTokenHash(tokenHash);
 
+        // ✅ Si le token n'est pas trouvé, vérifier s'il a été révoqué récemment
+        let isGracePeriod = false;
+        
         if (!storedToken) {
-            throw new Error("Refresh token not found");
+            // ✅ Vérifier dans les tokens révoqués (période de grâce)
+            const revokedToken = await this.refreshTokenGateway.findRevokedByHash(tokenHash);
+            if (revokedToken) {
+                const timeSinceRevocation = Date.now() - revokedToken.revokedAt!.getTime();
+                if (timeSinceRevocation < GRACE_PERIOD_MS) {
+                    console.log(`🔄 Grace period: token révoqué il y a ${timeSinceRevocation}ms, accepté`);
+                    isGracePeriod = true;
+                    storedToken = revokedToken;
+                    // ✅ Mettre à jour le payload avec les données du token révoqué
+                    payload = { 
+                        sub: revokedToken.userId, 
+                        sid: revokedToken.sessionId 
+                    };
+                } else {
+                    console.warn(`⚠️ Token révoqué depuis ${timeSinceRevocation}ms, hors période de grâce`);
+                    throw new Error("Refresh token has been revoked");
+                }
+            } else {
+                throw new Error("Refresh token not found");
+            }
         }
 
-        // 3. Vérifier si révoqué
-        if (storedToken.revoked) {
-            throw new Error("Refresh token has been revoked");
+        // ✅ Vérifier si révoqué (hors période de grâce)
+        if (storedToken.revoked && !isGracePeriod) {
+            const timeSinceRevocation = storedToken.revokedAt 
+                ? Date.now() - storedToken.revokedAt.getTime() 
+                : Infinity;
+            
+            if (timeSinceRevocation < GRACE_PERIOD_MS) {
+                console.log(`🔄 Grace period: ${timeSinceRevocation}ms < ${GRACE_PERIOD_MS}ms, token accepté`);
+                isGracePeriod = true;
+            } else {
+                console.warn(`⚠️ Token révoqué depuis ${timeSinceRevocation}ms, refusé`);
+                throw new Error("Refresh token has been revoked");
+            }
         }
 
-        // 4. Vérifier l'expiration
+        // ✅ Vérifier l'expiration
         if (storedToken.expiresAt < new Date()) {
             await this.refreshTokenGateway.revoke(storedToken.id, "Token expired");
             throw new Error("Refresh token expired");
         }
 
-        // 5. Vérifier la correspondance session
+        // ✅ Vérifier la correspondance session (sécurité)
         if (storedToken.userId !== payload.sub || storedToken.sessionId !== payload.sid) {
+            console.warn('⚠️ Session mismatch - possible token reuse attack?');
             throw new Error("Invalid session");
         }
 
-        // 6. Mettre à jour la date de dernière utilisation
+        // ============================================================
+        // 3. Mettre à jour le token
+        // ============================================================
         await this.refreshTokenGateway.updateLastUsed(storedToken.id);
 
-        // 7. ROTATION DU TOKEN : révoquer l'ancien
+        // ✅ Rotation : Révoquer l'ancien token (avec timestamp)
         await this.refreshTokenGateway.revoke(storedToken.id, "Rotated on refresh");
 
-        // 8. Générer de nouveaux tokens avec NOUVEAU sessionId
-        const newSessionId = crypto.randomUUID();
+        // ============================================================
+        // 4. Générer de nouveaux tokens
+        // ============================================================
+        // ✅ En période de grâce, on garde le même sessionId
+        const newSessionId = isGracePeriod ? payload.sid : crypto.randomUUID();
+        
         const newPayload = {
             sub: payload.sub,
             email: payload.email,
@@ -172,33 +122,32 @@ export class RefreshUsecase {
         const newRefreshToken = this.jwtGateway.generateRefreshToken(newPayload);
         const newTokenHash = hashToken(newRefreshToken);
 
-        // 9. Stocker le nouveau refresh token
-      // Dans refresh.usecase.ts - Version corrigée
-// 9. Stocker le nouveau refresh token
-// 9. Stocker le nouveau refresh token
-const newTokenData: any = {
-    id: crypto.randomUUID(),
-    tokenHash: newTokenHash,
-    userId: payload.sub,
-    sessionId: newSessionId,
-    expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
-    revoked: false,
-    revokedAt: null,
-    revokedReason: null,
-    lastUsedAt: new Date()
-};
+        // ============================================================
+        // 5. Stocker le nouveau refresh token
+        // ============================================================
+        const newTokenData: any = {
+            id: crypto.randomUUID(),
+            tokenHash: newTokenHash,
+            userId: payload.sub,
+            sessionId: newSessionId,
+            expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+            revoked: false,
+            revokedAt: null,
+            revokedReason: null,
+            lastUsedAt: new Date()
+        };
 
-// Ajouter deviceInfo seulement si défini
-if (storedToken.deviceInfo !== undefined && storedToken.deviceInfo !== null) {
-    newTokenData.deviceInfo = storedToken.deviceInfo;
-}
+        // ✅ Conserver les métadonnées si disponibles
+        if (storedToken.deviceInfo !== undefined && storedToken.deviceInfo !== null) {
+            newTokenData.deviceInfo = storedToken.deviceInfo;
+        }
+        if (storedToken.ipAddress !== undefined && storedToken.ipAddress !== null) {
+            newTokenData.ipAddress = storedToken.ipAddress;
+        }
 
-// Ajouter ipAddress seulement si défini
-if (storedToken.ipAddress !== undefined && storedToken.ipAddress !== null) {
-    newTokenData.ipAddress = storedToken.ipAddress;
-}
+        await this.refreshTokenGateway.save(newTokenData);
 
-await this.refreshTokenGateway.save(newTokenData);
+        console.log(`✅ Refresh réussi - User: ${payload.sub}, Session: ${newSessionId}, Grace: ${isGracePeriod}`);
 
         return {
             accessToken: newAccessToken,

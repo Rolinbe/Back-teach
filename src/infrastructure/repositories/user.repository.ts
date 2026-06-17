@@ -3,6 +3,7 @@
 import { PrismaClient, Role, AccountStatus, Volet } from "@prisma/client";
 import { User } from "../../domain/entities/User.js";
 import type { UserGateway, UserQueryFilters, PaginatedUsersResult } from "../../domain/gateways/user_gateway.js";
+import { withRetry, withRetrySilent, withRetryDefault } from "./prisma.util.js";
 
 export class UserRepositoryPrisma implements UserGateway {
     private constructor(private readonly prisma: PrismaClient) {}
@@ -12,85 +13,142 @@ export class UserRepositoryPrisma implements UserGateway {
     }
 
     async emailExist(email: string): Promise<boolean> {
-        const user = await this.prisma.user.findUnique({
-            where: { email: email.toLowerCase() },
-            select: { id: true }
-        });
-        return user !== null;
+        return withRetry(async () => {
+            const user = await this.prisma.user.findUnique({
+                where: { email: email.toLowerCase() },
+                select: { id: true }
+            });
+            return user !== null;
+        }, 3, `emailExist:${email}`);
     }
 
     async update(user: User): Promise<User> {
-        const updatedUser = await this.prisma.user.update({
-            where: { id: user.id },
-            data: this.toPersistence(user)
-        });
-        return User.reconstitute(this.toDomain(updatedUser));
+        return withRetry(async () => {
+            const updatedUser = await this.prisma.user.update({
+                where: { id: user.id },
+                data: this.toPersistence(user)
+            });
+            return User.reconstitute(this.toDomain(updatedUser));
+        }, 3, `update:${user.id}`);
     }
 
     async findByEmailVerificationToken(token: string): Promise<User | null> {
-        const user = await this.prisma.user.findFirst({
-            where: { emailVerifToken: token }
-        });
-        return user ? User.reconstitute(this.toDomain(user)) : null;
+        return withRetrySilent(async () => {
+            const user = await this.prisma.user.findFirst({
+                where: { emailVerifToken: token }
+            });
+            return user ? User.reconstitute(this.toDomain(user)) : null;
+        }, 3, `findByEmailVerificationToken`);
     }
 
     async findByPasswordResetToken(token: string): Promise<User | null> {
-        const user = await this.prisma.user.findFirst({
-            where: { 
-                resetPassToken: token,
-                resetPassExpires: { gt: new Date() }
-            }
-        });
-        return user ? User.reconstitute(this.toDomain(user)) : null;
+        return withRetrySilent(async () => {
+            const user = await this.prisma.user.findFirst({
+                where: { 
+                    resetPassToken: token,
+                    resetPassExpires: { gt: new Date() }
+                }
+            });
+            return user ? User.reconstitute(this.toDomain(user)) : null;
+        }, 3, `findByPasswordResetToken`);
     }
 
-    // ✅ CORRECTION : Méthode findAll avec filtres optionnels
     async findAll(
         page: number = 1, 
         limit: number = 10, 
         filters: UserQueryFilters = {}
     ): Promise<PaginatedUsersResult> {
-        const skip = (page - 1) * limit;
-        const { search, role, statut, volet, sortBy = "createdAt", sortOrder = "desc" } = filters;
+        return withRetry(async () => {
+            const skip = (page - 1) * limit;
+            const { search, role, statut, volet, sortBy = "createdAt", sortOrder = "desc" } = filters;
 
-        const where: any = {};
+            const where: any = {};
 
-        if (search) {
-            where.OR = [
-                { nom: { contains: search, mode: "insensitive" } },
-                { prenom: { contains: search, mode: "insensitive" } },
-                { email: { contains: search, mode: "insensitive" } },
-                { pseudo: { contains: search, mode: "insensitive" } }
-            ];
-        }
+            if (search) {
+                where.OR = [
+                    { nom: { contains: search, mode: "insensitive" } },
+                    { prenom: { contains: search, mode: "insensitive" } },
+                    { email: { contains: search, mode: "insensitive" } },
+                    { pseudo: { contains: search, mode: "insensitive" } }
+                ];
+            }
 
-        if (role) where.role = role;
-        if (statut) where.statut = statut;
-        if (volet) where.volet = volet;
+            if (role) where.role = role;
+            if (statut) where.statut = statut;
+            if (volet) where.volet = volet;
 
-        const [users, total] = await Promise.all([
-            this.prisma.user.findMany({
-                where,
-                skip,
-                take: limit,
-                orderBy: { [sortBy]: sortOrder }
-            }),
-            this.prisma.user.count({ where })
-        ]);
+            const [users, total] = await Promise.all([
+                this.prisma.user.findMany({
+                    where,
+                    skip,
+                    take: limit,
+                    orderBy: { [sortBy]: sortOrder }
+                }),
+                this.prisma.user.count({ where })
+            ]);
 
-        return {
-            users: users.map(user => User.reconstitute(this.toDomain(user))),
-            total,
-            page,
-            limit,
-            totalPages: Math.ceil(total / limit)
-        };
+            return {
+                users: users.map(user => User.reconstitute(this.toDomain(user))),
+                total,
+                page,
+                limit,
+                totalPages: Math.ceil(total / limit)
+            };
+        }, 3, 'findAll');
     }
 
     async list(): Promise<User[]> {
-        const users = await this.prisma.user.findMany();
-        return users.map(user => User.reconstitute(this.toDomain(user)));
+        return withRetryDefault(
+            async () => {
+                const users = await this.prisma.user.findMany();
+                return users.map(user => User.reconstitute(this.toDomain(user)));
+            },
+            [],
+            3,
+            'list'
+        );
     }
+
+    async save(user: User): Promise<User> {
+        return withRetry(async () => {
+            const createdUser = await this.prisma.user.create({
+                data: this.toPersistence(user)
+            });
+            return User.reconstitute(this.toDomain(createdUser));
+        }, 3, `save:${user.email}`);
+    }
+
+    async findByEmail(email: string): Promise<User | null> {
+        return withRetrySilent(async () => {
+            const user = await this.prisma.user.findUnique({
+                where: { email: email.toLowerCase() }
+            });
+            if (!user) return null;
+            return User.reconstitute(this.toDomain(user));
+        }, 3, `findByEmail:${email}`);
+    }
+
+    async findById(id: string): Promise<User | null> {
+        return withRetrySilent(async () => {
+            const user = await this.prisma.user.findUnique({
+                where: { id }
+            });
+            if (!user) return null;
+            return User.reconstitute(this.toDomain(user));
+        }, 3, `findById:${id}`);
+    }
+
+    async delete(userId: string): Promise<void> {
+        return withRetry(async () => {
+            await this.prisma.user.delete({
+                where: { id: userId }
+            });
+        }, 3, `delete:${userId}`);
+    }
+
+    // ─────────────────────────────────────────
+    // MÉTHODES PRIVÉES
+    // ─────────────────────────────────────────
 
     private toPersistence(user: User): any {
         return {
@@ -157,34 +215,5 @@ export class UserRepositoryPrisma implements UserGateway {
             volet: prismaUser.volet,
             progressions: prismaUser.progressions || []
         };
-    }
-
-    public async save(user: User): Promise<User> {
-        const createdUser = await this.prisma.user.create({
-            data: this.toPersistence(user)
-        });
-        return User.reconstitute(this.toDomain(createdUser));
-    }
-
-    public async findByEmail(email: string): Promise<User | null> {
-        const user = await this.prisma.user.findUnique({
-            where: { email: email.toLowerCase() }
-        });
-        if (!user) return null;
-        return User.reconstitute(this.toDomain(user));
-    }
-
-    public async findById(id: string): Promise<User | null> {
-        const user = await this.prisma.user.findUnique({
-            where: { id }
-        });
-        if (!user) return null;
-        return User.reconstitute(this.toDomain(user));
-    }
-
-    public async delete(userId: string): Promise<void> {
-        await this.prisma.user.delete({
-            where: { id: userId }
-        });
     }
 }

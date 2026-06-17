@@ -301,22 +301,34 @@ const adminRoute = AdminRoute.create(
         // JOB DE NETTOYAGE (optionnel)
         // ─────────────────────────────
         // Nettoyer les tokens expirés toutes les heures
-        const cleanupJob = async () => {
-            try {
-                const count = await refreshTokenRepository.cleanupExpiredTokens();
-                if (count > 0) {
-                    console.log(`🧹 Cleaned up ${count} expired refresh tokens`);
-                }
-            } catch (error) {
-                console.error("Cleanup job error:", error);
-            }
-        };
+// main.ts
+
+// ✅ Cleanup avec timeout et moins de retries
+const cleanupJob = async () => {
+    try {
+        const timeoutPromise = new Promise((_, reject) => {
+            setTimeout(() => reject(new Error("Cleanup timeout")), 15000);
+        });
         
-        // Exécuter le nettoyage toutes les heures
-        setInterval(cleanupJob, 60 * 60 * 1000);
+        const cleanupPromise = refreshTokenRepository.cleanupExpiredTokens();
+        const count = await Promise.race([cleanupPromise, timeoutPromise]);
         
-        // Exécuter immédiatement au démarrage
-        await cleanupJob();
+        if (typeof count === 'number' && count > 0) {
+            console.log(`🧹 Cleaned up ${count} expired refresh tokens`);
+        }
+    } catch (error) {
+        if ((error as any)?.message === "Cleanup timeout") {
+            console.warn("⚠️ Cleanup timeout, skipping this cycle");
+        } else {
+            console.error("Cleanup job error:", error);
+        }
+    }
+};
+
+// ✅ Exécuter seulement toutes les 6 heures
+setInterval(cleanupJob, 6 * 60 * 60 * 1000);
+
+console.log("✅ Server running, cleanup job scheduled");
 
         // ─────────────────────────────
         // API BOOTSTRAP

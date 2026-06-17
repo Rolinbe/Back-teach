@@ -1,9 +1,8 @@
-// src/usecases/enrollment_usecase/list.pending.payments.usecase.ts
+// src/usecases/enrollment_usecase/list.paiement.pending.usecase.ts
 
 import type { EnrollmentGateway } from "../../domain/gateways/enrollement.gateway.js";
 import type { EnrollmentPaymentInfoDTO } from "../../domain/dtos/enrollement.dtos.js";
 import { PAYMENTSTATUS, PaymentStatus } from "../../shared/constant.js";
-
 
 export interface PendingPaymentsResult {
   payments: EnrollmentPaymentInfoDTO[];
@@ -35,13 +34,14 @@ export class ListPendingPaymentsUseCase {
       limit
     );
 
+    // ✅ CORRECTION : Typer correctement paymentStatus
     const payments: EnrollmentPaymentInfoDTO[] = result.enrollments.map((enrollment) => ({
       id: enrollment.id,
       userId: enrollment.userId,
       formationId: enrollment.formationId,
       formationTitre: enrollment.formation?.titre || "Formation",
       amountPaid: enrollment.amountPaid,
-      paymentStatus: enrollment.paymentStatus,
+      paymentStatus: enrollment.paymentStatus as PaymentStatus, // ✅ Cast explicite
       paymentMethod: enrollment.paymentMethod,
       transactionId: enrollment.transactionId,
       enrolledAt: enrollment.enrolledAt,

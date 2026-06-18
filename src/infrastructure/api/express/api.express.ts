@@ -51,55 +51,98 @@ export class ApiExpress implements Api {
         }));
 
         // ============================================================
-        // 3. 🌐 CORS - Configuration complète pour éviter les 401
+        // 3. 🌐 CORS - CONFIGURATION CORRIGÉE ET ROBUSTE
         // ============================================================
-this.app.use(cors({
-    origin: function (origin, callback) {
-        // Autoriser les requêtes sans origin (ex: appels API)
-        if (!origin) return callback(null, true);
-        
-        // ✅ Définir les origines autorisées avec des valeurs par défaut
-        const allowedOrigins: string[] = [
-            "http://localhost:3000",
-            "http://localhost:3001",
-            "http://localhost:8000",
-            "https://teach-frontend.onrender.com",
-            process.env.FRONTEND_URL,
-            process.env.CLIENT_URL,
-        ].filter((url): url is string => !!url); // ✅ Filtre TypeScript-safe
-        
-        // ✅ En développement, autoriser toutes les origines
-        if (process.env.NODE_ENV === 'development') {
-            return callback(null, true);
-        }
-        
-        // ✅ Vérifier si l'origine est autorisée
-        const isAllowed = allowedOrigins.some(allowed => 
-            origin === allowed || origin.startsWith(allowed)
-        );
-        
-        if (isAllowed) {
-            callback(null, true);
-        } else {
-            console.warn(`⚠️ CORS bloqué pour l'origine: ${origin}`);
-            console.log('📋 Origines autorisées:', allowedOrigins);
-            callback(new Error('Not allowed by CORS'));
-        }
-    },
-    credentials: true,
-    methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
-    allowedHeaders: [
-        'Content-Type',
-        'Authorization',
-        'Accept',
-        'Cookie',
-        'X-Requested-With',
-        'X-CSRF-Token',
-        'X-Token-Refreshed'
-    ],
-    exposedHeaders: ['Set-Cookie', 'Authorization', 'X-Token-Refreshed'],
-    maxAge: 86400,
-}));
+        this.app.use(cors({
+            origin: function (origin, callback) {
+                // ✅ 1. Autoriser les requêtes sans origin (ex: appels serveur, curl)
+                if (!origin) {
+                    return callback(null, true);
+                }
+
+                // ✅ 2. En développement, autoriser TOUTES les origines
+                const isDevelopment = process.env.NODE_ENV === 'development' || 
+                                     process.env.NODE_ENV === 'dev' ||
+                                     !process.env.NODE_ENV;
+
+                if (isDevelopment) {
+                    console.log(`🔓 CORS - Développement: ${origin} autorisé`);
+                    return callback(null, true);
+                }
+
+                // ✅ 3. En production, utiliser une liste d'origines autorisées
+                const allowedOrigins: string[] = [
+                    // Frontends locaux
+                    "http://localhost:3000",
+                    "http://localhost:3001",
+                    "http://localhost:3002",
+                    "http://localhost:3003",
+                    // Backend local
+                    "http://localhost:8000",
+                    "http://localhost:8080",
+                    // Frontends Render
+                    "https://teach-frontend.onrender.com",
+                    "https://teach-frontends.onrender.com",
+                    // Frontends Vercel
+                    "https://teach-frontend.vercel.app",
+                    "https://teach-frontends.vercel.app",
+                    // Domaines personnalisés (variables d'environnement)
+                    process.env.FRONTEND_URL,
+                    process.env.CLIENT_URL,
+                    process.env.NEXT_PUBLIC_APP_URL,
+                    process.env.VERCEL_URL,
+                    // Render URLs par défaut
+                    process.env.RENDER_EXTERNAL_URL,
+                    // Netlify
+                    process.env.NETLIFY_URL,
+                    // Heroku
+                    process.env.HEROKU_APP_NAME ? `https://${process.env.HEROKU_APP_NAME}.herokuapp.com` : null,
+                ]
+                    .filter(Boolean) // Supprimer les valeurs null/undefined
+                    .filter((url): url is string => typeof url === 'string' && url.length > 0); // Garder uniquement les strings non vides
+
+                // ✅ 4. Vérifier si l'origine est autorisée
+                const isAllowed = allowedOrigins.some(allowed => {
+                    if (!allowed) return false;
+                    // Vérification exacte ou par préfixe
+                    return origin === allowed || origin.startsWith(allowed) || allowed.startsWith(origin);
+                });
+
+                if (isAllowed) {
+                    console.log(`✅ CORS - ${origin} autorisé`);
+                    callback(null, true);
+                } else {
+                    console.warn(`⚠️ CORS bloqué pour l'origine: ${origin}`);
+                    console.log('📋 Origines autorisées:', allowedOrigins.filter(Boolean));
+                    callback(new Error('Not allowed by CORS'));
+                }
+            },
+            credentials: true,
+            methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS', 'HEAD'],
+            allowedHeaders: [
+                'Content-Type',
+                'Authorization',
+                'Accept',
+                'Cookie',
+                'X-Requested-With',
+                'X-CSRF-Token',
+                'X-Token-Refreshed',
+                'X-Refresh-Token',
+                'Access-Control-Allow-Origin',
+                'Access-Control-Allow-Credentials',
+                'Origin'
+            ],
+            exposedHeaders: [
+                'Set-Cookie',
+                'Authorization',
+                'X-Token-Refreshed',
+                'X-Refresh-Token',
+                'Access-Control-Allow-Origin'
+            ],
+            maxAge: 86400, // 24 heures
+            preflightContinue: false,
+            optionsSuccessStatus: 204,
+        }));
 
         // ============================================================
         // 4. 📦 BODY PARSER
@@ -184,6 +227,28 @@ this.app.use(cors({
                 return;
             }
             
+            // ✅ Gestion des erreurs de validation
+            if (err.name === 'ValidationError' || err.isJoi) {
+                res.status(400).json({
+                    success: false,
+                    message: err.message || 'Erreur de validation',
+                    code: 'VALIDATION_ERROR',
+                    details: err.details || err.errors
+                });
+                return;
+            }
+            
+            // ✅ Gestion des erreurs de base de données
+            if (err.code === 'ER_DUP_ENTRY' || err.code === '23505') {
+                res.status(409).json({
+                    success: false,
+                    message: 'Ressource déjà existante',
+                    code: 'DUPLICATE_ENTRY'
+                });
+                return;
+            }
+            
+            // ✅ Erreur générique
             res.status(err.status || 500).json({
                 success: false,
                 message: err.message || 'Erreur interne du serveur',
@@ -224,7 +289,7 @@ this.app.use(cors({
 ║   📚  Swagger: http://localhost:${port}/docs                        ║
 ║   🌍  Environment: ${process.env.NODE_ENV || 'development'}           ║
 ║   📦  Compression: Active (level 6)                               ║
-║   🔒  CORS: ${process.env.NODE_ENV === 'development' ? 'Ouvert' : 'Restreint'}   ║
+║   🔒  CORS: ${process.env.NODE_ENV === 'development' ? 'Ouvert (dev)' : 'Restreint (prod)'}   ║
 ║                                                                   ║
 ╚═══════════════════════════════════════════════════════════════════╝
             `);

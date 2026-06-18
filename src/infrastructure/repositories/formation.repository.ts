@@ -158,56 +158,58 @@ private toDomain(raw: any): Formation {
     }, 3, `delete:${id}`);
   }
 
-  public async findAll(filters: FormationQueryFilters = {}): Promise<PaginatedResult<Formation>> {
-    return withRetry(async () => {
-      const {
-        volet,
-        niveau,
-        search,
-        statut,
-        page = 1,
-        limit = 12,
-        sortBy = "createdAt",
-        sortOrder = "desc",
-      } = filters;
+// src/infrastructure/repositories/formation.repository.prisma.ts
 
-      const skip = (page - 1) * limit;
-      const where: Prisma.FormationWhereInput = {
-        ...(volet && { volet }),
-        ...(statut && { statut }),
-        ...(niveau && { niveau }),
-        ...(search && {
-          OR: [
-            { titre: { contains: search, mode: "insensitive" } },
-            { description: { contains: search, mode: "insensitive" } },
-          ],
-        }),
-      };
+public async findAll(filters: FormationQueryFilters = {}): Promise<PaginatedResult<Formation>> {
+  const {
+    volet,
+    niveau,
+    search,
+    statut,
+    createurId,  // ✅ AJOUTÉ
+    page = 1,
+    limit = 12,
+    sortBy = "createdAt",
+    sortOrder = "desc",
+  } = filters;
 
-      const [data, total] = await Promise.all([
-        this.prisma.formation.findMany({
-          where,
-          skip,
-          take: limit,
-          orderBy: { [sortBy]: sortOrder },
-          include: {
-            modules: true,
-          },
-        }),
-        this.prisma.formation.count({ where }),
-      ]);
+  const skip = (page - 1) * limit;
+  const where: Prisma.FormationWhereInput = {
+    ...(volet && { volet }),
+    ...(statut && { statut }),
+    ...(niveau && { niveau }),
+    ...(createurId && { createurId }),  // ✅ FILTRE PAR CRÉATEUR
+    ...(search && {
+      OR: [
+        { titre: { contains: search, mode: "insensitive" } },
+        { description: { contains: search, mode: "insensitive" } },
+      ],
+    }),
+  };
 
-      return {
-        data: data.map((f) => this.toDomain(f)),
-        total,
-        page,
-        limit,
-        totalPages: Math.ceil(total / limit),
-        hasNextPage: page * limit < total,
-        hasPrevPage: page > 1,
-      };
-    }, 3, 'findAll');
-  }
+  const [data, total] = await Promise.all([
+    this.prisma.formation.findMany({
+      where,
+      skip,
+      take: limit,
+      orderBy: { [sortBy]: sortOrder },
+      include: {
+        modules: true,
+      },
+    }),
+    this.prisma.formation.count({ where }),
+  ]);
+
+  return {
+    data: data.map((f) => this.toDomain(f)),
+    total,
+    page,
+    limit,
+    totalPages: Math.ceil(total / limit),
+    hasNextPage: page * limit < total,
+    hasPrevPage: page > 1,
+  };
+}
 
   public async findPublishedByVolet(
     volet: Volet,

@@ -28,6 +28,10 @@ import { ProfileRoute } from "./infrastructure/api/express/routes/user/profil.ro
 import { AdminRoute } from "./infrastructure/api/express/routes/admin/admin.route.js";
 import {seedSystemUsers} from "./startup/seed.js"
 // FORMATION
+
+
+import { ListUserFormationsUseCase } from "./usecases/formation_usecase/list.user.formation.usecase.js";
+import { ListUserFormationsRoute } from "./infrastructure/api/express/routes/formation/list.user.formation.route.js";
 import { FormationRepositoryPrisma } from "./infrastructure/repositories/formation.repository.js";
 import { CreateFormationUseCase } from "./usecases/formation_usecase/create.formation.usecase.js";
 import { CreateFormationRoute } from "./infrastructure/api/express/routes/formation/create.formation.route.js";
@@ -164,8 +168,13 @@ async function main() {
         const deleteModuleUseCase = DeleteModuleUseCase.create(moduleRepository);
         const listmoduleByFormationRoute = ListModulesByFormationRoute.create(listmoduleByFormationUsecase,refreshTokenRepository)
         const deletemoduleroute = DeleteModuleRoute.create(deleteModuleUseCase, refreshTokenRepository);
+        const listUserFormationsUsecase = ListUserFormationsUseCase.create(formationRepository);
 
-
+// ... création de la route
+        const listUserFormationsRoute = ListUserFormationsRoute.create(
+            listUserFormationsUsecase,
+            refreshTokenRepository
+        );
         // ─────────────────────────────
         // USECASES Enrollment
         // ─────────────────────────────
@@ -349,6 +358,7 @@ console.log("✅ Server running, cleanup job scheduled");
             // Formations
             createFormationRoute,
             listFormationRoute,
+            listUserFormationsRoute,
             updateFormationRoute,
             detailFormationRoute,
             deleteFormationRoute,

@@ -5,6 +5,42 @@ import { FormationNiveau, Volet, FormationStatus } from "../../shared/constant";
 // ============================================
 // FORMATION DTOs
 // ============================================
+// src/domain/dtos/formation.dtos.ts
+
+export interface ListUserFormationsQueryDTO {
+  page?: number;
+  limit?: number;
+  search?: string;
+  volet?: string;  // ✅ Changé de Volet à string pour les filtres
+  niveau?: string; // ✅ Changé de FormationNiveau à string
+  statut?: string; // ✅ Changé de FormationStatus à string
+  sortBy?: "createdAt" | "titre" | "volet" | "niveau" | "statut" | "dureeEstimee"; // ✅ Ajout des champs
+  sortOrder?: "asc" | "desc";
+}
+
+export interface ListUserFormationsResponseDTO {
+  formations: {
+    id: string;
+    titre: string;
+    description: string;
+    objectifs: string[];
+    volet: string;      // ✅ string au lieu de Volet
+    niveau: string;     // ✅ string au lieu de FormationNiveau
+    statut: string;     // ✅ string au lieu de FormationStatus
+    dureeEstimee: number;
+    imageUrl: string | null;
+    previewUrl: string | null;
+    totalInscrits: number;
+    noteMoyenne: number | null;
+    nombreModules: number;
+    createdAt: Date;
+    updatedAt: Date;
+  }[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+}
 
 export type CreateFormationInputDTO = {
   titre: string;

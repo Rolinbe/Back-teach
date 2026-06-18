@@ -8,14 +8,19 @@ import {
   PaginatedResult,
 } from "../../shared/constant.js";
 
+// src/domain/gateways/formation.gateway.ts
+
+// src/domain/gateways/formation.gateway.ts
+
 export interface FormationQueryFilters {
   page?: number;
   limit?: number;
   search?: string;
-  volet?: Volet;
-  statut?: FormationStatus;
-  niveau?: FormationNiveau;
-  sortBy?: "createdAt" | "noteMoyenne" | "totalInscrits" | "dureeEstimee" | "titre";
+  volet?: Volet; // ✅ Garder l'enum pour le repository
+  statut?: FormationStatus; // ✅ Garder l'enum pour le repository
+  niveau?: FormationNiveau; // ✅ Garder l'enum pour le repository
+  createurId?: string;
+  sortBy?: "createdAt" | "titre" | "dureeEstimee" | "noteMoyenne" | "totalInscrits"; // ✅ Restreindre aux champs disponibles
   sortOrder?: "asc" | "desc";
 }
 

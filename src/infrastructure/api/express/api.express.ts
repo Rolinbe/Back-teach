@@ -1,4 +1,5 @@
 // src/infrastructure/api/express/api.express.ts
+
 import type { Api } from "../api.js";
 import express, { type Express } from "express";
 import type { Route } from "./routes/route.js";
@@ -8,9 +9,7 @@ import { swaggerSpec } from "../../docs/swagger.js";
 import cookieParser from "cookie-parser";
 import cors from 'cors';
 import helmet from 'helmet';
-// ✅ Import avec gestion des types
 import compression from 'compression';
-import { authMiddleware } from "./middlewares/auth.middleware.js";
 import dotenv from 'dotenv';
 
 dotenv.config();
@@ -23,11 +22,10 @@ export class ApiExpress implements Api {
         this.app = express();
 
         // ============================================================
-        // 1. 🔒 SÉCURITÉ - Helmet (protection des headers)
+        // 1. 🔒 SÉCURITÉ - Helmet
         // ============================================================
         this.app.use(helmet({
             crossOriginResourcePolicy: { policy: "cross-origin" },
-            // ✅ Configurations supplémentaires
             contentSecurityPolicy: {
                 directives: {
                     defaultSrc: ["'self'"],
@@ -39,14 +37,11 @@ export class ApiExpress implements Api {
         }));
 
         // ============================================================
-        // 2. 🔄 COMPRESSION - Gzip pour les réponses (avec options)
+        // 2. 🔄 COMPRESSION
         // ============================================================
         this.app.use(compression({
-            // ✅ Niveau de compression (1-9)
             level: 6,
-            // ✅ Seuil minimum en bytes avant compression
             threshold: 1024,
-            // ✅ Filtre pour ne compresser que certains types
             filter: (req, res) => {
                 if (req.headers['x-no-compression']) {
                     return false;
@@ -56,61 +51,74 @@ export class ApiExpress implements Api {
         }));
 
         // ============================================================
-        // 3. 🌐 CORS - Configuration complète
+        // 3. 🌐 CORS - Configuration complète pour éviter les 401
         // ============================================================
-        this.app.use(cors({
-            origin: function (origin, callback) {
-                if (!origin) return callback(null, true);
-                
-                const allowedOrigins = [
-                    "http://localhost:3000",
-                    "http://localhost:3001",
-                    "http://localhost:8000",
-                    process.env.FRONTEND_URL,
-                    process.env.CLIENT_URL,
-                ].filter(Boolean);
-                
-                const isAllowed = allowedOrigins.includes(origin) || process.env.NODE_ENV === 'development';
-                
-                if (isAllowed) {
-                    callback(null, true);
-                } else {
-                    console.warn(`⚠️ CORS bloqué pour l'origine: ${origin}`);
-                    callback(new Error('Not allowed by CORS'));
-                }
-            },
-            credentials: true,
-            methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
-            allowedHeaders: [
-                'Content-Type',
-                'Authorization',
-                'Accept',
-                'Cookie',
-                'X-Requested-With',
-                'X-CSRF-Token'
-            ],
-            exposedHeaders: ['Set-Cookie', 'Authorization'],
-            maxAge: 86400,
-        }));
+this.app.use(cors({
+    origin: function (origin, callback) {
+        // Autoriser les requêtes sans origin (ex: appels API)
+        if (!origin) return callback(null, true);
+        
+        // ✅ Définir les origines autorisées avec des valeurs par défaut
+        const allowedOrigins: string[] = [
+            "http://localhost:3000",
+            "http://localhost:3001",
+            "http://localhost:8000",
+            "https://teach-frontend.onrender.com",
+            process.env.FRONTEND_URL,
+            process.env.CLIENT_URL,
+        ].filter((url): url is string => !!url); // ✅ Filtre TypeScript-safe
+        
+        // ✅ En développement, autoriser toutes les origines
+        if (process.env.NODE_ENV === 'development') {
+            return callback(null, true);
+        }
+        
+        // ✅ Vérifier si l'origine est autorisée
+        const isAllowed = allowedOrigins.some(allowed => 
+            origin === allowed || origin.startsWith(allowed)
+        );
+        
+        if (isAllowed) {
+            callback(null, true);
+        } else {
+            console.warn(`⚠️ CORS bloqué pour l'origine: ${origin}`);
+            console.log('📋 Origines autorisées:', allowedOrigins);
+            callback(new Error('Not allowed by CORS'));
+        }
+    },
+    credentials: true,
+    methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
+    allowedHeaders: [
+        'Content-Type',
+        'Authorization',
+        'Accept',
+        'Cookie',
+        'X-Requested-With',
+        'X-CSRF-Token',
+        'X-Token-Refreshed'
+    ],
+    exposedHeaders: ['Set-Cookie', 'Authorization', 'X-Token-Refreshed'],
+    maxAge: 86400,
+}));
 
         // ============================================================
-        // 4. 📦 BODY PARSER - Lecture des requêtes
+        // 4. 📦 BODY PARSER
         // ============================================================
         this.app.use(express.json({ limit: '10mb' }));
         this.app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
         // ============================================================
-        // 5. 🍪 COOKIE PARSER - Lecture des cookies
+        // 5. 🍪 COOKIE PARSER
         // ============================================================
         this.app.use(cookieParser());
 
         // ============================================================
-        // 6. 🚦 RATE LIMITER - Protection anti-attaque
+        // 6. 🚦 RATE LIMITER (optionnel)
         // ============================================================
         // this.app.use(rateLimiter);
 
         // ============================================================
-        // 7. 📚 SWAGGER - Documentation interactive
+        // 7. 📚 SWAGGER
         // ============================================================
         this.app.use(
             "/docs",
@@ -126,7 +134,7 @@ export class ApiExpress implements Api {
         );
 
         // ============================================================
-        // 8. 🗺️ ROUTES - Enregistrement des routes
+        // 8. 🗺️ ROUTES
         // ============================================================
         this.addRoutes(routes);
 
@@ -146,6 +154,36 @@ export class ApiExpress implements Api {
         // ============================================================
         this.app.use((err: any, req: any, res: any, next: any) => {
             console.error('❌ Erreur globale:', err);
+            
+            // ✅ Gestion des erreurs CORS
+            if (err.message === 'Not allowed by CORS') {
+                res.status(403).json({
+                    success: false,
+                    message: 'Accès non autorisé par CORS',
+                    code: 'CORS_ERROR'
+                });
+                return;
+            }
+            
+            // ✅ Gestion des erreurs JWT
+            if (err.name === 'JsonWebTokenError') {
+                res.status(401).json({
+                    success: false,
+                    message: 'Token invalide',
+                    code: 'INVALID_TOKEN'
+                });
+                return;
+            }
+            
+            if (err.name === 'TokenExpiredError') {
+                res.status(401).json({
+                    success: false,
+                    message: 'Token expiré',
+                    code: 'TOKEN_EXPIRED'
+                });
+                return;
+            }
+            
             res.status(err.status || 500).json({
                 success: false,
                 message: err.message || 'Erreur interne du serveur',
@@ -154,16 +192,10 @@ export class ApiExpress implements Api {
         });
     }
 
-    // ============================================================
-    // 🏭 FACTORY METHOD - Création d'une instance
-    // ============================================================
     public static create(routes: Route[]) {
         return new ApiExpress(routes);
     }
 
-    // ============================================================
-    // 📍 AJOUT DES ROUTES
-    // ============================================================
     private addRoutes(routes: Route[]) {
         routes.forEach((route) => {
             const path = route.getPath();
@@ -178,14 +210,11 @@ export class ApiExpress implements Api {
                 path,
                 method,
                 middlewares: middlewares.length,
-                hasAuth: middlewares.some(m => m.name === 'authMiddleware')
+                hasAuth: middlewares.some(m => m.name === 'authMiddleware' || m.name === 'authMiddlewareWrapper')
             });
         });
     }
 
-    // ============================================================
-    // 🚀 DÉMARRAGE DU SERVEUR
-    // ============================================================
     public start(port: number) {
         this.app.listen(port, "0.0.0.0", () => {
             console.log(`
@@ -195,6 +224,7 @@ export class ApiExpress implements Api {
 ║   📚  Swagger: http://localhost:${port}/docs                        ║
 ║   🌍  Environment: ${process.env.NODE_ENV || 'development'}           ║
 ║   📦  Compression: Active (level 6)                               ║
+║   🔒  CORS: ${process.env.NODE_ENV === 'development' ? 'Ouvert' : 'Restreint'}   ║
 ║                                                                   ║
 ╚═══════════════════════════════════════════════════════════════════╝
             `);
@@ -202,9 +232,6 @@ export class ApiExpress implements Api {
         });
     }
 
-    // ============================================================
-    // 📋 LISTE DES ROUTES ENREGISTRÉES
-    // ============================================================
     private listRoutes() {
         console.log("\n📌 Registered routes:");
         console.log("─".repeat(70));
@@ -218,9 +245,6 @@ export class ApiExpress implements Api {
         console.log(`📊 Total: ${this.addedRoutes.length} routes\n`);
     }
 
-    // ============================================================
-    // 🔧 MÉTHODE UTILITAIRE - Pour les tests
-    // ============================================================
     public getApp(): Express {
         return this.app;
     }

@@ -11,51 +11,54 @@ export class RefreshTokenRepositoryPrisma implements RefreshTokenGateway {
         return new RefreshTokenRepositoryPrisma(prisma);
     }
 
-    async save(data: Omit<RefreshTokenData, 'createdAt' | 'updatedAt'>): Promise<RefreshTokenData> {
-        return withRetry(async () => {
-            try {
-                const token = await this.prisma.refreshToken.create({
+// src/infrastructure/repositories/refresh.repository.ts
+
+async save(data: Omit<RefreshTokenData, 'createdAt' | 'updatedAt'>): Promise<RefreshTokenData> {
+    return withRetry(async () => {
+        try {
+            // ✅ Essayer de créer le token
+            const token = await this.prisma.refreshToken.create({
+                data: {
+                    id: data.id,
+                    tokenHash: data.tokenHash,
+                    userId: data.userId,
+                    sessionId: data.sessionId,
+                    deviceInfo: data.deviceInfo ?? null,
+                    ipAddress: data.ipAddress ?? null,
+                    expiresAt: data.expiresAt,
+                    revoked: data.revoked,
+                    revokedAt: data.revokedAt ?? null,
+                    revokedReason: data.revokedReason ?? null,
+                    lastUsedAt: data.lastUsedAt
+                }
+            });
+            return token as RefreshTokenData;
+        } catch (error: any) {
+            // ✅ Si le sessionId existe déjà, mettre à jour le token existant
+            if (error.code === 'P2002' && error.meta?.target?.includes('sessionId')) {
+                console.log(`🔄 SessionId ${data.sessionId.substring(0, 8)} existe déjà, mise à jour...`);
+                
+                const updated = await this.prisma.refreshToken.update({
+                    where: { sessionId: data.sessionId },
                     data: {
-                        id: data.id,
                         tokenHash: data.tokenHash,
                         userId: data.userId,
-                        sessionId: data.sessionId,
                         deviceInfo: data.deviceInfo ?? null,
                         ipAddress: data.ipAddress ?? null,
                         expiresAt: data.expiresAt,
                         revoked: data.revoked,
                         revokedAt: data.revokedAt ?? null,
                         revokedReason: data.revokedReason ?? null,
-                        lastUsedAt: data.lastUsedAt
+                        lastUsedAt: data.lastUsedAt,
+                        updatedAt: new Date()
                     }
                 });
-                return token as RefreshTokenData;
-            } catch (error: any) {
-                // ✅ Gestion de l'unicité de sessionId
-                if (error.code === 'P2002' && error.meta?.target?.includes('sessionId')) {
-                    console.log(`🔄 SessionId ${data.sessionId} existe déjà, mise à jour du token...`);
-                    
-                    const updated = await this.prisma.refreshToken.update({
-                        where: { sessionId: data.sessionId },
-                        data: {
-                            tokenHash: data.tokenHash,
-                            userId: data.userId,
-                            deviceInfo: data.deviceInfo ?? null,
-                            ipAddress: data.ipAddress ?? null,
-                            expiresAt: data.expiresAt,
-                            revoked: data.revoked,
-                            revokedAt: data.revokedAt ?? null,
-                            revokedReason: data.revokedReason ?? null,
-                            lastUsedAt: data.lastUsedAt,
-                            updatedAt: new Date()
-                        }
-                    });
-                    return updated as RefreshTokenData;
-                }
-                throw error;
+                return updated as RefreshTokenData;
             }
-        }, 3, `save:${data.sessionId.substring(0, 8)}`);
-    }
+            throw error;
+        }
+    }, 3, `save:${data.sessionId.substring(0, 8)}`);
+}
 
     async findByTokenHash(tokenHash: string): Promise<RefreshTokenData | null> {
         return withRetrySilent(async () => {

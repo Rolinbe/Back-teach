@@ -29,86 +29,107 @@ import { HttpMethod, type Route } from "../route.js";
  *     security: []
  */
 export class LoginRoute implements Route {
-    private constructor(
-        private readonly path: string,
-        private readonly method: HttpMethod,
-        private readonly usecase: LoginUsecase
-    ) {}
+  private constructor(
+    private readonly path: string,
+    private readonly method: HttpMethod,
+    private readonly usecase: LoginUsecase
+  ) {}
 
-    public static create(usecase: LoginUsecase): LoginRoute {
-        return new LoginRoute("/auth/login", HttpMethod.POST, usecase);
-    }
+  public static create(usecase: LoginUsecase): LoginRoute {
+    return new LoginRoute("/auth/login", HttpMethod.POST, usecase);
+  }
 
-    public getHandler() {
-        return async (request: Request, response: Response): Promise<void> => {
-            try {
-                const { email, password } = request.body;
-                
-                const deviceInfo = request.headers['user-agent'] || null;
-                const ipAddress = (request.ip || request.socket.remoteAddress) || null;
+  public getHandler() {
+    return async (request: Request, response: Response): Promise<void> => {
+      try {
+        const { email, password } = request.body;
 
-                // ✅ Exécuter le usecase de login
-                const output = await this.usecase.execute({
-                    email,
-                    password,
-                    deviceInfo,
-                    ipAddress
-                });
+        if (!email || !password) {
+          response.status(400).json({
+            success: false,
+            error: "Email et mot de passe requis",
+          });
+          return;
+        }
 
-                // ✅ Configuration des cookies
-                const isProduction = process.env.NODE_ENV === 'production';
-                const sameSiteValue = isProduction ? 'strict' : 'lax';
-                
-                // ✅ Access Token (15min)
-                response.cookie("accessToken", output.accessToken, {
-                    httpOnly: true,
-                    secure: isProduction,
-                    sameSite: sameSiteValue as "strict" | "lax",
-                    maxAge: 15 * 60 * 1000,
-                    path: '/',
-                    domain: isProduction ? process.env.COOKIE_DOMAIN : undefined,
-                });
+        const deviceInfo = request.headers["user-agent"] || null;
+        const ipAddress = (request.ip || request.socket.remoteAddress) || null;
 
-                // ✅ Refresh Token (7 jours)
-                response.cookie("refreshToken", output.refreshToken, {
-                    httpOnly: true,
-                    secure: isProduction,
-                    sameSite: sameSiteValue as "strict" | "lax",
-                    maxAge: 7 * 24 * 60 * 60 * 1000,
-                    path: '/',
-                    domain: isProduction ? process.env.COOKIE_DOMAIN : undefined,
-                });
+        const output = await this.usecase.execute({
+          email,
+          password,
+          deviceInfo,
+          ipAddress,
+        });
 
-                // ✅ Headers CORS
-                response.header('Access-Control-Allow-Credentials', 'true');
-                if (process.env.FRONTEND_URL) {
-                    response.header('Access-Control-Allow-Origin', process.env.FRONTEND_URL);
-                }
+        const isProduction = process.env.NODE_ENV === "production";
+        const sameSite = isProduction ? "strict" : "lax";
+        const domain = isProduction ? process.env.COOKIE_DOMAIN : undefined;
 
-                // ✅ Réponse SANS user (Option 1)
-                response.status(200).json({ 
-                    success: true,
-                    message: "Login successful",
-                    data: {
-                        accessToken: output.accessToken,
-                        refreshToken: output.refreshToken
-                    }
-                });
-            } catch(error: any) {
-                console.error("❌ Login error:", error);
-                response.status(401).json({ 
-                    success: false,
-                    error: error.message || "Email ou mot de passe invalide" 
-                });
-            }
-        };
-    }
+        // ✅ Access Token (15 minutes)
+        response.cookie("accessToken", output.accessToken, {
+          httpOnly: true,
+          secure: isProduction,
+          sameSite: sameSite as "strict" | "lax",
+          maxAge: 15 * 60 * 1000,
+          path: "/",
+          domain,
+        });
 
-    public getPath(): string {
-        return this.path;
-    }
+        // ✅ Refresh Token (7 jours)
+        response.cookie("refreshToken", output.refreshToken, {
+          httpOnly: true,
+          secure: isProduction,
+          sameSite: sameSite as "strict" | "lax",
+          maxAge: 7 * 24 * 60 * 60 * 1000,
+          path: "/",
+          domain,
+        });
 
-    public getMethod(): HttpMethod {
-        return this.method;
-    }
+        // ✅ User Role pour le middleware
+        response.cookie("userRole", output.user.role, {
+          httpOnly: true,
+          secure: isProduction,
+          sameSite: sameSite as "strict" | "lax",
+          maxAge: 7 * 24 * 60 * 60 * 1000,
+          path: "/",
+          domain,
+        });
+
+        // ✅ Réponse
+        response.status(200).json({
+          success: true,
+          message: "Connexion réussie",
+          data: {
+            user: {
+              id: output.user.id,
+              email: output.user.email,
+              role: output.user.role,
+              statut: output.user.statut,
+              volet: output.user.volet,
+              nom: output.user.nom,
+              prenom: output.user.prenom,
+            },
+            accessToken: output.accessToken,
+            refreshToken: output.refreshToken,
+            sessionId: output.sessionId,
+          },
+        });
+      } catch (error: any) {
+        console.error("❌ Login error:", error);
+        response.status(401).json({
+          success: false,
+          error: error.message || "Email ou mot de passe invalide",
+        });
+      }
+    };
+  }
+
+  public getPath(): string {
+    return this.path;
+  }
+
+  public getMethod(): HttpMethod {
+    return this.method;
+  }
 }

@@ -1,84 +1,3 @@
-// import crypto from "crypto";
-// import type { HashGateway } from "../../domain/gateways/hash.gateway.js";
-// import type { JwtGateway } from "../../domain/gateways/jwt.gateway.js";
-// import type { UserGateway } from "../../domain/gateways/user_gateway.js";
-// import type { RedisGateway } from "../../domain/gateways/redis.gateway.js";
-// import { hashToken } from "../../infrastructure/security/token.utils.js";
-
-// export type LoginInputDto = {
-//     email: string;
-//     password: string;
-// };
-
-// export type LoginOutputDto = {
-//     accessToken: string;
-//     refreshToken: string;
-// };
-
-// export class LoginUsecase {
-
-//     private constructor(
-//         private readonly userGateway: UserGateway,
-//         private readonly hashGateway: HashGateway,
-//         private readonly jwtGateway: JwtGateway,
-//         // private readonly redis: RedisGateway
-//     ) {}
-
-//     public static create(
-//         userGateway: UserGateway,
-//         hashGateway: HashGateway,
-//         jwtGateway: JwtGateway,
-//         // redis: RedisGateway
-//     ) {
-//         return new LoginUsecase(userGateway, hashGateway, jwtGateway);
-//     }
-
-//     public async execute({
-//         email,
-//         password
-//     }: LoginInputDto): Promise<LoginOutputDto> {
-
-//         const user = await this.userGateway.findByEmail(email);
-
-//         if (!user) {
-//             throw new Error("Invalid credentials");
-//         }
-
-//         const passwordMatch = await this.hashGateway.compare(
-//             password,
-//             user.password
-//         );
-
-//         if (!passwordMatch) {
-//             throw new Error("Invalid credentials");
-//         }
-
-//         const sessionId = crypto.randomUUID();
-
-//         const payload = {
-//             sub: user.id,
-//             email: user.email,
-//             role: user.role,
-//             sid: sessionId
-//         };
-
-//         const accessToken = this.jwtGateway.generateAccessToken(payload);
-//         const refreshToken = this.jwtGateway.generateRefreshToken(payload);
-
-//         // await this.redis.set(
-//         //     `session:${user.id}:${sessionId}`,
-//         //     hashToken(refreshToken),
-//         //     7 * 24 * 60 * 60
-//         // );
-
-//         return {
-//             accessToken,
-//             refreshToken
-//         };
-//     }
-// }
-
-// src/usecases/auth_usecase/login.usecase.ts
 // src/usecases/auth_usecase/login.usecase.ts
 
 import crypto from "crypto";
@@ -91,14 +10,23 @@ import { hashToken } from "../../infrastructure/security/token.utils.js";
 export type LoginInputDto = {
     email: string;
     password: string;
-    deviceInfo?: string | null | undefined;
-    ipAddress?: string | null | undefined;
+    deviceInfo?: string | null;
+    ipAddress?: string | null;
 };
 
 export type LoginOutputDto = {
+    user: {
+        id: string;
+        email: string;
+        role: string;
+        statut: string;
+        volet: string;
+        nom?: string;
+        prenom?: string;
+    };
     accessToken: string;
     refreshToken: string;
-    sessionId?: string;
+    sessionId: string;
 };
 
 export class LoginUsecase {
@@ -125,29 +53,26 @@ export class LoginUsecase {
         ipAddress
     }: LoginInputDto): Promise<LoginOutputDto> {
         try {
-            console.log(`🔍 Login attempt for email: ${email}`);
+            console.log(`🔍 [Login] Tentative pour: ${email}`);
 
             // 1. Vérifier l'utilisateur
             const user = await this.userGateway.findByEmail(email);
             if (!user) {
-                console.warn(`❌ User not found: ${email}`);
+                console.warn(`❌ [Login] Utilisateur non trouvé: ${email}`);
                 throw new Error("Invalid credentials");
             }
 
             // 2. Vérifier le mot de passe
             const passwordMatch = await this.hashGateway.compare(password, user.password);
             if (!passwordMatch) {
-                console.warn(`❌ Invalid password for: ${email}`);
+                console.warn(`❌ [Login] Mot de passe invalide pour: ${email}`);
                 throw new Error("Invalid credentials");
             }
 
-            console.log(`✅ User authenticated: ${user.id}`);
+            console.log(`✅ [Login] Utilisateur authentifié: ${user.id}`);
 
             // 3. Nettoyer les tokens expirés
-            const cleanedCount = await this.refreshTokenGateway.cleanupExpiredTokens();
-            if (cleanedCount > 0) {
-                console.log(`🧹 Cleaned up ${cleanedCount} expired tokens`);
-            }
+            await this.refreshTokenGateway.cleanupExpiredTokens();
 
             // 4. Créer la session
             const sessionId = crypto.randomUUID();
@@ -165,8 +90,6 @@ export class LoginUsecase {
             // 6. Hasher et stocker le refresh token
             const tokenHash = hashToken(refreshToken);
             
-            console.log(`💾 Saving refresh token for user ${user.id}, session ${sessionId.substring(0, 8)}...`);
-
             await this.refreshTokenGateway.save({
                 id: crypto.randomUUID(),
                 tokenHash: tokenHash,
@@ -181,15 +104,25 @@ export class LoginUsecase {
                 lastUsedAt: new Date()
             });
 
-            console.log(`✅ Login successful for user ${user.id}, session ${sessionId.substring(0, 8)}...`);
+            console.log(`✅ [Login] Tokens générés pour ${user.id}`);
 
+            // 7. Retourner les données
             return {
+                user: {
+                    id: user.id,
+                    email: user.email,
+                    role: user.role,
+                    statut: user.statut,
+                    volet: user.volet,
+                    nom: user.nom,
+                    prenom: user.prenom,
+                },
                 accessToken,
                 refreshToken,
                 sessionId
             };
         } catch (error: any) {
-            console.error(`❌ Login error for ${email}:`, error.message);
+            console.error(`❌ [Login] Erreur pour ${email}:`, error.message);
             throw error;
         }
     }

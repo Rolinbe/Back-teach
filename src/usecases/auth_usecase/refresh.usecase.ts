@@ -66,10 +66,10 @@ export class RefreshUsecase {
         // 6. Mettre à jour la date de dernière utilisation
         await this.refreshTokenGateway.updateLastUsed(storedToken.id);
 
-        // 7. ✅ ROTATION DU TOKEN : révoquer l'ancien
+        // 7. ✅ ROTATION : révoquer l'ancien token
         await this.refreshTokenGateway.revoke(storedToken.id, "Rotated on refresh");
 
-        // 8. ✅ Générer un NOUVEAU sessionId (pour éviter l'erreur de contrainte)
+        // 8. ✅ Générer un NOUVEAU sessionId
         const newSessionId = crypto.randomUUID();
         console.log(`🔄 Nouvelle session créée: ${newSessionId.substring(0, 8)}`);
 
@@ -77,19 +77,19 @@ export class RefreshUsecase {
             sub: payload.sub,
             email: payload.email,
             role: payload.role,
-            sid: newSessionId  // ✅ Nouveau sessionId
+            sid: newSessionId
         };
 
         const newAccessToken = this.jwtGateway.generateAccessToken(newPayload);
         const newRefreshToken = this.jwtGateway.generateRefreshToken(newPayload);
         const newTokenHash = hashToken(newRefreshToken);
 
-        // 9. ✅ Stocker le nouveau refresh token (avec NOUVEAU sessionId)
+        // 9. ✅ Stocker le nouveau refresh token avec le NOUVEAU sessionId
         await this.refreshTokenGateway.save({
             id: crypto.randomUUID(),
             tokenHash: newTokenHash,
             userId: payload.sub,
-            sessionId: newSessionId,  // ✅ Nouveau sessionId, pas l'ancien
+            sessionId: newSessionId,
             deviceInfo: storedToken.deviceInfo || null,
             ipAddress: storedToken.ipAddress || null,
             expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),

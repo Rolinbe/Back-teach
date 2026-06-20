@@ -64,26 +64,46 @@ export class RefreshRoute implements Route {
     public getHandler() {
         return async (request: Request, response: Response): Promise<void> => {
             try {
+                // ✅ Récupérer le refresh token de MULTIPLES sources
                 let refreshToken = request.cookies?.refreshToken;
                 
-                if (!refreshToken && request.body.refreshToken) {
+                // ✅ 1. Vérifier dans le body (PRINCIPAL)
+                if (!refreshToken && request.body?.refreshToken) {
                     refreshToken = request.body.refreshToken;
+                    console.log('🔑 [Refresh] Token récupéré depuis le body');
+                }
+                
+                // ✅ 2. Vérifier dans le header Authorization (fallback)
+                if (!refreshToken) {
+                    const authHeader = request.headers.authorization;
+                    if (authHeader && authHeader.startsWith('Bearer ')) {
+                        refreshToken = authHeader.substring(7);
+                        console.log('🔑 [Refresh] Token récupéré depuis le header Authorization');
+                    }
                 }
                 
                 if (!refreshToken) {
+                    console.log('❌ [Refresh] Aucun refresh token trouvé');
+                    console.log('📦 [Refresh] Body:', request.body);
+                    console.log('📦 [Refresh] Cookies:', request.cookies);
+                    console.log('📦 [Refresh] Headers:', request.headers.authorization);
+                    
                     response.status(401).json({ 
                         success: false,
-                        error: "No refresh token provided"
+                        error: "No refresh token provided",
+                        code: "NO_REFRESH_TOKEN"
                     });
                     return;
                 }
+
+                console.log('🔄 [Refresh] Tentative de refresh...');
+                console.log(`🔑 [Refresh] Token: ${refreshToken.substring(0, 30)}...`);
 
                 const output = await this.usecase.execute(refreshToken);
 
                 const isProduction = process.env.NODE_ENV === 'production';
                 const sameSite = isProduction ? 'strict' : 'lax';
 
-                // ✅ Définir les cookies
                 response.cookie("accessToken", output.accessToken, {
                     httpOnly: true,
                     secure: isProduction,
@@ -100,7 +120,8 @@ export class RefreshRoute implements Route {
                     path: '/',
                 });
 
-                // ✅ Retourner les tokens dans le body pour le frontend
+                console.log('✅ [Refresh] Refresh réussi');
+
                 response.status(200).json({ 
                     success: true,
                     message: "Tokens refreshed successfully",
@@ -110,9 +131,8 @@ export class RefreshRoute implements Route {
                     }
                 });
             } catch (error: any) {
-                console.error("❌ Refresh error:", error);
+                console.error("❌ [Refresh] Erreur:", error);
                 
-                // ✅ Gestion spécifique des erreurs
                 if (error.message === "Refresh token has been revoked") {
                     response.status(403).json({ 
                         success: false,
@@ -124,7 +144,8 @@ export class RefreshRoute implements Route {
                 
                 response.status(401).json({ 
                     success: false,
-                    error: error.message || "Refresh failed" 
+                    error: error.message || "Refresh failed",
+                    code: "REFRESH_FAILED"
                 });
             }
         };

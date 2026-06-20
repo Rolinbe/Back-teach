@@ -11,54 +11,51 @@ export class RefreshTokenRepositoryPrisma implements RefreshTokenGateway {
         return new RefreshTokenRepositoryPrisma(prisma);
     }
 
-// src/infrastructure/repositories/refresh.repository.ts
-
-async save(data: Omit<RefreshTokenData, 'createdAt' | 'updatedAt'>): Promise<RefreshTokenData> {
-    return withRetry(async () => {
-        try {
-            // ✅ Essayer de créer le token
-            const token = await this.prisma.refreshToken.create({
-                data: {
-                    id: data.id,
-                    tokenHash: data.tokenHash,
-                    userId: data.userId,
-                    sessionId: data.sessionId,
-                    deviceInfo: data.deviceInfo ?? null,
-                    ipAddress: data.ipAddress ?? null,
-                    expiresAt: data.expiresAt,
-                    revoked: data.revoked,
-                    revokedAt: data.revokedAt ?? null,
-                    revokedReason: data.revokedReason ?? null,
-                    lastUsedAt: data.lastUsedAt
-                }
-            });
-            return token as RefreshTokenData;
-        } catch (error: any) {
-            // ✅ Si le sessionId existe déjà, mettre à jour le token existant
-            if (error.code === 'P2002' && error.meta?.target?.includes('sessionId')) {
-                console.log(`🔄 SessionId ${data.sessionId.substring(0, 8)} existe déjà, mise à jour...`);
-                
-                const updated = await this.prisma.refreshToken.update({
-                    where: { sessionId: data.sessionId },
+    async save(data: Omit<RefreshTokenData, 'createdAt' | 'updatedAt'>): Promise<RefreshTokenData> {
+        return withRetry(async () => {
+            try {
+                const token = await this.prisma.refreshToken.create({
                     data: {
+                        id: data.id,
                         tokenHash: data.tokenHash,
                         userId: data.userId,
+                        sessionId: data.sessionId,
                         deviceInfo: data.deviceInfo ?? null,
                         ipAddress: data.ipAddress ?? null,
                         expiresAt: data.expiresAt,
                         revoked: data.revoked,
                         revokedAt: data.revokedAt ?? null,
                         revokedReason: data.revokedReason ?? null,
-                        lastUsedAt: data.lastUsedAt,
-                        updatedAt: new Date()
+                        lastUsedAt: data.lastUsedAt
                     }
                 });
-                return updated as RefreshTokenData;
+                return token as RefreshTokenData;
+            } catch (error: any) {
+                // ✅ Gérer le conflit de sessionId en mettant à jour
+                if (error.code === 'P2002' && error.meta?.target?.includes('sessionId')) {
+                    console.log(`🔄 SessionId ${data.sessionId.substring(0, 8)} existe, mise à jour...`);
+                    
+                    const updated = await this.prisma.refreshToken.update({
+                        where: { sessionId: data.sessionId },
+                        data: {
+                            tokenHash: data.tokenHash,
+                            userId: data.userId,
+                            deviceInfo: data.deviceInfo ?? null,
+                            ipAddress: data.ipAddress ?? null,
+                            expiresAt: data.expiresAt,
+                            revoked: data.revoked,
+                            revokedAt: data.revokedAt ?? null,
+                            revokedReason: data.revokedReason ?? null,
+                            lastUsedAt: data.lastUsedAt,
+                            updatedAt: new Date()
+                        }
+                    });
+                    return updated as RefreshTokenData;
+                }
+                throw error;
             }
-            throw error;
-        }
-    }, 3, `save:${data.sessionId.substring(0, 8)}`);
-}
+        }, 3, `save:${data.sessionId.substring(0, 8)}`);
+    }
 
     async findByTokenHash(tokenHash: string): Promise<RefreshTokenData | null> {
         return withRetrySilent(async () => {
@@ -66,7 +63,7 @@ async save(data: Omit<RefreshTokenData, 'createdAt' | 'updatedAt'>): Promise<Ref
                 where: { tokenHash }
             });
             return token as RefreshTokenData | null;
-        }, 3, `findByTokenHash:${tokenHash.substring(0, 8)}`);
+        }, 3, `findByTokenHash`);
     }
 
     async findRevokedByHash(tokenHash: string): Promise<RefreshTokenData | null> {
@@ -90,7 +87,7 @@ async save(data: Omit<RefreshTokenData, 'createdAt' | 'updatedAt'>): Promise<Ref
                 where: { sessionId }
             });
             return token as RefreshTokenData | null;
-        }, 3, `findBySessionId:${sessionId}`);
+        }, 3, `findBySessionId`);
     }
 
     async findByUserId(userId: string): Promise<RefreshTokenData[]> {
@@ -107,7 +104,7 @@ async save(data: Omit<RefreshTokenData, 'createdAt' | 'updatedAt'>): Promise<Ref
             },
             [],
             3,
-            `findByUserId:${userId}`
+            `findByUserId`
         );
     }
 
@@ -138,7 +135,7 @@ async save(data: Omit<RefreshTokenData, 'createdAt' | 'updatedAt'>): Promise<Ref
                     revokedReason: "Revoked by user action"
                 }
             });
-        }, 3, `revokeAllUserTokens:${userId}`);
+        }, 3, `revokeAllUserTokens`);
     }
 
     async updateLastUsed(tokenId: string): Promise<void> {
@@ -147,7 +144,7 @@ async save(data: Omit<RefreshTokenData, 'createdAt' | 'updatedAt'>): Promise<Ref
                 where: { id: tokenId },
                 data: { lastUsedAt: new Date() }
             });
-        }, 3, `updateLastUsed:${tokenId}`);
+        }, 3, `updateLastUsed`);
     }
 
     async cleanupExpiredTokens(): Promise<number> {

@@ -25,25 +25,31 @@ export function authMiddleware(refreshTokenGateway: RefreshTokenGateway) {
 
             // ✅ Récupération des tokens
             let accessToken = req.cookies?.accessToken;
-            const refreshToken = req.cookies?.refreshToken;
+            let refreshToken = req.cookies?.refreshToken;
             
-            // ✅ Fallback: Vérifier le header Authorization
+            // ✅ Fallback: Vérifier le header Authorization pour l'access token
             const authHeader = req.headers.authorization;
             if (!accessToken && authHeader && authHeader.startsWith('Bearer ')) {
                 accessToken = authHeader.substring(7);
+                console.log('🔑 [Auth] Access token récupéré depuis le header Authorization');
+            }
+
+            // ✅ Fallback: Vérifier le body pour le refresh token
+            if (!refreshToken && req.body?.refreshToken) {
+                refreshToken = req.body.refreshToken;
+                console.log('🔑 [Auth] Refresh token récupéré depuis le body');
             }
 
             // ✅ Log de debug
-            if (process.env.NODE_ENV === 'development') {
-                console.log(`🔍 Auth - Cookies: ${Object.keys(req.cookies || {})}`);
-                console.log(`🔍 Auth - AccessToken présent: ${!!accessToken}`);
-                console.log(`🔍 Auth - RefreshToken présent: ${!!refreshToken}`);
-            }
+            console.log(`🔍 [Auth] AccessToken présent: ${!!accessToken}`);
+            console.log(`🔍 [Auth] RefreshToken présent: ${!!refreshToken}`);
+            console.log(`🔍 [Auth] AuthHeader présent: ${!!authHeader}`);
 
             // ✅ ESSAYER L'ACCESS TOKEN D'ABORD
             if (accessToken) {
                 try {
                     const payload = jwtService.verifyAccessToken<any>(accessToken);
+                    console.log('✅ [Auth] Access token valide pour:', payload.email);
                     (req as any).user = {
                         sub: payload.sub,
                         email: payload.email,
@@ -53,7 +59,7 @@ export function authMiddleware(refreshTokenGateway: RefreshTokenGateway) {
                     return next();
                 } catch (error: any) {
                     if (error.name !== "TokenExpiredError") {
-                        console.error('❌ Erreur vérification accessToken:', error.message);
+                        console.error('❌ [Auth] Erreur vérification accessToken:', error.message);
                         res.status(401).json({ 
                             success: false,
                             message: "Token invalide",
@@ -61,12 +67,16 @@ export function authMiddleware(refreshTokenGateway: RefreshTokenGateway) {
                         });
                         return;
                     }
+                    console.log('⏰ [Auth] Access token expiré, tentative de refresh...');
                     // Token expiré → on continue vers le refresh
                 }
+            } else {
+                console.log('⚠️ [Auth] Pas d\'access token trouvé');
             }
 
-            // ✅ REFRESH TOKEN
+            // ✅ REFRESH TOKEN - UNIQUEMENT si on a un refresh token
             if (!refreshToken) {
+                console.log('❌ [Auth] Pas de refresh token disponible');
                 res.status(401).json({
                     success: false,
                     message: "Token manquant. Veuillez vous authentifier.",
@@ -76,11 +86,14 @@ export function authMiddleware(refreshTokenGateway: RefreshTokenGateway) {
             }
 
             try {
+                console.log('🔄 [Auth] Tentative de refresh...');
                 const refreshUsecase = RefreshUsecase.create(jwtService, refreshTokenGateway);
                 const { accessToken: newAccessToken, refreshToken: newRefreshToken } = 
                     await refreshUsecase.execute(refreshToken);
 
-                // ✅ Configuration des cookies - COHÉRENTE avec login.route.ts
+                console.log('✅ [Auth] Refresh réussi');
+
+                // ✅ Configuration des cookies
                 const isProduction = process.env.NODE_ENV === 'production';
                 const sameSiteValue = isProduction ? 'strict' : 'lax';
                 
@@ -90,7 +103,6 @@ export function authMiddleware(refreshTokenGateway: RefreshTokenGateway) {
                     sameSite: sameSiteValue as "strict" | "lax",
                     maxAge: 15 * 60 * 1000,
                     path: '/',
-                    domain: isProduction ? process.env.COOKIE_DOMAIN : undefined,
                 });
 
                 res.cookie("refreshToken", newRefreshToken, {
@@ -99,7 +111,6 @@ export function authMiddleware(refreshTokenGateway: RefreshTokenGateway) {
                     sameSite: sameSiteValue as "strict" | "lax",
                     maxAge: 7 * 24 * 60 * 60 * 1000,
                     path: '/',
-                    domain: isProduction ? process.env.COOKIE_DOMAIN : undefined,
                 });
 
                 const payload = jwtService.verifyAccessToken<any>(newAccessToken);
@@ -113,7 +124,7 @@ export function authMiddleware(refreshTokenGateway: RefreshTokenGateway) {
                 res.setHeader('X-Token-Refreshed', 'true');
                 next();
             } catch (error: any) {
-                console.error('❌ Erreur refresh:', error.message);
+                console.error('❌ [Auth] Erreur refresh:', error.message);
                 
                 res.clearCookie('accessToken', { path: '/' });
                 res.clearCookie('refreshToken', { path: '/' });
@@ -125,7 +136,7 @@ export function authMiddleware(refreshTokenGateway: RefreshTokenGateway) {
                 });
             }
         } catch (error) {
-            console.error("❌ AUTH ERROR:", error);
+            console.error("❌ [Auth] AUTH ERROR:", error);
             res.status(500).json({
                 success: false,
                 message: "Erreur interne d'authentification",

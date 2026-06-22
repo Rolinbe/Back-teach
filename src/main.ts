@@ -9,12 +9,14 @@ import { Argon2Hasher } from "./infrastructure/security/argon2-hasher.js";
 import { JwtService } from "./infrastructure/security/jwt.service.js";
 import { UpdateFormationUseCase } from "./usecases/formation_usecase/update.formation.usecase.js";
 import { UpdateFormationRoute } from "./infrastructure/api/express/routes/formation/update.formation.route.js";
-
+import { UpdateProfileUseCase } from "./usecases/user_usecase/update.profil.usecase.js";
 import { RegisterUseCase } from "./usecases/auth_usecase/register.usecase.js";
+import { UpdateProfileRoute } from "./infrastructure/api/express/routes/user/update.profil.route.js";
 import { LoginUsecase } from "./usecases/auth_usecase/login.usecase.js";
 import { RefreshUsecase } from "./usecases/auth_usecase/refresh.usecase.js";
 import { LogoutUsecase } from "./usecases/auth_usecase/logout.usecase.js";
-
+import { UpdateUserUseCase } from "./usecases/user_usecase/admin/update.user.usecase.js";
+import { UpdateUserRoute } from "./infrastructure/api/express/routes/admin/update.user.route.js";
 import { CreateModuleUseCase } from "./usecases/module_usecase/create_module_usecase.js";
 import { CreateModuleRoute } from "./infrastructure/api/express/routes/module/create.module.route.js";
 import { ModuleRepositoryPrisma } from "./infrastructure/repositories/module.repository.js";
@@ -153,7 +155,10 @@ async function main() {
         
         // ✅ LogoutUseCase avec RefreshTokenGateway
         const logoutUsecase = LogoutUsecase.create(refreshTokenRepository);
-        
+        const updateProfilUsecase = UpdateProfileUseCase.create(userRepository, hashService)
+        const updateProfilRoute = UpdateProfileRoute.create(updateProfilUsecase, refreshTokenRepository)
+        const updateuserUsecase = UpdateUserUseCase.create(userRepository, hashService)
+        const updateuserRoute = UpdateUserRoute.create(updateuserUsecase, refreshTokenRepository)
         const detailFormationUsecase = GetDetailFormationUseCase.create(formationRepository);
         const detailModuleUsecase = GetDetailModuleUseCase.create(moduleRepository);
         const updateModuleUseCase = UpdateModuleUseCase.create(moduleRepository);
@@ -349,6 +354,8 @@ console.log("✅ Server running, cleanup job scheduled");
             logoutRoute,
             profileRoute,
             adminRoute,
+            updateProfilRoute,
+            updateuserRoute,
 
             //users
             createUserRoute,

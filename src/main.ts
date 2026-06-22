@@ -68,7 +68,8 @@ import { ListCoursRoute } from "./infrastructure/api/express/routes/cours/list.c
 import { CheckCoursAccessRoute, DetailCoursRoute } from "./infrastructure/api/express/routes/cours/list.detail.cours.route.js";
 import { UpdateCoursRoute } from "./infrastructure/api/express/routes/cours/update.cours.route.js";
 import { DeleteCoursRoute } from "./infrastructure/api/express/routes/cours/delete.cours.route.js";
-
+import { DeleteUserUseCase } from "./usecases/user_usecase/admin/delete.user.usecase.js";
+import { DeleteUserRoute } from "./infrastructure/api/express/routes/admin/delete.user.route.js";
 import { DetailSupportUseCase } from "./usecases/support_usecase/list.detail.support.usecase.js";
 import { UpdateSupportUseCase } from "./usecases/support_usecase/update.support.usecase.js";
 import { DeleteSupportUseCase } from "./usecases/support_usecase/delete.support.usecase.js";
@@ -275,7 +276,8 @@ const registerRoute = RegisterUserRoute.create(registerUsecase);
 const loginRoute = LoginRoute.create(loginUsecase);
 const refreshRoute = RefreshRoute.create(jwtService, refreshTokenRepository);  // ← 2 arguments
 const logoutRoute = LogoutRoute.create(refreshTokenRepository);
-
+const deleteUserUsecase = DeleteUserUseCase.create(userRepository)
+const deleteUserRoute = DeleteUserRoute.create(deleteUserUsecase,refreshTokenRepository)
         // ─────────────────────────────
         // USECASE USER
         // ─────────────────────────────
@@ -356,6 +358,7 @@ console.log("✅ Server running, cleanup job scheduled");
             adminRoute,
             updateProfilRoute,
             updateuserRoute,
+            deleteUserRoute,
 
             //users
             createUserRoute,

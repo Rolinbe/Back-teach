@@ -1,9 +1,3 @@
-
-
-
-
-
-
 import { RequestHandler, Request, Response } from "express";
 import { ListCoursUseCase } from "../../../../../usecases/cours_usecase/list.cours.usecase";
 import { HttpMethod, Route } from "../route";

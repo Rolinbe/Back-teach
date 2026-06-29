@@ -155,7 +155,10 @@ export class ListFormationRoute implements Route {
 
                 const result = await usecase.execute(filters);
 
-                return res.status(200).json(result);
+                return res.status(200).json({
+                    ...result,
+                    data: result.data.map((formation) => formation.toPublic()),
+                });
 
             } catch (error: any) {
                 return res.status(500).json({

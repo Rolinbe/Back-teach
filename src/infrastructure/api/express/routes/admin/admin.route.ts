@@ -55,10 +55,21 @@ export class AdminRoute implements Route {
 
         return async (req: Request, res: Response): Promise<void> => {
             try {
-                const users = await userRepository.findAll();
-                res.status(200).json(users);
+                const result = await userRepository.findAll();
+
+                res.status(200).json({
+                    success: true,
+                    data: {
+                        users: result.users.map((user) => user.toPublic()),
+                        total: result.total,
+                        page: result.page,
+                        limit: result.limit,
+                        totalPages: result.totalPages,
+                    },
+                });
             } catch (error: any) {
-                res.status(500).json({ error: error.message });
+                console.error('AdminRoute error:', error);
+                res.status(500).json({ success: false, error: error.message });
             }
         };
     }

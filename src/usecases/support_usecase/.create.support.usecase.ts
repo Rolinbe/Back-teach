@@ -4,10 +4,14 @@ import type { CreateSupportInputDTO, CreateSupportOutputDTO } from "../../domain
 import { TYPE_SUPPORT, ACCESSLEVEL, type TypeSupport, type AccessLevel } from "../../shared/constant.js";
 
 export class CreateSupportUseCase {
-  private constructor(private readonly supportGateway: SupportGateway) {}
+  private constructor(
+    private readonly supportGateway: SupportGateway,
+    // optional cache invalidator callback (e.g. coursRepository.clearCache)
+    private readonly invalidateCoursCache?: (moduleId?: string) => void
+  ) {}
 
-  public static create(supportGateway: SupportGateway) {
-    return new CreateSupportUseCase(supportGateway);
+  public static create(supportGateway: SupportGateway, invalidateCoursCache?: (moduleId?: string) => void) {
+    return new CreateSupportUseCase(supportGateway, invalidateCoursCache);
   }
 
   public async execute(dto: CreateSupportInputDTO): Promise<CreateSupportOutputDTO> {
@@ -68,6 +72,15 @@ export class CreateSupportUseCase {
     });
 
     const saved = await this.supportGateway.save(support);
+
+    // Invalider le cache des cours afin que les supports fraîchement ajoutés
+    // soient immédiatement visibles côté apprenant.
+    try {
+      this.invalidateCoursCache?.();
+    } catch (e) {
+      // Ne pas planter la création si l'invalidation échoue
+      console.warn("Erreur lors de l'invalidation du cache des cours:", e);
+    }
 
     return {
       id: saved.id,

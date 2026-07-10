@@ -238,8 +238,13 @@ async function main() {
         // ─────────────────────────────
         // USECASES SUPPORT
         // ─────────────────────────────
-        const listSupportUseCase = ListSupportUsecase.create(supportRepository);
-        const addSupportUseCase = CreateSupportUseCase.create(supportRepository);
+                const listSupportUseCase = ListSupportUsecase.create(supportRepository);
+                // Passer l'invalidateur de cache des cours pour que l'ajout d'un support
+                // invalide le cache et rende le support immédiatement visible.
+                const addSupportUseCase = CreateSupportUseCase.create(
+                    supportRepository,
+                    coursRepository.clearCache.bind(coursRepository)
+                );
         const listDetailSupportUsecase = DetailSupportUseCase.create(supportRepository, coursRepository, moduleRepository,formationRepository);
         const updateSupportUsecase = UpdateSupportUseCase.create(supportRepository);
         const deleteSupportUsecase = DeleteSupportUseCase.create(supportRepository);

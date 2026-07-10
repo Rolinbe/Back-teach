@@ -59,14 +59,14 @@ export class LoginUsecase {
             const user = await this.userGateway.findByEmail(email);
             if (!user) {
                 console.warn(`❌ [Login] Utilisateur non trouvé: ${email}`);
-                throw new Error("Invalid credentials");
+                throw new Error("Identifiants invalides");
             }
 
             // 2. Vérifier le mot de passe
             const passwordMatch = await this.hashGateway.compare(password, user.password);
             if (!passwordMatch) {
                 console.warn(`❌ [Login] Mot de passe invalide pour: ${email}`);
-                throw new Error("Invalid credentials");
+                throw new Error("Identifiants invalides");
             }
 
             console.log(`✅ [Login] Utilisateur authentifié: ${user.id}`);

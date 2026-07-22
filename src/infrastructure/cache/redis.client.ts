@@ -13,19 +13,19 @@ class RedisClient {
 private constructor() {
 
     this.client.on("error", (err) => {
-        console.error("❌ Redis Error:", err);
+        console.error("Redis Error:", err);
     });
 
     this.client.on("connect", () => {
-        console.log("✅ Redis connecting...");
+        console.log("Redis connecting...");
     });
 
     this.client.on("ready", () => {
-        console.log("✅ Redis ready");
+        console.log("Redis ready");
     });
 
     this.client.on("reconnecting", () => {
-        console.log("🔄 Redis reconnecting...");
+        console.log("Redis reconnecting...");
     });
 }
 
@@ -36,12 +36,12 @@ private constructor() {
 
             await this.client.connect();
 
-            console.log("✅ Redis connected");
+            console.log("Redis connected");
         }
 
     } catch(error) {
 
-        console.error("❌ REDIS CONNECTION ERROR", error);
+        console.error("REDIS CONNECTION ERROR", error);
     }
 }
 

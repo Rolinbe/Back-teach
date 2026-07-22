@@ -1,0 +1,125 @@
+name: Deploy backend teach to VPS
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Début du déploiement
+        run: |
+          echo "Déploiement de Teach Backend"
+          echo "Branch: ${{ github.ref_name }}"
+          echo "Par: ${{ github.actor }}"
+          echo "Commit: ${{ github.event.head_commit.message }}"
+
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Synchronisation des fichiers vers le VPS
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -T 10 -H ${{ secrets.VPS_HOST }} >> ~/.ssh/known_hosts 2>/dev/null || true
+
+          ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=no -o ConnectTimeout=10 \
+            ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }} "mkdir -p /home/lucas/projets/teach/backend"
+
+          rsync -avz \
+            -e "ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=no -o ConnectTimeout=30" \
+            --exclude 'node_modules' \
+            --exclude '.env' \
+            --exclude 'logs/' \
+            --exclude 'uploads/' \
+            --exclude '.git' \
+            --exclude '.github' \
+            --exclude '*.log' \
+            --timeout=300 \
+            ./ \
+            ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}:/home/lucas/projets/teach/backend/
+
+          echo "Fichiers synchronisés"
+
+      - name: Génération du .env de production et déploiement
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          port: 22
+          envs: DATABASE_URL,DIRECT_URL,REDIS_URL,CLOUDINARY_NAME,CLOUDINARY_KEY,CLOUDINARY_SECRET,JWT_SECRET,FRONTEND_URL,NODE_ENV
+          script: |
+            cd /home/lucas/projets/teach/backend/
+
+            # Le .env est régénéré à CHAQUE déploiement à partir des GitHub Secrets
+            # (source unique de vérité, jamais modifié à la main sur le serveur)
+            cat > .env << EOF
+            DATABASE_URL=${DATABASE_URL}
+            DIRECT_URL=${DIRECT_URL}
+            REDIS_URL=${REDIS_URL}
+            CLOUDINARY_NAME=${CLOUDINARY_NAME}
+            CLOUDINARY_KEY=${CLOUDINARY_KEY}
+            CLOUDINARY_SECRET=${CLOUDINARY_SECRET}
+            JWT_SECRET=${JWT_SECRET}
+            FRONTEND_URL=${FRONTEND_URL}
+            NODE_ENV=production
+            EOF
+
+            echo "Fichier .env généré (contenu masqué)"
+
+            if [ ! -f "Dockerfile" ] || [ ! -f "docker-compose.yml" ] || [ ! -f "package.json" ]; then
+              echo "Erreur: fichiers essentiels manquants (Dockerfile / docker-compose.yml / package.json)"
+              exit 1
+            fi
+
+            echo "Application des migrations Prisma..."
+            docker run --rm --env-file .env -v $(pwd):/app -w /app node:20-alpine \
+              sh -c "npm ci && npx prisma migrate deploy --schema=src/prisma/schema.prisma"
+
+            echo "Reconstruction de l'image backend..."
+            docker compose build --no-cache backend
+
+            echo "Redémarrage des services..."
+            docker compose up -d
+
+            echo "Attente du démarrage (15s)..."
+            sleep 15
+
+      - name: Vérification du déploiement
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          port: 22
+          script: |
+            cd /home/lucas/projets/teach/backend/
+
+            if docker ps | grep -q teach_backend; then
+              echo "Le backend est en cours d'exécution"
+              docker compose ps
+              echo ""
+              echo "Derniers logs du backend:"
+              docker logs teach_backend --tail 30
+            else
+              echo "Le backend n'est pas en cours d'exécution"
+              docker logs teach_backend --tail 50 2>&1 || echo "Pas de logs disponibles"
+              exit 1
+            fi
+
+      - name: Déploiement réussi
+        if: success()
+        run: |
+          echo "Déploiement réussi !"
+          echo "Commit: ${{ github.sha }}"
+
+      - name: Échec du déploiement
+        if: failure()
+        run: |
+          echo "Le déploiement a échoué"
+          echo "Vérifiez les logs ci-dessus"

@@ -5,13 +5,13 @@ services:
       dockerfile: Dockerfile
     container_name: teach_backend
     restart: unless-stopped
-    ports:
-      - "3000:3000"
+    expose:
+      - "3000"
     env_file:
       - .env
     networks:
-      - teach_network
+      - web
 
 networks:
-  teach_network:
-    driver: bridge
+  web:
+    external: true

@@ -5,12 +5,12 @@ import type { UserGateway, UserQueryFilters } from "../../../domain/gateways/use
 export interface ListAllUsersParams {
   page: number;
   limit: number;
-  role?: string;
-  statut?: string;
-  volet?: string;
-  search?: string;
-  sortBy?: "createdAt" | "nom" | "email" | "role" | "derniereConnexion" | "updatedAt";
-  sortOrder?: "asc" | "desc";
+  role?: string | undefined;
+  statut?: string | undefined;
+  volet?: string | undefined;
+  search?: string | undefined;
+  sortBy?: "createdAt" | "nom" | "email" | "role" | "derniereConnexion" | "updatedAt" | undefined;
+  sortOrder?: "asc" | "desc" | undefined;
 }
 
 export interface ListAllUsersResult {

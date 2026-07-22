@@ -6,12 +6,12 @@ import { Role, AccountStatus, Volet } from "../../shared/constant.js";
 export interface UserQueryFilters {
   page?: number;
   limit?: number;
-  search?: string;
-  role?: Role;
-  statut?: AccountStatus;
-  volet?: Volet;
-  sortBy?: "createdAt" | "nom" | "email" | "role" | "derniereConnexion" | "updatedAt";
-  sortOrder?: "asc" | "desc";
+  search?: string | undefined;
+  role?: Role | undefined;
+  statut?: AccountStatus | undefined;
+  volet?: Volet | undefined;
+  sortBy?: "createdAt" | "nom" | "email" | "role" | "derniereConnexion" | "updatedAt" | undefined;
+  sortOrder?: "asc" | "desc" | undefined;
 }
 
 export interface PaginatedUsersResult {

@@ -12,6 +12,12 @@ RUN npm ci
 # Copier le reste du code
 COPY . .
 
+# Valeur factice : "prisma generate" a juste besoin de voir la variable définie,
+# il ne se connecte pas réellement à la base. La vraie valeur est injectée au
+# runtime via env_file dans docker-compose.yml.
+ARG DATABASE_URL="postgresql://placeholder:placeholder@localhost:5432/placeholder"
+ENV DATABASE_URL=$DATABASE_URL
+
 # Générer le client Prisma
 RUN npx prisma generate --schema=src/prisma/schema.prisma
 

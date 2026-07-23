@@ -66,7 +66,7 @@ public static create(props: {
   password: string;
   adresse: string;
   volet: Volet;
-  cin: string;
+  cin?: string | null;
   pseudo?: string | null;
   telephone?: string | null;
   dateNaissance?: Date | null;
@@ -80,7 +80,7 @@ public static create(props: {
     throw new Error("Weak password");
   }
 
-  if (!this.isCinValid(props.cin)) {
+  if (props.cin !== undefined && props.cin !== null && !this.isCinValid(props.cin)) {
     throw new Error("Invalid CIN");
   }
 
@@ -97,10 +97,10 @@ public static create(props: {
     email: props.email,
     password: props.password,
 
-    volet: props.volet, // ✅ FIX ICI
+    volet: props.volet,
 
     adresse: props.adresse,
-    cin: props.cin,
+    cin: props.cin ?? null,
 
     pseudo: props.pseudo ?? null,
     telephone: props.telephone ?? null,

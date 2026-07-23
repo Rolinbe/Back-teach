@@ -5,43 +5,6 @@ import { HttpMethod, type Route } from "../route.js";
 import type { JwtGateway } from "../../../../../domain/gateways/jwt.gateway.js";
 import type { RefreshTokenGateway } from "../../../../../domain/gateways/refresh.gateway.js";
 
-/**
- * @swagger
- * /auth/refresh:
- *   post:
- *     summary: Refresh access token
- *     tags:
- *       - Auth
- *     security:
- *       - cookieAuth: []
- *       - bearerAuth: []
- *     requestBody:
- *       required: false
- *       content:
- *         application/json:
- *           schema:
- *             type: object
- *             properties:
- *               refreshToken:
- *                 type: string
- *                 description: Refresh token (optional, can be sent via cookie)
- *     responses:
- *       200:
- *         description: Token refreshed
- *         content:
- *           application/json:
- *             schema:
- *               type: object
- *               properties:
- *                 message:
- *                   type: string
- *                 accessToken:
- *                   type: string
- *                 refreshToken:
- *                   type: string
- *       401:
- *         description: Invalid refresh token
- */
 export class RefreshRoute implements Route {
     private constructor(
         private readonly path: string,

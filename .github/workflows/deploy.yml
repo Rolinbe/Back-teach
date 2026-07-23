@@ -56,6 +56,8 @@ jobs:
           CLOUDINARY_SECRET: ${{ secrets.CLOUDINARY_SECRET }}
           JWT_SECRET: ${{ secrets.JWT_SECRET }}
           FRONTEND_URL: ${{ secrets.FRONTEND_URL }}
+          JWT_PRIVATE_KEY: ${{ secrets.JWT_PRIVATE_KEY }}
+          JWT_PUBLIC_KEY: ${{ secrets.JWT_PUBLIC_KEY }}
         with:
           host: ${{ secrets.VPS_HOST }}
           username: ${{ secrets.VPS_USER }}
@@ -80,6 +82,17 @@ jobs:
             EOF
 
             echo "Fichier .env généré (contenu masqué)"
+
+            echo "Génération des clés JWT..."
+            mkdir -p src/infrastructure/security/key
+            cat > src/infrastructure/security/key/private.pem << EOF
+${JWT_PRIVATE_KEY}
+EOF
+            cat > src/infrastructure/security/key/public.pem << EOF
+${JWT_PUBLIC_KEY}
+EOF
+            chmod 600 src/infrastructure/security/key/private.pem
+            echo "Clés JWT générées"
 
             if [ ! -f "Dockerfile" ] || [ ! -f "docker-compose.yml" ] || [ ! -f "package.json" ]; then
               echo "Erreur: fichiers essentiels manquants (Dockerfile / docker-compose.yml / package.json)"

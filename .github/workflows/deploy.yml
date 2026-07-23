@@ -86,11 +86,11 @@ jobs:
             echo "Génération des clés JWT..."
             mkdir -p src/infrastructure/security/key
             cat > src/infrastructure/security/key/private.pem << EOF
-${JWT_PRIVATE_KEY}
-EOF
+            ${JWT_PRIVATE_KEY}
+            EOF
             cat > src/infrastructure/security/key/public.pem << EOF
-${JWT_PUBLIC_KEY}
-EOF
+            ${JWT_PUBLIC_KEY}
+            EOF
             chmod 600 src/infrastructure/security/key/private.pem
             echo "Clés JWT générées"
 

@@ -5,7 +5,7 @@ import { verify, JsonWebTokenError, TokenExpiredError } from "jsonwebtoken";
 export const optionalAuthMiddleware = (): RequestHandler => {
     return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
         try {
-            // ✅ 1. Récupérer le token du cookie ou du header
+            // 1. Récupérer le token du cookie ou du header
             let token = req.cookies?.accessToken;
 
             if (!token && req.headers.authorization) {
@@ -15,7 +15,7 @@ export const optionalAuthMiddleware = (): RequestHandler => {
                 }
             }
 
-            // ✅ 2. Si un token est présent, essayer de le décoder
+            // 2. Si un token est présent, essayer de le décoder
             if (token) {
                 try {
                     const decoded = verify(token, process.env.JWT_SECRET || "secret");
@@ -25,21 +25,21 @@ export const optionalAuthMiddleware = (): RequestHandler => {
                         console.log(`🔍 Optional auth - User: ${(req as any).user?.sub}`);
                     }
                 } catch (err) {
-                    // ✅ 3. Gérer les différents types d'erreurs
+                    // 3. Gérer les différents types d'erreurs
                     if (err instanceof TokenExpiredError) {
-                        console.log("⏰ Optional auth: Token expiré");
+                        console.log("Optional auth: Token expiré");
                     } else if (err instanceof JsonWebTokenError) {
-                        console.log("⚠️ Optional auth: Token invalide -", err.message);
+                        console.log("Optional auth: Token invalide -", err.message);
                     } else {
-                        console.log("⚠️ Optional auth: Erreur inconnue -", err);
+                        console.log("Optional auth: Erreur inconnue -", err);
                     }
-                    // ✅ Continuer sans utilisateur
+                    // Continuer sans utilisateur
                 }
             }
         } catch (error) {
-            // ✅ Ignorer les erreurs, continuer sans authentification
+            // Ignorer les erreurs, continuer sans authentification
             if (process.env.NODE_ENV === 'development') {
-                console.warn("⚠️ Optional auth error:", error);
+                console.warn("Optional auth error:", error);
             }
         }
 

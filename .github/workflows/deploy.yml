@@ -63,7 +63,7 @@ jobs:
           username: ${{ secrets.VPS_USER }}
           key: ${{ secrets.SSH_PRIVATE_KEY }}
           port: 22
-          envs: DATABASE_URL,DIRECT_URL,REDIS_URL,CLOUDINARY_NAME,CLOUDINARY_KEY,CLOUDINARY_SECRET,JWT_SECRET,FRONTEND_URL,NODE_ENV
+          envs: DATABASE_URL,DIRECT_URL,REDIS_URL,CLOUDINARY_NAME,CLOUDINARY_KEY,CLOUDINARY_SECRET,JWT_SECRET,FRONTEND_URL,NODE_ENV,JWT_PRIVATE_KEY,JWT_PUBLIC_KEY
           script: |
             cd /home/lucas/projets/teach/backend/
 

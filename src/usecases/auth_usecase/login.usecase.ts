@@ -116,6 +116,7 @@ export class LoginUsecase {
                     volet: user.volet,
                     nom: user.nom,
                     prenom: user.prenom,
+                    photoUrl: user.photoUrl ?? null,
                 },
                 accessToken,
                 refreshToken,

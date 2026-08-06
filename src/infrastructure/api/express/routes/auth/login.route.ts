@@ -109,6 +109,7 @@ export class LoginRoute implements Route {
               volet: output.user.volet,
               nom: output.user.nom,
               prenom: output.user.prenom,
+              photoUrl: output.user.photoUrl ?? null,
             },
             accessToken: output.accessToken,
             refreshToken: output.refreshToken,

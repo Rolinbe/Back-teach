@@ -9,6 +9,7 @@ import { User } from "../../domain/entities/User.js";
 // ============================================================
 export interface UpdateProfileInputDto {
     userId: string;
+    email?: string;
     nom?: string;
     prenom?: string;
     pseudo?: string;
@@ -37,6 +38,7 @@ export interface UpdateProfileOutputDto {
     volet: string;
     niveauGlobal: number;
     noteMoyenne?: number | null;
+    createdAt: Date;
     updatedAt: Date;
 }
 
@@ -71,6 +73,20 @@ export class UpdateProfileUseCase {
             }
         }
 
+        // 2bis. Vérifier l'email (si modifié)
+        if (dto.email !== undefined) {
+            const newEmail = dto.email.trim().toLowerCase();
+            if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(newEmail)) {
+                throw new Error("Format d'email invalide");
+            }
+            if (newEmail !== user.email) {
+                const existingEmail = await this.userGateway.findByEmail(newEmail);
+                if (existingEmail) {
+                    throw new Error("Cet email est déjà utilisé");
+                }
+            }
+        }
+
         let updatedUser = user;
 
         // 3. Gérer le changement de mot de passe
@@ -93,6 +109,7 @@ export class UpdateProfileUseCase {
 
         // 4. ✅ Mettre à jour les informations personnelles
         const updateData: {
+            email?: string;
             nom?: string;
             prenom?: string;
             pseudo?: string | null;
@@ -103,6 +120,7 @@ export class UpdateProfileUseCase {
             dateNaissance?: Date | null;
         } = {};
 
+        if (dto.email !== undefined) updateData.email = dto.email.trim().toLowerCase();
         if (dto.nom !== undefined) updateData.nom = dto.nom;
         if (dto.prenom !== undefined) updateData.prenom = dto.prenom;
         if (dto.pseudo !== undefined) updateData.pseudo = dto.pseudo;
@@ -138,6 +156,7 @@ export class UpdateProfileUseCase {
             volet: savedUser.volet,
             niveauGlobal: savedUser.niveauGlobal || 0,
             noteMoyenne: savedUser.noteMoyenne ?? null,
+            createdAt: savedUser.createdAt,
             updatedAt: savedUser.updatedAt || new Date()
         };
     }

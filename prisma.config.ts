@@ -5,7 +5,7 @@ export default defineConfig({
   schema: "src/prisma/schema.prisma",
 
   datasource: {
-    url: env("DATABASE_URL"),
+    url: env("DIRECT_URL"),
   },
  
 });

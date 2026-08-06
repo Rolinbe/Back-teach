@@ -118,6 +118,7 @@ public static create(props: {
   });
 }
   public update(props: Partial<{
+    email: string;
     nom: string;
     prenom: string;
     pseudo: string | null;
@@ -136,6 +137,7 @@ public static create(props: {
   }>): User {
     return User.reconstitute({
       ...this.props,
+      ...(props.email !== undefined && { email: props.email.toLowerCase() }),
       ...(props.nom !== undefined && { nom: props.nom }),
       ...(props.prenom !== undefined && { prenom: props.prenom }),
       ...(props.pseudo !== undefined && { pseudo: props.pseudo }),

@@ -180,10 +180,11 @@ export class UpdateProfileRoute implements Route {
             
             // ✅ Construire l'input sans photoUrl pour l'instant
             const input: UpdateProfileInputDto = {
-                userId: (request as any).user?.id,
+                userId: (request as any).user?.sub,
             };
 
             // ✅ Ajouter les propriétés une par une pour contrôler les types
+            if (body.email !== undefined) input.email = body.email;
             if (body.nom !== undefined) input.nom = body.nom;
             if (body.prenom !== undefined) input.prenom = body.prenom;
             if (body.pseudo !== undefined) input.pseudo = body.pseudo;
@@ -267,6 +268,20 @@ export class UpdateProfileRoute implements Route {
 
                 if (error.message === "Ce pseudo est déjà utilisé") {
                     response.status(409).json({
+                        error: error.message
+                    });
+                    return;
+                }
+
+                if (error.message === "Cet email est déjà utilisé") {
+                    response.status(409).json({
+                        error: error.message
+                    });
+                    return;
+                }
+
+                if (error.message === "Format d'email invalide") {
+                    response.status(400).json({
                         error: error.message
                     });
                     return;

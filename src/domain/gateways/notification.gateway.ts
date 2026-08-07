@@ -23,8 +23,18 @@ export interface UserNotification {
   updatedAt: Date;
 }
 
+export interface CustomNotificationInput {
+  userId: string;
+  type: string;
+  title: string;
+  message: string;
+  action?: string | null;
+  metadata?: Record<string, unknown> | null;
+}
+
 export interface NotificationGateway {
   createConsigneReminders(consigne: ConsigneReminderSource): Promise<number>;
+  createCustomNotification(input: CustomNotificationInput): Promise<UserNotification | null>;
   findByUserId(userId: string, limit?: number): Promise<UserNotification[]>;
   markRead(id: string, userId: string): Promise<boolean>;
 }

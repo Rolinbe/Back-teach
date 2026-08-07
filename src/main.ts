@@ -127,6 +127,18 @@ import { DeleteConsigneRoute } from "./infrastructure/api/express/routes/consign
 import { ListNotificationRoute } from "./infrastructure/api/express/routes/notification/list.notification.route.js";
 import { MarkNotificationReadRoute } from "./infrastructure/api/express/routes/notification/mark.notification.read.route.js";
 
+// COACH (interface mentor)
+import { CoachRepositoryPrisma } from "./infrastructure/repositories/coach.repository.js";
+import { FeedbackRepositoryPrisma } from "./infrastructure/repositories/feedback.repository.js";
+import { ListApprenantsUseCase } from "./usecases/coach_usecase/list.apprenants.usecase.js";
+import { ApprenantDetailUseCase } from "./usecases/coach_usecase/apprenant.detail.usecase.js";
+import { ListFeedbacksUseCase } from "./usecases/coach_usecase/list.feedbacks.usecase.js";
+import { CreateFeedbackUseCase } from "./usecases/coach_usecase/create.feedback.usecase.js";
+import { ListApprenantsRoute } from "./infrastructure/api/express/routes/coach/list.apprenants.route.js";
+import { ApprenantDetailRoute } from "./infrastructure/api/express/routes/coach/apprenant.detail.route.js";
+import { ListFeedbacksRoute } from "./infrastructure/api/express/routes/coach/list.feedbacks.route.js";
+import { CreateFeedbackRoute } from "./infrastructure/api/express/routes/coach/create.feedback.route.js";
+
 async function main() {
     try {
         console.log("Starting app...");
@@ -334,6 +346,23 @@ const getUserDetailRoute = GetUserDetailRoute.create(getUserDetailUsecase, refre
         const markNotificationReadRoute = MarkNotificationReadRoute.create(markNotificationReadUsecase, refreshTokenRepository);
 
         // ─────────────────────────────
+        // COACH (interface mentor)
+        // ─────────────────────────────
+        const coachRepository = CoachRepositoryPrisma.create(prisma);
+        const feedbackRepository = FeedbackRepositoryPrisma.create(prisma);
+
+        const listApprenantsUsecase = ListApprenantsUseCase.create(coachRepository);
+        const apprenantDetailUsecase = ApprenantDetailUseCase.create(coachRepository);
+        const listFeedbacksUsecase = ListFeedbacksUseCase.create(feedbackRepository);
+        const createFeedbackUsecase = CreateFeedbackUseCase.create(feedbackRepository, coachRepository, notificationRepository);
+
+        const listApprenantsRoute = ListApprenantsRoute.create(listApprenantsUsecase, refreshTokenRepository);
+        const apprenantDetailRoute = ApprenantDetailRoute.create(apprenantDetailUsecase, refreshTokenRepository);
+        const listFeedbacksRoute = ListFeedbacksRoute.create(listFeedbacksUsecase, refreshTokenRepository);
+        const createFeedbackRoute = CreateFeedbackRoute.create(createFeedbackUsecase, refreshTokenRepository);
+
+
+        // ─────────────────────────────
 
 // ─────────────────────────────
 // ROUTES USER (mise à jour)
@@ -461,7 +490,13 @@ console.log("✅ Server running, cleanup job scheduled");
 
             // Notifications
             listNotificationRoute,
-            markNotificationReadRoute
+            markNotificationReadRoute,
+
+            // Coach
+            listApprenantsRoute,
+            apprenantDetailRoute,
+            listFeedbacksRoute,
+            createFeedbackRoute
 
         ]);
 

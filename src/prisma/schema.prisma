@@ -41,6 +41,8 @@ model User {
   refreshTokens     RefreshToken[]
   consignesMentorees Consigne[]      @relation("ConsigneMentor")
   consignesRecues    Consigne[]      @relation("ConsigneApprenant")
+  feedbacksDonnes   Feedback[]      @relation("FeedbackCoach")
+  feedbacksRecus    Feedback[]      @relation("FeedbackApprenant")
 
   @@index([email])
   @@index([pseudo])
@@ -101,6 +103,7 @@ model Formation {
   modules               Module[]
   progressions          Progression[]
   consignes             Consigne[]
+  feedbacks             Feedback[]
 
   @@map("formations")
 }
@@ -284,6 +287,25 @@ model Consigne {
   @@index([formationId])
   @@index([date])
   @@map("consignes")
+}
+
+model Feedback {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  coachId     String    @db.Uuid
+  apprenantId String    @db.Uuid
+  formationId String?   @db.Uuid
+  contenu     String
+  createdAt   DateTime  @default(now()) @db.Timestamptz(6)
+  updatedAt   DateTime  @default(now()) @updatedAt @db.Timestamptz(6)
+
+  coach     User       @relation("FeedbackCoach", fields: [coachId], references: [id], onDelete: Cascade)
+  apprenant User       @relation("FeedbackApprenant", fields: [apprenantId], references: [id], onDelete: Cascade)
+  formation Formation? @relation(fields: [formationId], references: [id], onDelete: SetNull)
+
+  @@index([coachId])
+  @@index([apprenantId])
+  @@index([formationId])
+  @@map("feedbacks")
 }
 
 enum Role {

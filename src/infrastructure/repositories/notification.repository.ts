@@ -3,6 +3,7 @@
 import type { PrismaClient, Role } from "@prisma/client";
 import type {
   ConsigneReminderSource,
+  CustomNotificationInput,
   NotificationGateway,
   UserNotification,
 } from "../../domain/gateways/notification.gateway.js";
@@ -52,6 +53,43 @@ export class NotificationRepositoryPrisma implements NotificationGateway {
   // ─────────────────────────────────────────────
   // LECTURE / MISE À JOUR
   // ─────────────────────────────────────────────
+  public async createCustomNotification(input: CustomNotificationInput): Promise<UserNotification | null> {
+    return withRetry(async () => {
+      const now = new Date();
+      const created = await this.prisma.notifications.create({
+        data: {
+          userId: input.userId,
+          type: input.type,
+          title: input.title,
+          message: input.message,
+          action: input.action ?? null,
+          metadata: input.metadata ?? undefined,
+          status: "PENDING",
+          priority: "MEDIUM",
+          createdAt: now,
+          updatedAt: now,
+        },
+      });
+      return created
+        ? {
+            id: created.id,
+            userId: created.userId,
+            type: created.type,
+            title: created.title,
+            message: created.message,
+            action: created.action,
+            metadata: created.metadata,
+            status: created.status,
+            priority: created.priority,
+            readAt: created.readAt,
+            scheduledFor: created.scheduledFor,
+            createdAt: created.createdAt,
+            updatedAt: created.updatedAt,
+          }
+        : null;
+    }, 3, `createCustomNotification:${input.userId.substring(0, 8)}`);
+  }
+
   public async findByUserId(userId: string, limit = 50): Promise<UserNotification[]> {
     return withRetry(async () => {
       const rows = await this.prisma.notifications.findMany({

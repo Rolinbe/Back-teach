@@ -47,6 +47,14 @@ export class ListSupportUsecase {
       safeFilters.coursId = filters.coursId;
     }
 
+    if (filters.formationId) {
+      safeFilters.formationId = filters.formationId;
+    }
+
+    if (filters.includeContext) {
+      safeFilters.includeContext = filters.includeContext;
+    }
+
     if (filters.sortBy) {
       safeFilters.sortBy = filters.sortBy;
     }

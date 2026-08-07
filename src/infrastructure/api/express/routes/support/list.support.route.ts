@@ -144,6 +144,8 @@ export class ListSupportRoute implements Route {
                     accessLevel,
                     status,
                     coursId,
+                    formationId,
+                    includeContext,
                     sortBy,
                     sortOrder
                 } = req.query;
@@ -157,6 +159,8 @@ export class ListSupportRoute implements Route {
                 if (accessLevel) filters.accessLevel = accessLevel;
                 if (status) filters.status = status;
                 if(coursId) filters.coursId = coursId;
+                if (formationId) filters.formationId = formationId;
+                if (includeContext === "true" || includeContext === "1") filters.includeContext = true;
                 if (sortBy) filters.sortBy = sortBy;
                 if (sortOrder) filters.sortOrder = sortOrder;
 

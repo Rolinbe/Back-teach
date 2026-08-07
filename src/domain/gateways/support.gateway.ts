@@ -11,6 +11,8 @@ export interface SupportQueryFilters {
   status?: SupportStatus;
   accessLevel?: AccessLevel;
   coursId?: string;
+  formationId?: string;
+  includeContext?: boolean;
   sortBy?: "createdAt" | "updatedAt" | "ordre" | "titre" | "type";
   sortOrder?: "asc" | "desc";
 }

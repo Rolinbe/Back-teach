@@ -134,26 +134,66 @@ export class SupportRepositoryPrisma implements SupportGateway {
 
   public async findAll(filters: SupportQueryFilters = {}): Promise<PaginatedResult<Support>> {
     return withRetry(async () => {
-      const { coursId, type, status, page = 1, limit = 20 } = filters;
+      const {
+        coursId,
+        type,
+        status,
+        search,
+        formationId,
+        includeContext,
+        sortBy = "ordre",
+        sortOrder = "asc",
+        page = 1,
+        limit = 20,
+      } = filters;
       const skip = (page - 1) * limit;
       const where: Prisma.SupportWhereInput = {
         ...(coursId && { coursId }),
         ...(type && { type: type as any }),
         ...(status && { status: status as any }),
+        ...(search && { titre: { contains: search, mode: "insensitive" as const } }),
+        ...(formationId && { cours: { module: { formationId } } }),
       };
+      const orderBy: Prisma.SupportOrderByWithRelationInput = { [sortBy]: sortOrder };
 
       const [data, total] = await Promise.all([
-        this.prisma.support.findMany({ 
-          where, 
-          skip, 
-          take: limit, 
-          orderBy: { ordre: "asc" } 
+        this.prisma.support.findMany({
+          where,
+          skip,
+          take: limit,
+          orderBy,
+          ...(includeContext && {
+            include: {
+              cours: {
+                include: {
+                  module: {
+                    include: { formation: true },
+                  },
+                },
+              },
+            },
+          }),
         }),
         this.prisma.support.count({ where }),
       ]);
 
+      const items = data.map((s: any) => {
+        const domain = this.toDomain(s);
+        if (!includeContext || !s.cours) return domain;
+        const cours = s.cours;
+        const module = cours.module;
+        const formation = module?.formation;
+        return Object.assign(domain, {
+          contexte: {
+            cours: cours ? { id: cours.id, titre: cours.titre } : null,
+            module: module ? { id: module.id, titre: module.titre, formationId: module.formationId } : null,
+            formation: formation ? { id: formation.id, titre: formation.titre } : null,
+          },
+        });
+      });
+
       return {
-        data: data.map((s) => this.toDomain(s)),
+        data: items,
         total,
         page,
         limit,

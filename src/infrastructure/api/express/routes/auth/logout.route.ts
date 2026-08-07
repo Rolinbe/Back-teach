@@ -71,7 +71,7 @@ public getHandler() {
             response.clearCookie('refreshToken', cookieOptions);
 
             response.header('Access-Control-Allow-Credentials', 'true');
-            response.header('Access-Control-Allow-Origin', process.env.FRONTEND_URL || '*');
+            response.header('Access-Control-Allow-Origin', request.headers.origin || process.env.FRONTEND_URL || '*');
 
             response.status(200).json({ 
                 success: true,

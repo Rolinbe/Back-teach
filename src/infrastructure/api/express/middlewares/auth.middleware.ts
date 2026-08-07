@@ -16,7 +16,7 @@ export function authMiddleware(refreshTokenGateway: RefreshTokenGateway) {
             // ✅ Headers CORS
             const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3000';
             res.setHeader('Access-Control-Allow-Credentials', 'true');
-            res.setHeader('Access-Control-Allow-Origin', frontendUrl);
+            res.setHeader('Access-Control-Allow-Origin', req.headers.origin || frontendUrl);
             
             if (req.method === 'OPTIONS') {
                 res.status(200).end();

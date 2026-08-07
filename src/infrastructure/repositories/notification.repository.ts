@@ -59,11 +59,11 @@ export class NotificationRepositoryPrisma implements NotificationGateway {
       const created = await this.prisma.notifications.create({
         data: {
           userId: input.userId,
-          type: input.type,
+          type: input.type as any,
           title: input.title,
           message: input.message,
           action: input.action ?? null,
-          metadata: input.metadata ?? undefined,
+          ...(input.metadata ? { metadata: input.metadata as any } : {}),
           status: "PENDING",
           priority: "MEDIUM",
           createdAt: now,

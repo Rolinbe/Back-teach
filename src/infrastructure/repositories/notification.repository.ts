@@ -1,0 +1,120 @@
+// src/infrastructure/repositories/notification.repository.ts
+
+import type { PrismaClient, Role } from "@prisma/client";
+import type {
+  ConsigneReminderSource,
+  NotificationGateway,
+  UserNotification,
+} from "../../domain/gateways/notification.gateway.js";
+import { withRetry } from "./prisma.util.js";
+
+const LEARNER_ROLES: Role[] = ["ABONNE"];
+
+export class NotificationRepositoryPrisma implements NotificationGateway {
+  private constructor(private readonly prisma: PrismaClient) {}
+
+  public static create(prisma: PrismaClient) {
+    return new NotificationRepositoryPrisma(prisma);
+  }
+
+  // ─────────────────────────────────────────────
+  // CRÉATION D'UN RAPPEL (consigne publiée)
+  // ─────────────────────────────────────────────
+  public async createConsigneReminders(consigne: ConsigneReminderSource): Promise<number> {
+    return withRetry(async () => {
+      const targetUserIds = await this.findTargetUserIds(consigne);
+      if (targetUserIds.length === 0) return 0;
+
+      const now = new Date();
+      const created = await this.prisma.notifications.createMany({
+        data: targetUserIds.map((userId) => ({
+          userId,
+          type: "REMINDER",
+          title: consigne.titre,
+          message: `Le mentor a publié une nouvelle consigne : « ${consigne.titre} ».`,
+          action: "CONSIGNE",
+          metadata: {
+            consigneId: consigne.id,
+            date: consigne.date.toISOString(),
+          },
+          status: "PENDING",
+          priority: "MEDIUM",
+          scheduledFor: consigne.date,
+          createdAt: now,
+          updatedAt: now,
+        })),
+      });
+
+      return created.count;
+    }, 3, `createConsigneReminders:${consigne.id}`);
+  }
+
+  // ─────────────────────────────────────────────
+  // LECTURE / MISE À JOUR
+  // ─────────────────────────────────────────────
+  public async findByUserId(userId: string, limit = 50): Promise<UserNotification[]> {
+    return withRetry(async () => {
+      const rows = await this.prisma.notifications.findMany({
+        where: { userId },
+        orderBy: { createdAt: "desc" },
+        take: limit,
+      });
+
+      return rows.map((r) => ({
+        id: r.id,
+        userId: r.userId,
+        type: r.type,
+        title: r.title,
+        message: r.message,
+        action: r.action,
+        metadata: r.metadata,
+        status: r.status,
+        priority: r.priority,
+        readAt: r.readAt,
+        scheduledFor: r.scheduledFor,
+        createdAt: r.createdAt,
+        updatedAt: r.updatedAt,
+      }));
+    }, 3, `findByUserId:${userId}`);
+  }
+
+  public async markRead(id: string, userId: string): Promise<boolean> {
+    return withRetry(async () => {
+      const result = await this.prisma.notifications.updateMany({
+        where: { id, userId },
+        data: {
+          status: "READ",
+          readAt: new Date(),
+          updatedAt: new Date(),
+        },
+      });
+      return result.count > 0;
+    }, 3, `markRead:${id}`);
+  }
+
+  // ─────────────────────────────────────────────
+  // HELPERS
+  // ─────────────────────────────────────────────
+  private async findTargetUserIds(consigne: ConsigneReminderSource): Promise<string[]> {
+    // Cible directe : un apprenant précis
+    if (consigne.apprenantId) {
+      return [consigne.apprenantId];
+    }
+
+    // Cible par formation : les apprenants inscrits
+    if (consigne.formationId) {
+      const enrollments = await this.prisma.enrollment.findMany({
+        where: { formationId: consigne.formationId },
+        select: { userId: true },
+      });
+      return enrollments.map((e) => e.userId);
+    }
+
+    // Cible globale : tous les apprenants
+    const learners = await this.prisma.user.findMany({
+      where: { role: { in: LEARNER_ROLES } },
+      select: { id: true },
+    });
+    return learners.map((u) => u.id);
+  }
+}

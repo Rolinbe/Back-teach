@@ -112,6 +112,21 @@ import { GetUserDetailUseCase } from "./usecases/user_usecase/admin/get.user.det
 import { GetUserDetailRoute } from "./infrastructure/api/express/routes/admin/get.user.detail.route.js";
 import { UserStatisticsUseCase } from "./usecases/user_usecase/admin/user.statistics.usecase.js";
 import { UserStatisticsRoute } from "./infrastructure/api/express/routes/admin/user.statistics.route.js";
+
+// CONSIGNES / NOTIFICATIONS
+import { ConsigneRepositoryPrisma } from "./infrastructure/repositories/consigne.repository.js";
+import { NotificationRepositoryPrisma } from "./infrastructure/repositories/notification.repository.js";
+import { CreateConsigneUseCase } from "./usecases/consigne_usecase/create.consigne.usecase.js";
+import { ListConsigneUseCase } from "./usecases/consigne_usecase/list.consigne.usecase.js";
+import { DeleteConsigneUseCase } from "./usecases/consigne_usecase/delete.consigne.usecase.js";
+import { ListNotificationUseCase } from "./usecases/notification_usecase/list.notification.usecase.js";
+import { MarkNotificationReadUseCase } from "./usecases/notification_usecase/mark.notification.read.usecase.js";
+import { CreateConsigneRoute } from "./infrastructure/api/express/routes/consigne/create.consigne.route.js";
+import { ListConsigneRoute } from "./infrastructure/api/express/routes/consigne/list.consigne.route.js";
+import { DeleteConsigneRoute } from "./infrastructure/api/express/routes/consigne/delete.consigne.route.js";
+import { ListNotificationRoute } from "./infrastructure/api/express/routes/notification/list.notification.route.js";
+import { MarkNotificationReadRoute } from "./infrastructure/api/express/routes/notification/mark.notification.read.route.js";
+
 async function main() {
     try {
         console.log("Starting app...");
@@ -128,6 +143,10 @@ async function main() {
         
         // ✅ Refresh Token Repository (nouveau)
         const refreshTokenRepository = RefreshTokenRepositoryPrisma.create(prisma);
+
+        // ✅ Consignes & Notifications
+        const consigneRepository = ConsigneRepositoryPrisma.create(prisma);
+        const notificationRepository = NotificationRepositoryPrisma.create(prisma);
 
         // ─────────────────────────────
         // SERVICES
@@ -297,6 +316,24 @@ const userStaticsRoute = UserStatisticsRoute.create(userstaticsUsecase,refreshTo
 const getUserDetailRoute = GetUserDetailRoute.create(getUserDetailUsecase, refreshTokenRepository)
 
         // ─────────────────────────────
+        // USECASES CONSIGNES / NOTIFICATIONS
+        // ─────────────────────────────
+        const createConsigneUsecase = CreateConsigneUseCase.create(consigneRepository, notificationRepository);
+        const listConsigneUsecase = ListConsigneUseCase.create(consigneRepository);
+        const deleteConsigneUsecase = DeleteConsigneUseCase.create(consigneRepository);
+        const listNotificationUsecase = ListNotificationUseCase.create(notificationRepository);
+        const markNotificationReadUsecase = MarkNotificationReadUseCase.create(notificationRepository);
+
+        // ─────────────────────────────
+        // ROUTES CONSIGNES / NOTIFICATIONS
+        // ─────────────────────────────
+        const createConsigneRoute = CreateConsigneRoute.create(createConsigneUsecase, refreshTokenRepository);
+        const listConsigneRoute = ListConsigneRoute.create(listConsigneUsecase, refreshTokenRepository);
+        const deleteConsigneRoute = DeleteConsigneRoute.create(deleteConsigneUsecase, refreshTokenRepository);
+        const listNotificationRoute = ListNotificationRoute.create(listNotificationUsecase, refreshTokenRepository);
+        const markNotificationReadRoute = MarkNotificationReadRoute.create(markNotificationReadUsecase, refreshTokenRepository);
+
+        // ─────────────────────────────
 
 // ─────────────────────────────
 // ROUTES USER (mise à jour)
@@ -415,7 +452,16 @@ console.log("✅ Server running, cleanup job scheduled");
             reactivateEnrollmentRoute,
             completeEnrollmentRoute,
             cancelEnrollmentRoute,
-            countEnrollmentRoute
+            countEnrollmentRoute,
+
+            // Consignes
+            createConsigneRoute,
+            listConsigneRoute,
+            deleteConsigneRoute,
+
+            // Notifications
+            listNotificationRoute,
+            markNotificationReadRoute
 
         ]);
 

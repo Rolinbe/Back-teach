@@ -23,6 +23,7 @@ export type LoginOutputDto = {
         volet: string;
         nom?: string;
         prenom?: string;
+        photoUrl?: string | null;
     };
     accessToken: string;
     refreshToken: string;

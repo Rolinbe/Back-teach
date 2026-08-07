@@ -39,6 +39,8 @@ model User {
   notifications     notifications[]
   progressions      Progression[]
   refreshTokens     RefreshToken[]
+  consignesMentorees Consigne[]      @relation("ConsigneMentor")
+  consignesRecues    Consigne[]      @relation("ConsigneApprenant")
 
   @@index([email])
   @@index([pseudo])
@@ -98,6 +100,7 @@ model Formation {
   enrollments           Enrollment[]
   modules               Module[]
   progressions          Progression[]
+  consignes             Consigne[]
 
   @@map("formations")
 }
@@ -260,12 +263,41 @@ model notifications {
   @@index([userId, status])
 }
 
+model Consigne {
+  id          String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  titre       String
+  description String?
+  date        DateTime      @db.Timestamptz(6)
+  type        ConsigneType  @default(CONSIGNE)
+  mentorId    String        @db.Uuid
+  apprenantId String?       @db.Uuid
+  formationId String?       @db.Uuid
+  createdAt   DateTime      @default(now()) @db.Timestamptz(6)
+  updatedAt   DateTime      @default(now()) @updatedAt @db.Timestamptz(6)
+
+  mentor    User       @relation("ConsigneMentor", fields: [mentorId], references: [id], onDelete: Cascade)
+  apprenant User?      @relation("ConsigneApprenant", fields: [apprenantId], references: [id], onDelete: Cascade)
+  formation Formation? @relation(fields: [formationId], references: [id], onDelete: SetNull)
+
+  @@index([mentorId])
+  @@index([apprenantId])
+  @@index([formationId])
+  @@index([date])
+  @@map("consignes")
+}
+
 enum Role {
   ADMIN
   MENTOR
   ABONNE
   FORMATEUR
   PEDAGOGIQUE
+}
+
+enum ConsigneType {
+  CONSIGNE
+  SESSION
+  RDV
 }
 enum ValidationReason {
   INCOMPLETE_CONTENT

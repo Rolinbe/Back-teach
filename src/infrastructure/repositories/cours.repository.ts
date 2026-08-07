@@ -305,6 +305,102 @@ export class CoursRepositoryPrisma implements CoursGateway {
   }
 
   // ─────────────────────────────────────────
+  // SUIVI DE LECTURE (marquage "lu")
+  // ─────────────────────────────────────────
+
+  public async estCoursLu(coursId: string, userId: string): Promise<boolean> {
+    const lu = await withRetrySilent(async () => {
+      const cours = await this.prisma.cours.findUnique({
+        where: { id: coursId },
+        select: { module: { select: { formationId: true } } },
+      });
+      if (!cours) return false;
+
+      const progression = await this.prisma.progression.findUnique({
+        where: { userId_formationId: { userId, formationId: cours.module.formationId } },
+        select: { coursProgressions: true },
+      });
+      if (!progression) return false;
+
+      const coursProgressions = (progression.coursProgressions ?? {}) as Record<
+        string,
+        { lu?: boolean }
+      >;
+      return coursProgressions[coursId]?.lu === true;
+    }, 3, `estCoursLu:${coursId}`);
+
+    return lu ?? false;
+  }
+
+  public async marquerCoursLu(
+    coursId: string,
+    userId: string,
+  ): Promise<{ lu: boolean; pourcentage: number }> {
+    return withRetry(async () => {
+      return this.prisma.$transaction(async (tx) => {
+        await tx.cours.update({
+          where: { id: coursId },
+          data: { vueCount: { increment: 1 } },
+        });
+
+        const cours = await tx.cours.findUnique({
+          where: { id: coursId },
+          select: { module: { select: { formationId: true } } },
+        });
+        if (!cours) throw new Error("Cours non trouvé");
+
+        const formationId = cours.module.formationId;
+
+        const [totalCours, existingProgression] = await Promise.all([
+          tx.cours.count({ where: { module: { formationId } } }),
+          tx.progression.findUnique({
+            where: { userId_formationId: { userId, formationId } },
+            select: { coursProgressions: true },
+          }),
+        ]);
+
+        const coursProgressions = {
+          ...((existingProgression?.coursProgressions ?? {}) as Record<
+            string,
+            { lu?: boolean; luAt?: string }
+          >),
+          [coursId]: { lu: true, luAt: new Date().toISOString() },
+        };
+
+        const luCount = Object.values(coursProgressions).filter((v) => v.lu === true).length;
+        const pourcentage =
+          totalCours > 0 ? Math.min(100, Math.round((luCount / totalCours) * 100)) : 0;
+
+        await tx.progression.upsert({
+          where: { userId_formationId: { userId, formationId } },
+          create: {
+            userId,
+            formationId,
+            pourcentage,
+            dateDerniereActivite: new Date(),
+            coursProgressions,
+          },
+          update: {
+            pourcentage,
+            dateDerniereActivite: new Date(),
+            coursProgressions,
+          },
+        });
+
+        await tx.enrollment.updateMany({
+          where: { userId, formationId },
+          data: {
+            progressPercent: pourcentage,
+            lastAccessedAt: new Date(),
+          },
+        });
+
+        return { lu: true, pourcentage };
+      });
+    }, 3, `marquerCoursLu:${coursId}`);
+  }
+
+  // ─────────────────────────────────────────
   // NETTOYAGE DU CACHE (optionnel)
   // ─────────────────────────────────────────
 

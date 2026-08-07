@@ -38,12 +38,17 @@ export class DetailCoursUseCase {
     // ✅ Récupération des supports (tableau pour 1:N)
     let supportsData: SupportInCoursDTO[] = [];
     if (options.includeSupports !== false && cours.supports && cours.supports.length > 0) {
+      // Les types destinés à être affichés/consultés (PDF, texte, slides, image...)
+      // doivent toujours exposer leur URL pour la lecture inline.
+      const displayTypes = ["PDF", "TEXTE", "SLIDES", "IMAGE", "PPT", "PPTX"];
+
       supportsData = cours.supports.map((support) => ({
         id: support.id,
         titre: support.titre,
         description: support.description,
         type: support.type,
-        urlFichier: support.isStreamable ? support.urlFichier : "",
+        urlFichier:
+          support.isStreamable || displayTypes.includes(support.type) ? support.urlFichier : "",
         mimeType: support.mimeType,
         tailleMo: support.tailleMo,
         dureeSecondes: support.dureeSecondes,
@@ -90,6 +95,11 @@ export class DetailCoursUseCase {
       updatedVueCount = updatedCours.vueCount;
     }
 
+    // État de lecture pour l'utilisateur connecté
+    const lu = options.userId
+      ? await this.coursGateway.estCoursLu(coursId, options.userId)
+      : false;
+
     // Construction du résultat final
     const result: DetailCoursResult = {
       id: cours.id,
@@ -107,6 +117,7 @@ export class DetailCoursUseCase {
       updatedAt: cours.updatedAt,
       supports: supportsData,  // ✅ Tableau de supports
       module: moduleData,
+      lu,
     };
 
     return result;

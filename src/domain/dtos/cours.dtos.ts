@@ -87,6 +87,7 @@ export interface DetailCoursResult {
   createdAt: Date;
   updatedAt: Date;
   supports: SupportInCoursDTO[];  // ✅ Tableau de supports (1:N)
+  lu?: boolean;
   module: {
     id: string;
     titre: string;

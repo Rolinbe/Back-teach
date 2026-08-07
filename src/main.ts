@@ -63,11 +63,13 @@ import { ListCoursUseCase } from "./usecases/cours_usecase/list.cours.usecase.js
 import { DetailCoursUseCase } from "./usecases/cours_usecase/list.detail.cours.js";
 import { UpdateCoursUseCase } from "./usecases/cours_usecase/update.cours.usecase.js";
 import { DeleteCoursUseCase } from "./usecases/cours_usecase/delete.cours.usecase.js";
+import { MarkCoursVuUseCase } from "./usecases/cours_usecase/mark.cours.vu.usecase.js";
 import { CreateCoursRoute } from "./infrastructure/api/express/routes/cours/create.cours.route.js";
 import { ListCoursRoute } from "./infrastructure/api/express/routes/cours/list.cours.route.js";
 import { CheckCoursAccessRoute, DetailCoursRoute } from "./infrastructure/api/express/routes/cours/list.detail.cours.route.js";
 import { UpdateCoursRoute } from "./infrastructure/api/express/routes/cours/update.cours.route.js";
 import { DeleteCoursRoute } from "./infrastructure/api/express/routes/cours/delete.cours.route.js";
+import { MarkCoursVuRoute } from "./infrastructure/api/express/routes/cours/mark.vu.cours.route.js";
 import { DeleteUserUseCase } from "./usecases/user_usecase/admin/delete.user.usecase.js";
 import { DeleteUserRoute } from "./infrastructure/api/express/routes/admin/delete.user.route.js";
 import { DetailSupportUseCase } from "./usecases/support_usecase/list.detail.support.usecase.js";
@@ -76,6 +78,7 @@ import { DeleteSupportUseCase } from "./usecases/support_usecase/delete.support.
 import { DetailSupportRoute } from "./infrastructure/api/express/routes/support/list.detail.support.route.js";
 import { ArchiveSupportRoute, PublishSupportRoute, RestoreSupportRoute, UpdateSupportRoute } from "./infrastructure/api/express/routes/support/update.support.route.js";
 import { DeleteSupportRoute } from "./infrastructure/api/express/routes/support/delete.support.route.js";
+import { SupportPdfInfoRoute } from "./infrastructure/api/express/routes/support/pdf.info.support.route.js";
 
 // REFRESH TOKEN - Import du gateway
 
@@ -251,6 +254,7 @@ async function main() {
         const listDetailCoursUsecase = DetailCoursUseCase.create(coursRepository, moduleRepository, formationRepository);
         const updateCoursUsecase = UpdateCoursUseCase.create(coursRepository, supportRepository);
         const deleteCoursUsecase = DeleteCoursUseCase.create(coursRepository, supportRepository);
+        const markCoursVuUsecase = MarkCoursVuUseCase.create(coursRepository);
 
 
         // ─────────────────────────────
@@ -261,6 +265,7 @@ async function main() {
         const detailCoursRoute = DetailCoursRoute.create(listDetailCoursUsecase, refreshTokenRepository);
         const updateCoursRoute = UpdateCoursRoute.create(updateCoursUsecase, refreshTokenRepository);
         const deleteCoursRoute = DeleteCoursRoute.create(deleteCoursUsecase, refreshTokenRepository);
+        const markCoursVuRoute = MarkCoursVuRoute.create(markCoursVuUsecase, refreshTokenRepository);
         const listCourModuleByRoute = ListCoursByModuleRoute.create(listCoursUsecase, refreshTokenRepository);
         const checkCourAccessRoute = CheckCoursAccessRoute.create(listDetailCoursUsecase, refreshTokenRepository);
         
@@ -291,6 +296,7 @@ async function main() {
         const publishSupportRoute = PublishSupportRoute.create(updateSupportUsecase, refreshTokenRepository);
         const archiveSupportRoute = ArchiveSupportRoute.create(updateSupportUsecase, refreshTokenRepository);
         const restoreSupportRoute = RestoreSupportRoute.create(updateSupportUsecase, refreshTokenRepository);
+        const supportPdfInfoRoute = SupportPdfInfoRoute.create(supportRepository, refreshTokenRepository);
 
         // ─────────────────────────────
         // USECASES FORMATION
@@ -461,6 +467,7 @@ console.log("✅ Server running, cleanup job scheduled");
             checkCourAccessRoute,
             updateCoursRoute,
             deleteCoursRoute,
+            markCoursVuRoute,
             // Support
             addSupportRoute,
             listSupportRoute,
@@ -470,6 +477,7 @@ console.log("✅ Server running, cleanup job scheduled");
             publishSupportRoute,
             archiveSupportRoute,
             restoreSupportRoute,
+            supportPdfInfoRoute,
             //enrollment
             createEnrollmentRoute,
             listpendingRoute,

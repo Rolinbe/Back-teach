@@ -3,6 +3,8 @@ import type { Request, Response } from "express";
 import { LogoutUsecase } from "../../../../../usecases/auth_usecase/logout.usecase.js";
 import { HttpMethod, type Route } from "../route.js";
 import type { RefreshTokenGateway } from "../../../../../domain/gateways/refresh.gateway.js";
+import { hashToken } from "../../../../security/token.utils.js";
+import type { AuditService } from "../../../../../usecases/audit_usecase/audit.service.js";
 
 /**
  * @swagger
@@ -36,12 +38,14 @@ export class LogoutRoute implements Route {
     private constructor(
         private readonly path: string,
         private readonly method: HttpMethod,
-        private readonly usecase: LogoutUsecase
+        private readonly usecase: LogoutUsecase,
+        private readonly refreshTokenGateway: RefreshTokenGateway,
+        private readonly auditService?: AuditService
     ) {}
 
-    public static create(refreshTokenGateway: RefreshTokenGateway): LogoutRoute {
+    public static create(refreshTokenGateway: RefreshTokenGateway, auditService?: AuditService): LogoutRoute {
         const usecase = LogoutUsecase.create(refreshTokenGateway);
-        return new LogoutRoute("/auth/logout", HttpMethod.POST, usecase);
+        return new LogoutRoute("/auth/logout", HttpMethod.POST, usecase, refreshTokenGateway, auditService);
     }
 // logout.route.ts - Version avec fallback
 public getHandler() {
@@ -79,6 +83,21 @@ public getHandler() {
                     ? "Déconnexion de tous les appareils réussie" 
                     : "Déconnexion réussie"
             });
+
+            try {
+                if (this.auditService && refreshToken) {
+                    const token = await this.refreshTokenGateway.findByTokenHash(hashToken(refreshToken));
+                    void this.auditService.log({
+                        userId: token?.userId ?? "unknown",
+                        action: "LOGOUT",
+                        cible: token ? `session:${token.sessionId}` : null,
+                        ip: request.ip || request.socket.remoteAddress || null,
+                        details: { revokeAll },
+                    });
+                }
+            } catch (auditError) {
+                console.error("⚠️ Logout audit log skipped:", auditError);
+            }
         } catch (error: any) {
             console.error("Logout error:", error);
             response.status(500).json({ 

@@ -142,6 +142,99 @@ import { ApprenantDetailRoute } from "./infrastructure/api/express/routes/coach/
 import { ListFeedbacksRoute } from "./infrastructure/api/express/routes/coach/list.feedbacks.route.js";
 import { CreateFeedbackRoute } from "./infrastructure/api/express/routes/coach/create.feedback.route.js";
 
+// QUIZ
+import { QuizRepositoryPrisma } from "./infrastructure/repositories/quiz.repository.js";
+import { CreateQuizUseCase } from "./usecases/quiz_usecase/create.quiz.usecase.js";
+import { ListQuizByModuleUseCase } from "./usecases/quiz_usecase/list.quiz.module.usecase.js";
+import { DetailQuizUseCase } from "./usecases/quiz_usecase/detail.quiz.usecase.js";
+import { PassQuizUseCase } from "./usecases/quiz_usecase/pass.quiz.usecase.js";
+import { HistoryQuizUseCase } from "./usecases/quiz_usecase/history.quiz.usecase.js";
+import { CreateQuizRoute } from "./infrastructure/api/express/routes/quiz/create.quiz.route.js";
+import { ListQuizRoute } from "./infrastructure/api/express/routes/quiz/list.quiz.route.js";
+import { DetailQuizRoute } from "./infrastructure/api/express/routes/quiz/detail.quiz.route.js";
+import { PassQuizRoute } from "./infrastructure/api/express/routes/quiz/pass.quiz.route.js";
+import { HistoryQuizRoute } from "./infrastructure/api/express/routes/quiz/history.quiz.route.js";
+
+// CERTIFICATS
+import { CertificatRepositoryPrisma } from "./infrastructure/repositories/certificat.repository.js";
+import { GenerateCertificatUseCase } from "./usecases/certificat_usecase/generate.certificat.usecase.js";
+import { ListCertificatsUseCase } from "./usecases/certificat_usecase/list.certificat.usecase.js";
+import { VerifyCertificatUseCase } from "./usecases/certificat_usecase/verify.certificat.usecase.js";
+import { GenerateCertificatRoute } from "./infrastructure/api/express/routes/certificat/generate.certificat.route.js";
+import { ListCertificatsRoute } from "./infrastructure/api/express/routes/certificat/list.certificat.route.js";
+import { VerifyCertificatRoute } from "./infrastructure/api/express/routes/certificat/verify.certificat.route.js";
+
+// MESSAGERIE
+import { MessageRepositoryPrisma } from "./infrastructure/repositories/message.repository.js";
+import { SendMessageUseCase } from "./usecases/message_usecase/send.message.usecase.js";
+import { ListConversationsUseCase } from "./usecases/message_usecase/list.conversations.usecase.js";
+import { ListMessagesUseCase } from "./usecases/message_usecase/list.messages.usecase.js";
+import { MarkMessageReadUseCase } from "./usecases/message_usecase/mark.read.usecase.js";
+import { SendMessageRoute } from "./infrastructure/api/express/routes/message/send.message.route.js";
+import { ListConversationsRoute } from "./infrastructure/api/express/routes/message/list.conversations.route.js";
+import { ListMessagesRoute } from "./infrastructure/api/express/routes/message/list.messages.route.js";
+import { MarkMessageReadRoute } from "./infrastructure/api/express/routes/message/mark.read.route.js";
+
+// GAMIFICATION
+import { GamificationRepositoryPrisma } from "./infrastructure/repositories/gamification.repository.js";
+import { GamificationProfileUseCase } from "./usecases/gamification_usecase/profile.usecase.js";
+import { ListBadgesUseCase } from "./usecases/gamification_usecase/list.badges.usecase.js";
+import { GamificationClassementUseCase } from "./usecases/gamification_usecase/classement.usecase.js";
+import { GamificationProfileRoute } from "./infrastructure/api/express/routes/gamification/profile.route.js";
+import { GamificationBadgesRoute } from "./infrastructure/api/express/routes/gamification/badges.route.js";
+import { GamificationClassementRoute } from "./infrastructure/api/express/routes/gamification/classement.route.js";
+
+// RENDEZ-VOUS MENTORAT
+import { RdvRepositoryPrisma } from "./infrastructure/repositories/rdv.repository.js";
+import { CreateRdvUseCase } from "./usecases/rdv_usecase/create.rdv.usecase.js";
+import { ListRdvUseCase } from "./usecases/rdv_usecase/list.rdv.usecase.js";
+import { UpdateRdvStatutUseCase } from "./usecases/rdv_usecase/update.statut.rdv.usecase.js";
+import { CreateRdvRoute } from "./infrastructure/api/express/routes/rdv/create.rdv.route.js";
+import { ListRdvRoute } from "./infrastructure/api/express/routes/rdv/list.rdv.route.js";
+import { UpdateRdvStatutRoute } from "./infrastructure/api/express/routes/rdv/update.statut.rdv.route.js";
+
+// EXPORT STATS ADMIN
+import { StatsRepositoryPrisma } from "./infrastructure/repositories/stats.repository.js";
+import { ExportStatsUseCase } from "./usecases/stats_usecase/export.stats.usecase.js";
+import { ExportStatsRoute } from "./infrastructure/api/express/routes/admin/export.stats.route.js";
+
+// FORUM COMMUNAUTAIRE
+import { ForumRepositoryPrisma } from "./infrastructure/repositories/forum.repository.js";
+import { CreatePostForumUseCase } from "./usecases/forum_usecase/create.post.forum.usecase.js";
+import { ListPostForumUseCase } from "./usecases/forum_usecase/list.post.forum.usecase.js";
+import { DetailPostForumUseCase } from "./usecases/forum_usecase/detail.post.forum.usecase.js";
+import { CreateReplyForumUseCase } from "./usecases/forum_usecase/create.reply.forum.usecase.js";
+import { ToggleLikePostForumUseCase } from "./usecases/forum_usecase/toggle.like.post.forum.usecase.js";
+import { ModerateForumUseCase } from "./usecases/forum_usecase/moderate.post.forum.usecase.js";
+import { CreatePostRoute } from "./infrastructure/api/express/routes/forum/create.post.route.js";
+import { ListPostRoute } from "./infrastructure/api/express/routes/forum/list.post.route.js";
+import { DetailPostRoute } from "./infrastructure/api/express/routes/forum/detail.post.route.js";
+import { CreateReplyRoute } from "./infrastructure/api/express/routes/forum/create.reply.route.js";
+import { ToggleLikePostRoute } from "./infrastructure/api/express/routes/forum/toggle.like.post.route.js";
+import { ModeratePostRoute } from "./infrastructure/api/express/routes/forum/moderate.post.route.js";
+
+// PORTFOLIO
+import { PortfolioRepositoryPrisma } from "./infrastructure/repositories/portfolio.repository.js";
+import { CreatePortfolioUseCase } from "./usecases/portfolio_usecase/create.portfolio.usecase.js";
+import { UpdatePortfolioUseCase } from "./usecases/portfolio_usecase/update.portfolio.usecase.js";
+import { DeletePortfolioUseCase } from "./usecases/portfolio_usecase/delete.portfolio.usecase.js";
+import { ListPortfolioUseCase } from "./usecases/portfolio_usecase/list.portfolio.usecase.js";
+import { DetailPortfolioUseCase } from "./usecases/portfolio_usecase/detail.portfolio.usecase.js";
+import { CreatePortfolioRoute } from "./infrastructure/api/express/routes/portfolio/create.portfolio.route.js";
+import { ListPortfolioRoute } from "./infrastructure/api/express/routes/portfolio/list.portfolio.route.js";
+import { PublicPortfolioRoute } from "./infrastructure/api/express/routes/portfolio/public.portfolio.route.js";
+import { DetailPortfolioRoute } from "./infrastructure/api/express/routes/portfolio/detail.portfolio.route.js";
+import { UpdatePortfolioRoute } from "./infrastructure/api/express/routes/portfolio/update.portfolio.route.js";
+import { DeletePortfolioRoute } from "./infrastructure/api/express/routes/portfolio/delete.portfolio.route.js";
+
+// AUDIT LOGS
+import { AuditLogRepositoryPrisma } from "./infrastructure/repositories/audit.repository.js";
+import { CreateAuditLogUseCase } from "./usecases/audit_usecase/create.audit.usecase.js";
+import { ListAuditLogsUseCase } from "./usecases/audit_usecase/list.audit.usecase.js";
+import { AuditService } from "./usecases/audit_usecase/audit.service.js";
+import { ListAuditRoute } from "./infrastructure/api/express/routes/audit/list.audit.route.js";
+import { ExportAuditRoute } from "./infrastructure/api/express/routes/audit/export.audit.route.js";
+
 async function main() {
     try {
         console.log("Starting app...");
@@ -309,15 +402,23 @@ async function main() {
         const listModuleRoute = ListModuleRoute.create(listModuleUsecase, refreshTokenRepository);
 
         // ─────────────────────────────
+        // AUDIT LOGS (journal des actions sensibles)
+        // ─────────────────────────────
+        const auditLogRepository = AuditLogRepositoryPrisma.create(prisma);
+        const createAuditLogUsecase = CreateAuditLogUseCase.create(auditLogRepository);
+        const listAuditLogsUsecase = ListAuditLogsUseCase.create(auditLogRepository);
+        const auditService = AuditService.create(createAuditLogUsecase);
+
+        // ─────────────────────────────
         // ROUTES AUTH (avec refresh token)
         // ─────────────────────────────
 // ─────────────────────────────
 // ROUTES AUTH (avec refresh token)
 // ─────────────────────────────
 const registerRoute = RegisterUserRoute.create(registerUsecase);
-const loginRoute = LoginRoute.create(loginUsecase);
+const loginRoute = LoginRoute.create(loginUsecase, auditService);
 const refreshRoute = RefreshRoute.create(jwtService, refreshTokenRepository);  // ← 2 arguments
-const logoutRoute = LogoutRoute.create(refreshTokenRepository);
+const logoutRoute = LogoutRoute.create(refreshTokenRepository, auditService);
 const deleteUserUsecase = DeleteUserUseCase.create(userRepository)
 const deleteUserRoute = DeleteUserRoute.create(deleteUserUsecase,refreshTokenRepository)
         // ─────────────────────────────
@@ -366,6 +467,125 @@ const getUserDetailRoute = GetUserDetailRoute.create(getUserDetailUsecase, refre
         const apprenantDetailRoute = ApprenantDetailRoute.create(apprenantDetailUsecase, refreshTokenRepository);
         const listFeedbacksRoute = ListFeedbacksRoute.create(listFeedbacksUsecase, refreshTokenRepository);
         const createFeedbackRoute = CreateFeedbackRoute.create(createFeedbackUsecase, refreshTokenRepository);
+
+        // ─────────────────────────────
+        // QUIZ
+        // ─────────────────────────────
+        const quizRepository = QuizRepositoryPrisma.create(prisma);
+        const certificatRepository = CertificatRepositoryPrisma.create(prisma);
+        const messageRepository = MessageRepositoryPrisma.create(prisma);
+        const gamificationRepository = GamificationRepositoryPrisma.create(prisma);
+        const rdvRepository = RdvRepositoryPrisma.create(prisma);
+        const statsRepository = StatsRepositoryPrisma.create(prisma);
+
+        await gamificationRepository.ensureDefaultBadges();
+
+        const createQuizUsecase = CreateQuizUseCase.create(quizRepository);
+        const listQuizUsecase = ListQuizByModuleUseCase.create(quizRepository);
+        const detailQuizUsecase = DetailQuizUseCase.create(quizRepository);
+        const passQuizUsecase = PassQuizUseCase.create(quizRepository, gamificationRepository);
+        const historyQuizUsecase = HistoryQuizUseCase.create(quizRepository);
+
+        const createQuizRoute = CreateQuizRoute.create(createQuizUsecase, refreshTokenRepository);
+        const listQuizRoute = ListQuizRoute.create(listQuizUsecase, refreshTokenRepository);
+        const detailQuizRoute = DetailQuizRoute.create(detailQuizUsecase, refreshTokenRepository);
+        const passQuizRoute = PassQuizRoute.create(passQuizUsecase, refreshTokenRepository, auditService);
+        const historyQuizRoute = HistoryQuizRoute.create(historyQuizUsecase, refreshTokenRepository);
+
+        // ─────────────────────────────
+        // CERTIFICATS
+        // ─────────────────────────────
+        const generateCertificatUsecase = GenerateCertificatUseCase.create(certificatRepository, gamificationRepository);
+        const listCertificatsUsecase = ListCertificatsUseCase.create(certificatRepository);
+        const verifyCertificatUsecase = VerifyCertificatUseCase.create(certificatRepository);
+
+        const generateCertificatRoute = GenerateCertificatRoute.create(generateCertificatUsecase, refreshTokenRepository);
+        const listCertificatsRoute = ListCertificatsRoute.create(listCertificatsUsecase, refreshTokenRepository);
+        const verifyCertificatRoute = VerifyCertificatRoute.create(verifyCertificatUsecase, refreshTokenRepository);
+
+        // ─────────────────────────────
+        // MESSAGERIE
+        // ─────────────────────────────
+        const sendMessageUsecase = SendMessageUseCase.create(messageRepository, userRepository);
+        const listConversationsUsecase = ListConversationsUseCase.create(messageRepository);
+        const listMessagesUsecase = ListMessagesUseCase.create(messageRepository);
+        const markMessageReadUsecase = MarkMessageReadUseCase.create(messageRepository);
+
+        const sendMessageRoute = SendMessageRoute.create(sendMessageUsecase, refreshTokenRepository);
+        const listConversationsRoute = ListConversationsRoute.create(listConversationsUsecase, refreshTokenRepository);
+        const listMessagesRoute = ListMessagesRoute.create(listMessagesUsecase, refreshTokenRepository);
+        const markMessageReadRoute = MarkMessageReadRoute.create(markMessageReadUsecase, refreshTokenRepository);
+
+        // ─────────────────────────────
+        // GAMIFICATION
+        // ─────────────────────────────
+        const gamificationProfileUsecase = GamificationProfileUseCase.create(gamificationRepository);
+        const listBadgesUsecase = ListBadgesUseCase.create(gamificationRepository);
+        const classementUsecase = GamificationClassementUseCase.create(gamificationRepository);
+
+        const gamificationProfileRoute = GamificationProfileRoute.create(gamificationProfileUsecase, refreshTokenRepository);
+        const gamificationBadgesRoute = GamificationBadgesRoute.create(listBadgesUsecase, refreshTokenRepository);
+        const gamificationClassementRoute = GamificationClassementRoute.create(classementUsecase, refreshTokenRepository);
+
+        // ─────────────────────────────
+        // RENDEZ-VOUS MENTORAT
+        // ─────────────────────────────
+        const createRdvUsecase = CreateRdvUseCase.create(rdvRepository, userRepository);
+        const listRdvUsecase = ListRdvUseCase.create(rdvRepository);
+        const updateRdvStatutUsecase = UpdateRdvStatutUseCase.create(rdvRepository);
+
+        const createRdvRoute = CreateRdvRoute.create(createRdvUsecase, refreshTokenRepository);
+        const listRdvRoute = ListRdvRoute.create(listRdvUsecase, refreshTokenRepository);
+        const updateRdvStatutRoute = UpdateRdvStatutRoute.create(updateRdvStatutUsecase, refreshTokenRepository);
+
+        // ─────────────────────────────
+        // EXPORT STATS ADMIN
+        // ─────────────────────────────
+        const exportStatsUsecase = ExportStatsUseCase.create(statsRepository);
+        const exportStatsRoute = ExportStatsRoute.create(exportStatsUsecase, refreshTokenRepository);
+
+        // ─────────────────────────────
+        // FORUM COMMUNAUTAIRE
+        // ─────────────────────────────
+        const forumRepository = ForumRepositoryPrisma.create(prisma);
+
+        const createPostForumUsecase = CreatePostForumUseCase.create(forumRepository);
+        const listPostForumUsecase = ListPostForumUseCase.create(forumRepository);
+        const detailPostForumUsecase = DetailPostForumUseCase.create(forumRepository);
+        const createReplyForumUsecase = CreateReplyForumUseCase.create(forumRepository);
+        const toggleLikePostUsecase = ToggleLikePostForumUseCase.create(forumRepository);
+        const moderateForumUsecase = ModerateForumUseCase.create(forumRepository);
+
+        const createPostRoute = CreatePostRoute.create(createPostForumUsecase, refreshTokenRepository, auditService);
+        const listPostRoute = ListPostRoute.create(listPostForumUsecase, refreshTokenRepository);
+        const detailPostRoute = DetailPostRoute.create(detailPostForumUsecase, refreshTokenRepository);
+        const createReplyRoute = CreateReplyRoute.create(createReplyForumUsecase, refreshTokenRepository, auditService);
+        const toggleLikePostRoute = ToggleLikePostRoute.create(toggleLikePostUsecase, refreshTokenRepository);
+        const moderatePostRoute = ModeratePostRoute.create(moderateForumUsecase, refreshTokenRepository, auditService);
+
+        // ─────────────────────────────
+        // PORTFOLIO
+        // ─────────────────────────────
+        const portfolioRepository = PortfolioRepositoryPrisma.create(prisma);
+
+        const createPortfolioUsecase = CreatePortfolioUseCase.create(portfolioRepository);
+        const updatePortfolioUsecase = UpdatePortfolioUseCase.create(portfolioRepository);
+        const deletePortfolioUsecase = DeletePortfolioUseCase.create(portfolioRepository);
+        const listPortfolioUsecase = ListPortfolioUseCase.create(portfolioRepository);
+        const detailPortfolioUsecase = DetailPortfolioUseCase.create(portfolioRepository);
+
+        const createPortfolioRoute = CreatePortfolioRoute.create(createPortfolioUsecase, refreshTokenRepository, auditService);
+        const listPortfolioRoute = ListPortfolioRoute.create(listPortfolioUsecase, refreshTokenRepository);
+        const publicPortfolioRoute = PublicPortfolioRoute.create(listPortfolioUsecase, refreshTokenRepository);
+        const detailPortfolioRoute = DetailPortfolioRoute.create(detailPortfolioUsecase, refreshTokenRepository);
+        const updatePortfolioRoute = UpdatePortfolioRoute.create(updatePortfolioUsecase, refreshTokenRepository, auditService);
+        const deletePortfolioRoute = DeletePortfolioRoute.create(deletePortfolioUsecase, refreshTokenRepository, auditService);
+
+        // ─────────────────────────────
+        // AUDIT LOGS (routes admin)
+        // ─────────────────────────────
+        const listAuditRoute = ListAuditRoute.create(listAuditLogsUsecase, refreshTokenRepository);
+        const exportAuditRoute = ExportAuditRoute.create(listAuditLogsUsecase, refreshTokenRepository);
 
 
         // ─────────────────────────────
@@ -504,7 +724,58 @@ console.log("✅ Server running, cleanup job scheduled");
             listApprenantsRoute,
             apprenantDetailRoute,
             listFeedbacksRoute,
-            createFeedbackRoute
+            createFeedbackRoute,
+
+            // Quiz
+            createQuizRoute,
+            listQuizRoute,
+            detailQuizRoute,
+            passQuizRoute,
+            historyQuizRoute,
+
+            // Certificats
+            generateCertificatRoute,
+            listCertificatsRoute,
+            verifyCertificatRoute,
+
+            // Messagerie
+            sendMessageRoute,
+            listConversationsRoute,
+            listMessagesRoute,
+            markMessageReadRoute,
+
+            // Gamification
+            gamificationProfileRoute,
+            gamificationBadgesRoute,
+            gamificationClassementRoute,
+
+            // Rendez-vous mentorat
+            createRdvRoute,
+            listRdvRoute,
+            updateRdvStatutRoute,
+
+            // Export stats admin
+            exportStatsRoute,
+
+            // Forum communautaire
+            createPostRoute,
+            listPostRoute,
+            detailPostRoute,
+            createReplyRoute,
+            toggleLikePostRoute,
+            moderatePostRoute,
+
+            // Portfolio
+            createPortfolioRoute,
+            listPortfolioRoute,
+            publicPortfolioRoute,
+            detailPortfolioRoute,
+            updatePortfolioRoute,
+            deletePortfolioRoute,
+
+            // Audit logs (admin)
+            listAuditRoute,
+            exportAuditRoute,
 
         ]);
 

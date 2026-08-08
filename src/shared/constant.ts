@@ -225,6 +225,21 @@ export interface TokenPair {
   expiresIn: number;
 }
 
+// ============================================
+// GAMIFICATION - XP ET NIVEAUX
+// ============================================
+
+export const XP_REWARDS = {
+  COURS_VU: 10,
+  QUIZ_REUSSI: 25,
+  QUIZ_TENTATIVE: 5,
+  FORMATION_TERMINEE: 100,
+  CONSIGNE_RENDUE: 15,
+  FEEDBACK_RECU: 5,
+} as const;
+
+export const SEUILS_NIVEAUX_XP = [0, 100, 250, 500, 900, 1400, 2000, 2800, 3800, 5000] as const;
+
 export const ROLE_PERMISSIONS: Record<Role, string[]> = {
   ABONNE: [
     'formation:read',

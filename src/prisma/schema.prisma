@@ -7,42 +7,57 @@ datasource db {
 }
 
 model User {
-  email             String          @unique
-  nom               String
-  prenom            String
-  pseudo            String?         @unique
-  telephone         String?
-  adresse           String?
-  cin               String?         @unique
-  password          String
-  role              Role            @default(ABONNE)
-  statut            AccountStatus   @default(ACTIF)
-  emailVerifie      Boolean         @default(false)
-  emailVerifToken   String?
-  emailVerifExpires DateTime?       @db.Timestamptz(6)
-  resetPassToken    String?
-  resetPassExpires  DateTime?       @db.Timestamptz(6)
-  bio               String?         @db.VarChar(500)
-  photoUrl          String?
-  dateNaissance     DateTime?       @db.Timestamptz(6)
-  niveauGlobal      Int             @default(0)
-  noteMoyenne       Float?
-  derniereConnexion DateTime?       @db.Timestamptz(6)
-  derniereActivite  DateTime?       @db.Timestamptz(6)
-  loginAttempts     Int             @default(0)
-  lockUntil         DateTime?       @db.Timestamptz(6)
-  createdAt         DateTime        @default(now()) @db.Timestamptz(6)
-  updatedAt         DateTime        @default(now()) @updatedAt @db.Timestamptz(6)
-  volet             Volet           @default(FREELANCE)
-  id                String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  enrollments       Enrollment[]
-  notifications     notifications[]
-  progressions      Progression[]
-  refreshTokens     RefreshToken[]
-  consignesMentorees Consigne[]      @relation("ConsigneMentor")
-  consignesRecues    Consigne[]      @relation("ConsigneApprenant")
-  feedbacksDonnes   Feedback[]      @relation("FeedbackCoach")
-  feedbacksRecus    Feedback[]      @relation("FeedbackApprenant")
+  email              String             @unique
+  nom                String
+  prenom             String
+  pseudo             String?            @unique
+  telephone          String?
+  adresse            String?
+  cin                String?            @unique
+  password           String
+  role               Role               @default(ABONNE)
+  statut             AccountStatus      @default(ACTIF)
+  emailVerifie       Boolean            @default(false)
+  emailVerifToken    String?
+  emailVerifExpires  DateTime?          @db.Timestamptz(6)
+  resetPassToken     String?
+  resetPassExpires   DateTime?          @db.Timestamptz(6)
+  bio                String?            @db.VarChar(500)
+  photoUrl           String?
+  dateNaissance      DateTime?          @db.Timestamptz(6)
+  niveauGlobal       Int                @default(0)
+  noteMoyenne        Float?
+  derniereConnexion  DateTime?          @db.Timestamptz(6)
+  derniereActivite   DateTime?          @db.Timestamptz(6)
+  loginAttempts      Int                @default(0)
+  lockUntil          DateTime?          @db.Timestamptz(6)
+  createdAt          DateTime           @default(now()) @db.Timestamptz(6)
+  updatedAt          DateTime           @default(now()) @updatedAt @db.Timestamptz(6)
+  volet              Volet              @default(FREELANCE)
+  id                 String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  enrollments        Enrollment[]
+  notifications      notifications[]
+  progressions       Progression[]
+  refreshTokens      RefreshToken[]
+  consignesMentorees Consigne[]         @relation("ConsigneMentor")
+  consignesRecues    Consigne[]         @relation("ConsigneApprenant")
+  feedbacksDonnes    Feedback[]         @relation("FeedbackCoach")
+  feedbacksRecus     Feedback[]         @relation("FeedbackApprenant")
+  quizAttempts       QuizAttempt[]
+  messagesEnvoyes    Message[]          @relation("MessageSender")
+  messagesRecus      Message[]          @relation("MessageReceiver")
+  topics             Topic[]            @relation("TopicAuthor")
+  replies            TopicReply[]       @relation("ReplyAuthor")
+  portfolioProjects  PortfolioProject[] @relation("PortfolioUser")
+  badges             UserBadge[]        @relation("UserBadges")
+  postsForum         PostForum[]        @relation("PostForumAuthor")
+  repliesForum       ForumReply[]       @relation("ForumReplyAuthor")
+  rendezVousMentor   RendezVous[]       @relation("RdvMentor")
+  rendezVousAbonne   RendezVous[]       @relation("RdvAbonne")
+  certificats        Certificat[]
+  auditLogs          AuditLog[]         @relation("AuditUser")
+  xpTotal            Int                @default(0)
+  niveauXP           Int                @default(1)
 
   @@index([email])
   @@index([pseudo])
@@ -73,37 +88,39 @@ model RefreshToken {
 }
 
 model Formation {
-  titre                 String
-  description           String
-  objectifs             String[]        @default([])
-  volet                 Volet
-  niveau                FormationNiveau @default(DEBUTANT)
-  statut                FormationStatus @default(BROUILLON)
-  dureeEstimee          Int
-  imageUrl              String?
-  previewUrl            String?
-  createurId            String?
-  validateurId          String?
-  dateValidation        DateTime?       @db.Timestamptz(6)
-  totalInscrits         Int             @default(0)
-  noteMoyenne           Float?
-  nombreModules         Int             @default(0) 
-  rectificationReason   ValidationReason?
-  rectificationComment  String?
-  archiveReason         ValidationReason?
-  archiveComment        String?
-  rejectionReason       ValidationReason?
-  rejectionComment      String?
-  publishedAt          DateTime?          @db.Timestamptz(6)  // ← AJOUTER (optionnel)
-  submittedAt           DateTime?          @db.Timestamptz(6)
-  createdAt             DateTime        @default(now()) @db.Timestamptz(6)
-  updatedAt             DateTime        @default(now()) @updatedAt @db.Timestamptz(6)
-  id                    String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  enrollments           Enrollment[]
-  modules               Module[]
-  progressions          Progression[]
-  consignes             Consigne[]
-  feedbacks             Feedback[]
+  titre                String
+  description          String
+  objectifs            String[]          @default([])
+  volet                Volet
+  niveau               FormationNiveau   @default(DEBUTANT)
+  statut               FormationStatus   @default(BROUILLON)
+  dureeEstimee         Int
+  imageUrl             String?
+  previewUrl           String?
+  createurId           String?
+  validateurId         String?
+  dateValidation       DateTime?         @db.Timestamptz(6)
+  totalInscrits        Int               @default(0)
+  noteMoyenne          Float?
+  nombreModules        Int               @default(0)
+  rectificationReason  ValidationReason?
+  rectificationComment String?
+  archiveReason        ValidationReason?
+  archiveComment       String?
+  rejectionReason      ValidationReason?
+  rejectionComment     String?
+  publishedAt          DateTime?         @db.Timestamptz(6) // ← AJOUTER (optionnel)
+  submittedAt          DateTime?         @db.Timestamptz(6)
+  createdAt            DateTime          @default(now()) @db.Timestamptz(6)
+  updatedAt            DateTime          @default(now()) @updatedAt @db.Timestamptz(6)
+  id                   String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  enrollments          Enrollment[]
+  modules              Module[]
+  progressions         Progression[]
+  consignes            Consigne[]
+  feedbacks            Feedback[]
+  certificats          Certificat[]
+  rendezVous           RendezVous[]
 
   @@map("formations")
 }
@@ -122,6 +139,7 @@ model Module {
   formationId  String    @db.Uuid
   cours        Cours[]
   formation    Formation @relation(fields: [formationId], references: [id], onDelete: Cascade)
+  quiz         Quiz[]
 
   @@index([formationId])
   @@map("modules")
@@ -200,6 +218,7 @@ model Enrollment {
   formation         Formation        @relation(fields: [formationId], references: [id], onDelete: Cascade)
   user              User             @relation(fields: [userId], references: [id], onDelete: Cascade)
   progression       Progression?
+  certificat        Certificat?
 
   @@unique([userId, formationId])
   @@index([userId])
@@ -267,16 +286,16 @@ model notifications {
 }
 
 model Consigne {
-  id          String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  id          String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   titre       String
   description String?
-  date        DateTime      @db.Timestamptz(6)
-  type        ConsigneType  @default(CONSIGNE)
-  mentorId    String        @db.Uuid
-  apprenantId String?       @db.Uuid
-  formationId String?       @db.Uuid
-  createdAt   DateTime      @default(now()) @db.Timestamptz(6)
-  updatedAt   DateTime      @default(now()) @updatedAt @db.Timestamptz(6)
+  date        DateTime     @db.Timestamptz(6)
+  type        ConsigneType @default(CONSIGNE)
+  mentorId    String       @db.Uuid
+  apprenantId String?      @db.Uuid
+  formationId String?      @db.Uuid
+  createdAt   DateTime     @default(now()) @db.Timestamptz(6)
+  updatedAt   DateTime     @default(now()) @updatedAt @db.Timestamptz(6)
 
   mentor    User       @relation("ConsigneMentor", fields: [mentorId], references: [id], onDelete: Cascade)
   apprenant User?      @relation("ConsigneApprenant", fields: [apprenantId], references: [id], onDelete: Cascade)
@@ -290,13 +309,13 @@ model Consigne {
 }
 
 model Feedback {
-  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  coachId     String    @db.Uuid
-  apprenantId String    @db.Uuid
-  formationId String?   @db.Uuid
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  coachId     String   @db.Uuid
+  apprenantId String   @db.Uuid
+  formationId String?  @db.Uuid
   contenu     String
-  createdAt   DateTime  @default(now()) @db.Timestamptz(6)
-  updatedAt   DateTime  @default(now()) @updatedAt @db.Timestamptz(6)
+  createdAt   DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt   DateTime @default(now()) @updatedAt @db.Timestamptz(6)
 
   coach     User       @relation("FeedbackCoach", fields: [coachId], references: [id], onDelete: Cascade)
   apprenant User       @relation("FeedbackApprenant", fields: [apprenantId], references: [id], onDelete: Cascade)
@@ -306,6 +325,288 @@ model Feedback {
   @@index([apprenantId])
   @@index([formationId])
   @@map("feedbacks")
+}
+
+model Quiz {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  moduleId      String   @db.Uuid
+  titre         String
+  type          QuizType @default(QCM)
+  dureeMinute   Int      @default(10)
+  seuilReussite Int      @default(50)
+  actif         Boolean  @default(true)
+  createdAt     DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt     DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+
+  module    Module         @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  questions QuizQuestion[]
+  attempts  QuizAttempt[]
+
+  @@index([moduleId])
+  @@map("quizs")
+}
+
+model QuizQuestion {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  quizId          String   @db.Uuid
+  question        String
+  type            QuizType @default(QCM)
+  options         Json     @default("[]")
+  reponseCorrecte String
+  points          Int      @default(1)
+  ordre           Int      @default(1)
+  createdAt       DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt       DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+
+  quiz Quiz @relation(fields: [quizId], references: [id], onDelete: Cascade)
+
+  @@index([quizId])
+  @@map("quiz_questions")
+}
+
+model QuizAttempt {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId        String   @db.Uuid
+  quizId        String   @db.Uuid
+  score         Int      @default(0)
+  maxScore      Int      @default(0)
+  pourcentage   Float    @default(0)
+  reussi        Boolean  @default(false)
+  reponses      Json     @default("{}")
+  dureeSecondes Int      @default(0)
+  nbTentative   Int      @default(1)
+  date          DateTime @default(now()) @db.Timestamptz(6)
+  createdAt     DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt     DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  quiz Quiz @relation(fields: [quizId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([quizId])
+  @@index([quizId, userId])
+  @@map("quiz_attempts")
+}
+
+model Message {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  senderId   String    @db.Uuid
+  receiverId String    @db.Uuid
+  contenu    String
+  readAt     DateTime? @db.Timestamptz(6)
+  createdAt  DateTime  @default(now()) @db.Timestamptz(6)
+  updatedAt  DateTime  @default(now()) @updatedAt @db.Timestamptz(6)
+
+  sender   User @relation("MessageSender", fields: [senderId], references: [id], onDelete: Cascade)
+  receiver User @relation("MessageReceiver", fields: [receiverId], references: [id], onDelete: Cascade)
+
+  @@index([senderId])
+  @@index([receiverId])
+  @@index([senderId, receiverId])
+  @@map("messages")
+}
+
+model Certificat {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId       String   @db.Uuid
+  formationId  String   @db.Uuid
+  enrollmentId String   @unique @db.Uuid
+  code         String   @unique
+  hash         String   @unique
+  dateEmission DateTime @default(now()) @db.Timestamptz(6)
+  pdfUrl       String?
+  createdAt    DateTime @default(now()) @db.Timestamptz(6)
+
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  formation  Formation  @relation(fields: [formationId], references: [id], onDelete: Cascade)
+  enrollment Enrollment @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, formationId])
+  @@index([userId])
+  @@index([formationId])
+  @@map("certificats")
+}
+
+model Topic {
+  id        String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  auteurId  String      @db.Uuid
+  titre     String
+  contenu   String
+  tags      String[]    @default([])
+  statut    TopicStatus @default(ACTIF)
+  nbVues    Int         @default(0)
+  nbLikes   Int         @default(0)
+  createdAt DateTime    @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime    @default(now()) @updatedAt @db.Timestamptz(6)
+
+  auteur  User         @relation("TopicAuthor", fields: [auteurId], references: [id], onDelete: Cascade)
+  replies TopicReply[]
+
+  @@index([auteurId])
+  @@map("topics")
+}
+
+model TopicReply {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  topicId   String   @db.Uuid
+  auteurId  String   @db.Uuid
+  contenu   String
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+
+  topic  Topic @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  auteur User  @relation("ReplyAuthor", fields: [auteurId], references: [id], onDelete: Cascade)
+
+  @@index([topicId])
+  @@map("topic_replies")
+}
+
+model PortfolioProject {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId      String   @db.Uuid
+  titre       String
+  description String?
+  url         String?
+  imageUrl    String?
+  tags        String[] @default([])
+  estPublic   Boolean  @default(true)
+  createdAt   DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt   DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+
+  user User @relation("PortfolioUser", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("portfolio_projects")
+}
+
+model PostForum {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  auteurId  String   @db.Uuid
+  titre     String
+  contenu   String
+  tags      String[] @default([])
+  likes     Int      @default(0)
+  signale   Boolean  @default(false)
+  modere    Boolean  @default(false)
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+
+  auteur  User         @relation("PostForumAuthor", fields: [auteurId], references: [id], onDelete: Cascade)
+  replies ForumReply[]
+
+  @@index([auteurId])
+  @@index([createdAt])
+  @@map("posts_forum")
+}
+
+model ForumReply {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  postId    String   @db.Uuid
+  auteurId  String   @db.Uuid
+  contenu   String
+  likes     Int      @default(0)
+  signale   Boolean  @default(false)
+  modere    Boolean  @default(false)
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+
+  post   PostForum @relation(fields: [postId], references: [id], onDelete: Cascade)
+  auteur User      @relation("ForumReplyAuthor", fields: [auteurId], references: [id], onDelete: Cascade)
+
+  @@index([postId])
+  @@index([auteurId])
+  @@map("forum_replies")
+}
+
+model Badge {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  nom         String   @unique
+  description String
+  iconeUrl    String?
+  critere     Json     @default("{}")
+  xpRequis    Int      @default(0)
+  createdAt   DateTime @default(now()) @db.Timestamptz(6)
+
+  userBadges UserBadge[]
+
+  @@map("badges")
+}
+
+model UserBadge {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId        String   @db.Uuid
+  badgeId       String   @db.Uuid
+  dateObtention DateTime @default(now()) @db.Timestamptz(6)
+
+  user  User  @relation("UserBadges", fields: [userId], references: [id], onDelete: Cascade)
+  badge Badge @relation(fields: [badgeId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, badgeId])
+  @@map("user_badges")
+}
+
+model RendezVous {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  mentorId    String    @db.Uuid
+  abonneId    String    @db.Uuid
+  formationId String?   @db.Uuid
+  dateRdv     DateTime  @db.Timestamptz(6)
+  dureeMinute Int       @default(30)
+  type        RdvType   @default(COACHING)
+  statut      RdvStatus @default(EN_ATTENTE)
+  lienVisio   String?
+  motif       String?
+  createdAt   DateTime  @default(now()) @db.Timestamptz(6)
+  updatedAt   DateTime  @default(now()) @updatedAt @db.Timestamptz(6)
+
+  mentor    User       @relation("RdvMentor", fields: [mentorId], references: [id], onDelete: Cascade)
+  abonne    User       @relation("RdvAbonne", fields: [abonneId], references: [id], onDelete: Cascade)
+  formation Formation? @relation(fields: [formationId], references: [id], onDelete: SetNull)
+
+  @@index([mentorId])
+  @@index([abonneId])
+  @@map("rendez_vous")
+}
+
+model AuditLog {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId    String   @db.Uuid
+  action    String
+  cible     String?
+  ip        String?
+  details   Json?
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+
+  user User @relation("AuditUser", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([action])
+  @@map("audit_logs")
+}
+
+enum QuizType {
+  QCM
+  VRAI_FAUX
+  TEXTE_LIBRE
+}
+
+enum TopicStatus {
+  ACTIF
+  RESOLU
+  ARCHIVE
+}
+
+enum RdvType {
+  COACHING
+  MENTORAT
+  SOUTIEN
+}
+
+enum RdvStatus {
+  EN_ATTENTE
+  CONFIRME
+  ANNULE
+  TERMINE
+  EXPIRE
 }
 
 enum Role {
@@ -321,6 +622,7 @@ enum ConsigneType {
   SESSION
   RDV
 }
+
 enum ValidationReason {
   INCOMPLETE_CONTENT
   MISSING_MODULES
@@ -328,6 +630,7 @@ enum ValidationReason {
   PEDAGOGICAL_REVIEW
   OTHER
 }
+
 enum AccountStatus {
   ACTIF
   SUSPENDU

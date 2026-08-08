@@ -412,6 +412,18 @@ export class UpdateUserRoute implements Route {
 
     
 
+            // ✅ Validation du rôle
+            if (body.role !== undefined) {
+                const validRoles = ["ADMIN", "PEDAGOGIQUE", "FORMATEUR", "MENTOR", "ABONNE"];
+                if (!validRoles.includes(body.role)) {
+                    response.status(400).json({
+                        error: `Rôle invalide. Valeurs acceptées: ${validRoles.join(", ")}`
+                    });
+                    return;
+                }
+                input.role = body.role;
+            }
+
             // ✅ Validation du statut
             if (body.statut !== undefined) {
                 const validStatus = ["ACTIF", "INACTIF", "SUSPENDU"];

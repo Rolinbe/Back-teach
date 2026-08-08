@@ -99,7 +99,7 @@ export class CreateUserUseCase {
       password: hashedPassword,
       adresse: dto.adresse || "",
       volet: volet as Volet,
-      cin: dto.cin || "",
+      cin: dto.cin || null,
       pseudo: dto.pseudo || null,
       telephone: dto.telephone || null,
       dateNaissance: dto.dateNaissance || null

@@ -19,6 +19,7 @@ export interface CoachApprenantSummary {
 }
 
 export interface ProgressionFormation {
+  progressionId: string;
   formationId: string;
   formationTitre: string;
   pourcentage: number;
@@ -44,6 +45,20 @@ export interface ApprenantFeedback {
   createdAt: Date;
 }
 
+export interface QuizResult {
+  id: string;
+  quizId: string;
+  quizTitre: string;
+  formationId: string | null;
+  formationTitre: string | null;
+  score: number;
+  maxScore: number;
+  pourcentage: number;
+  reussi: boolean;
+  nbTentative: number;
+  date: Date;
+}
+
 export interface CoachApprenantDetail {
   id: string;
   nom: string;
@@ -59,10 +74,18 @@ export interface CoachApprenantDetail {
   progressions: ProgressionFormation[];
   consignes: ApprenantConsigne[];
   feedbacks: ApprenantFeedback[];
+  quizs: QuizResult[];
 }
 
 export interface CoachGateway {
   listApprenants(coachId: string): Promise<CoachApprenantSummary[]>;
+  searchApprenants(query: string): Promise<CoachApprenantSummary[]>;
   getApprenant(coachId: string, apprenantId: string): Promise<CoachApprenantDetail | null>;
   isCoachOf(coachId: string, apprenantId: string): Promise<boolean>;
+  validateProgression(
+    coachId: string,
+    progressionId: string,
+    valide: boolean,
+    niveau?: string
+  ): Promise<ProgressionFormation | null>;
 }

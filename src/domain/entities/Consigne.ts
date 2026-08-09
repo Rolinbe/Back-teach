@@ -13,6 +13,7 @@ export interface ConsigneProps {
   apprenantId: string | null;
   formationId: string | null;
   mentor?: { prenom: string; nom: string } | null;
+  apprenant?: { prenom: string; nom: string } | null;
   formation?: { titre: string } | null;
   createdAt: Date;
   updatedAt: Date;
@@ -93,6 +94,7 @@ export class Consigne {
       apprenantId: this.props.apprenantId,
       formationId: this.props.formationId,
       mentorNom: this.props.mentor ? `${this.props.mentor.prenom} ${this.props.mentor.nom}` : null,
+      apprenantNom: this.props.apprenant ? `${this.props.apprenant.prenom} ${this.props.apprenant.nom}` : null,
       formationTitre: this.props.formation?.titre ?? null,
       createdAt: this.props.createdAt,
     };

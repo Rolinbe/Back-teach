@@ -9,6 +9,7 @@ import type {
   ProgressionFormation,
   ApprenantConsigne,
   ApprenantFeedback,
+  QuizResult,
 } from "../../domain/gateways/coach.gateway.js";
 import { withRetry } from "./prisma.util.js";
 
@@ -84,17 +85,58 @@ export class CoachRepositoryPrisma implements CoachGateway {
     }, 3, `listApprenants:${coachId.substring(0, 8)}`);
   }
 
+  public async searchApprenants(query: string): Promise<CoachApprenantSummary[]> {
+    const q = query.trim();
+    return withRetry(async () => {
+      const users = await this.prisma.user.findMany({
+        where: {
+          role: "ABONNE",
+          statut: "ACTIF",
+          OR: [
+            { nom: { contains: q, mode: "insensitive" } },
+            { prenom: { contains: q, mode: "insensitive" } },
+            { email: { contains: q, mode: "insensitive" } },
+          ],
+        },
+        take: 10,
+        orderBy: { createdAt: "asc" },
+        include: {
+          enrollments: { select: { id: true } },
+        },
+      });
+
+      return users.map((u) => ({
+        id: u.id,
+        nom: u.nom,
+        prenom: u.prenom,
+        email: u.email,
+        volet: u.volet,
+        photoUrl: u.photoUrl,
+        statut: u.statut,
+        niveauGlobal: u.niveauGlobal,
+        noteMoyenne: u.noteMoyenne,
+        derniereConnexion: u.derniereConnexion,
+        dateDerniereActivite: u.derniereConnexion,
+        nbFormations: u.enrollments.length,
+        progressionMoyenne: 0,
+        nbConsignes: 0,
+        nbFeedbacks: 0,
+      }));
+    }, 3, `searchApprenants:${q.substring(0, 20)}`);
+  }
+
   public async getApprenant(coachId: string, apprenantId: string): Promise<CoachApprenantDetail | null> {
     return withRetry(async () => {
       const isCoachOf = await this.isCoachOf(coachId, apprenantId);
       if (!isCoachOf) return null;
 
-      const [user, consignes, feedbacks] = await Promise.all([
+      const [user, consignes, feedbacks, quizAttempts] = await Promise.all([
         this.prisma.user.findUnique({
           where: { id: apprenantId },
           include: {
             progressions: {
               select: {
+                id: true,
                 pourcentage: true,
                 niveau: true,
                 validationMentor: true,
@@ -115,11 +157,36 @@ export class CoachRepositoryPrisma implements CoachGateway {
           orderBy: { createdAt: "desc" },
           include: includeApprenantFeedbacks,
         }),
+        this.prisma.quizAttempt.findMany({
+          where: { userId: apprenantId },
+          orderBy: { date: "desc" },
+          select: {
+            id: true,
+            quizId: true,
+            score: true,
+            maxScore: true,
+            pourcentage: true,
+            reussi: true,
+            nbTentative: true,
+            date: true,
+            quiz: {
+              select: {
+                titre: true,
+                module: {
+                  select: {
+                    formation: { select: { id: true, titre: true } },
+                  },
+                },
+              },
+            },
+          },
+        }),
       ]);
 
       if (!user) return null;
 
       const progressions: ProgressionFormation[] = user.progressions.map((p) => ({
+        progressionId: p.id,
         formationId: p.formation.id,
         formationTitre: p.formation.titre,
         pourcentage: p.pourcentage,
@@ -145,6 +212,20 @@ export class CoachRepositoryPrisma implements CoachGateway {
         createdAt: f.createdAt,
       }));
 
+      const quizsPublic: QuizResult[] = quizAttempts.map((q) => ({
+        id: q.id,
+        quizId: q.quizId,
+        quizTitre: q.quiz.titre,
+        formationId: q.quiz.module.formation.id,
+        formationTitre: q.quiz.module.formation.titre,
+        score: q.score,
+        maxScore: q.maxScore,
+        pourcentage: q.pourcentage,
+        reussi: q.reussi,
+        nbTentative: q.nbTentative,
+        date: q.date,
+      }));
+
       return {
         id: user.id,
         nom: user.nom,
@@ -160,6 +241,7 @@ export class CoachRepositoryPrisma implements CoachGateway {
         progressions,
         consignes: consignesPublic,
         feedbacks: feedbacksPublic,
+        quizs: quizsPublic,
       };
     }, 3, `getApprenant:${apprenantId.substring(0, 8)}`);
   }
@@ -181,6 +263,52 @@ export class CoachRepositoryPrisma implements CoachGateway {
       ]);
       return Boolean(consigne || enrollment);
     }, 3, `isCoachOf:${apprenantId.substring(0, 8)}`);
+  }
+
+  public async validateProgression(
+    coachId: string,
+    progressionId: string,
+    valide: boolean,
+    niveau?: string
+  ): Promise<ProgressionFormation | null> {
+    return withRetry(async () => {
+      const progression = await this.prisma.progression.findUnique({
+        where: { id: progressionId },
+        select: { id: true, userId: true, formationId: true },
+      });
+
+      if (!progression) return null;
+      if (!(await this.isCoachOf(coachId, progression.userId))) return null;
+
+      const updated = await this.prisma.progression.update({
+        where: { id: progressionId },
+        data: {
+          validationMentor: valide,
+          dateValidationMentor: valide ? new Date() : null,
+          ...(niveau ? { niveau: niveau as any } : {}),
+        },
+        select: {
+          id: true,
+          pourcentage: true,
+          niveau: true,
+          validationMentor: true,
+          dateDerniereActivite: true,
+          tempsTotalPasse: true,
+          formation: { select: { id: true, titre: true } },
+        },
+      });
+
+      return {
+        progressionId: updated.id,
+        formationId: updated.formation.id,
+        formationTitre: updated.formation.titre,
+        pourcentage: updated.pourcentage,
+        niveau: updated.niveau,
+        validationMentor: updated.validationMentor,
+        dateDerniereActivite: updated.dateDerniereActivite,
+        tempsTotalPasse: updated.tempsTotalPasse,
+      };
+    }, 3, `validateProgression:${progressionId.substring(0, 8)}`);
   }
 
   private async findApprenantIds(coachId: string): Promise<string[]> {

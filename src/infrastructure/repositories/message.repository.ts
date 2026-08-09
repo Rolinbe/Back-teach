@@ -3,7 +3,7 @@
 import type { PrismaClient } from "@prisma/client";
 
 import { Message, type ConversationSummary } from "../../domain/entities/Message.js";
-import type { MessageGateway } from "../../domain/gateways/message.gateway.js";
+import type { MessageGateway, MentorContactDTO } from "../../domain/gateways/message.gateway.js";
 import { withRetry } from "./prisma.util.js";
 
 const userSelect = { select: { prenom: true, nom: true } } as const;
@@ -139,5 +139,65 @@ export class MessageRepositoryPrisma implements MessageGateway {
         where: { receiverId: userId, readAt: null },
       });
     }, 3, `countUnread:${userId}`);
+  }
+
+  public async listMentorsFor(userId: string): Promise<MentorContactDTO[]> {
+    return withRetry(async () => {
+      const [enrollments, consignes] = await Promise.all([
+        this.prisma.enrollment.findMany({
+          where: { userId },
+          select: {
+            formation: {
+              select: { createurId: true, titre: true },
+            },
+          },
+        }),
+        this.prisma.consigne.findMany({
+          where: { apprenantId: userId },
+          select: {
+            mentor: {
+              select: { id: true, nom: true, prenom: true, email: true },
+            },
+            formation: { select: { titre: true } },
+          },
+        }),
+      ]);
+
+      const parMentorId = new Map<string, { mentorId: string; formations: Set<string> }>();
+
+      for (const e of enrollments) {
+        const createurId = e.formation?.createurId;
+        if (!createurId) continue;
+        if (!parMentorId.has(createurId)) {
+          parMentorId.set(createurId, { mentorId: createurId, formations: new Set() });
+        }
+        if (e.formation?.titre) parMentorId.get(createurId)!.formations.add(e.formation.titre);
+      }
+
+      for (const c of consignes) {
+        const mentor = c.mentor;
+        if (!mentor) continue;
+        if (!parMentorId.has(mentor.id)) {
+          parMentorId.set(mentor.id, { mentorId: mentor.id, formations: new Set() });
+        }
+        if (c.formation?.titre) parMentorId.get(mentor.id)!.formations.add(c.formation.titre);
+      }
+
+      if (parMentorId.size === 0) return [];
+
+      const mentorIds = Array.from(parMentorId.keys());
+      const mentors = await this.prisma.user.findMany({
+        where: { id: { in: mentorIds }, statut: "ACTIF" },
+        select: { id: true, nom: true, prenom: true, email: true },
+      });
+
+      return mentors.map((m) => ({
+        id: m.id,
+        nom: m.nom,
+        prenom: m.prenom,
+        email: m.email,
+        formations: Array.from(parMentorId.get(m.id)?.formations ?? []),
+      }));
+    }, 3, `listMentorsFor:${userId}`);
   }
 }

@@ -7,6 +7,7 @@ export interface CheckEnrollmentOutputDTO {
   enrollmentId?: string;
   status?: string;
   paymentStatus?: string;
+  amountPaid?: number | null;
   canAccess?: boolean;
 }
 
@@ -33,6 +34,7 @@ export class CheckEnrollmentUseCase {
       enrollmentId: enrollment.id,
       status: enrollment.status,
       paymentStatus: enrollment.paymentStatus,
+      amountPaid: enrollment.amountPaid,
       canAccess: enrollment.paymentStatus === "PAID" && enrollment.status === "ACTIVE",
     };
   }

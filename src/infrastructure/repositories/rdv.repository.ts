@@ -101,4 +101,23 @@ export class RdvRepositoryPrisma implements RdvGateway {
       return this.toDomain(updated);
     }, 3, `updateRdv:${id}:${statut}`);
   }
+
+  public async updateVisio(id: string, lienVisio: string, actorId: string): Promise<RendezVous | null> {
+    return withRetry(async () => {
+      const existing = await this.prisma.rendezVous.findUnique({ where: { id } });
+      if (!existing) {
+        throw new Error("Rendez-vous non trouvé");
+      }
+      if (existing.mentorId !== actorId) {
+        throw new Error("Seul le mentor peut générer le lien de visioconférence");
+      }
+
+      const updated = await this.prisma.rendezVous.update({
+        where: { id },
+        data: { lienVisio },
+        include: includeRdv,
+      });
+      return this.toDomain(updated);
+    }, 3, `updateVisio:${id}`);
+  }
 }

@@ -85,6 +85,18 @@ export class RendezVous {
     return new RendezVous({ ...this.props, statut });
   }
 
+  public genererLienVisio(): RendezVous {
+    if (this.props.lienVisio) {
+      return this;
+    }
+    const nomSalle = `Teach-${this.props.type}-${this.props.id.slice(0, 8)}`;
+    return new RendezVous({
+      ...this.props,
+      lienVisio: `https://meet.jit.si/${nomSalle}`,
+      updatedAt: new Date(),
+    });
+  }
+
   public toPublic() {
     return {
       id: this.props.id,

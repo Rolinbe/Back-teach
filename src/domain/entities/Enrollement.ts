@@ -109,7 +109,7 @@ export class Enrollment {
     // Détermination des statuts initiaux
     const isPaid = input.amount !== undefined && input.amount > 0;
     const initialStatus: EnrollmentStatus = "ACTIVE";
-    const paymentStatus: PaymentStatus = isPaid ? "PAID" : "PENDING";
+    const paymentStatus: PaymentStatus = isPaid ? "PENDING" : "PAID";
 
     return new Enrollment({
       id: crypto.randomUUID(),

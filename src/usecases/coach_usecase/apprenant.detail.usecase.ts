@@ -28,6 +28,7 @@ export class ApprenantDetailUseCase {
       noteMoyenne: apprenant.noteMoyenne,
       derniereConnexion: apprenant.derniereConnexion ? apprenant.derniereConnexion.toISOString() : null,
       progressions: apprenant.progressions.map((p) => ({
+        progressionId: p.progressionId,
         formationId: p.formationId,
         formationTitre: p.formationTitre,
         pourcentage: p.pourcentage,
@@ -49,6 +50,19 @@ export class ApprenantDetailUseCase {
         formationId: f.formationId,
         formationTitre: f.formationTitre,
         createdAt: f.createdAt.toISOString(),
+      })),
+      quizs: apprenant.quizs.map((q) => ({
+        id: q.id,
+        quizId: q.quizId,
+        quizTitre: q.quizTitre,
+        formationId: q.formationId,
+        formationTitre: q.formationTitre,
+        score: q.score,
+        maxScore: q.maxScore,
+        pourcentage: q.pourcentage,
+        reussi: q.reussi,
+        nbTentative: q.nbTentative,
+        date: q.date.toISOString(),
       })),
     };
   }

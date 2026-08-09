@@ -10,6 +10,7 @@ const MENTOR_ROLES = ["MENTOR", "FORMATEUR", "ADMIN", "PEDAGOGIQUE"];
 
 const includeConsigne = {
   mentor: { select: { prenom: true, nom: true } },
+  apprenant: { select: { prenom: true, nom: true } },
   formation: { select: { titre: true } },
 } as const;
 
@@ -31,6 +32,7 @@ export class ConsigneRepositoryPrisma implements ConsigneGateway {
       apprenantId: raw.apprenantId ?? null,
       formationId: raw.formationId ?? null,
       mentor: raw.mentor ? { prenom: raw.mentor.prenom, nom: raw.mentor.nom } : null,
+      apprenant: raw.apprenant ? { prenom: raw.apprenant.prenom, nom: raw.apprenant.nom } : null,
       formation: raw.formation ? { titre: raw.formation.titre } : null,
       createdAt: raw.createdAt,
       updatedAt: raw.updatedAt,

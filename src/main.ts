@@ -27,7 +27,6 @@ import { RefreshRoute } from "./infrastructure/api/express/routes/auth/refresh.r
 import { LogoutRoute } from "./infrastructure/api/express/routes/auth/logout.route.js";
 
 import { ProfileRoute } from "./infrastructure/api/express/routes/user/profil.route.js";
-import { AdminRoute } from "./infrastructure/api/express/routes/admin/admin.route.js";
 import {seedSystemUsers} from "./startup/seed.js"
 // FORMATION
 
@@ -96,10 +95,12 @@ import { UpdateEnrollmentStatusUseCase } from "./usecases/enrollment_usecase/upd
 import { CompleteEnrollmentUseCase } from "./usecases/enrollment_usecase/complete.enrollment.usecase.js";
 import { CancelPaymentUseCase } from "./usecases/enrollment_usecase/cancel.payment.usecase.js";
 import { CountFormationEnrollmentsUseCase } from "./usecases/enrollment_usecase/count.enrollment.usecase.js";
+import { PayEnrollmentUseCase } from "./usecases/enrollment_usecase/pay.enrollment.usecase.js";
 import { CreateEnrollmentRoute } from "./infrastructure/api/express/routes/enrollment/create.enrollment.route.js";
 import { ListPendingPaymentsRoute } from "./infrastructure/api/express/routes/enrollment/list.pending.enrollment.route.js";
 import { ListUserEnrollmentsRoute } from "./infrastructure/api/express/routes/enrollment/list.user.enrollment.route.js";
 import { ConfirmPaymentRoute } from "./infrastructure/api/express/routes/enrollment/confirm.payment.route.js";
+import { PayEnrollmentRoute } from "./infrastructure/api/express/routes/enrollment/pay.enrollment.route.js";
 import { CheckEnrollmentRoute } from "./infrastructure/api/express/routes/enrollment/check.enrollment.route.js";
 import { SuspendEnrollmentRoute } from "./infrastructure/api/express/routes/enrollment/suspend.enrollment.route.js";
 import { ReactivateEnrollmentRoute } from "./infrastructure/api/express/routes/enrollment/reactive.enrollment.route.js";
@@ -115,6 +116,8 @@ import { GetUserDetailUseCase } from "./usecases/user_usecase/admin/get.user.det
 import { GetUserDetailRoute } from "./infrastructure/api/express/routes/admin/get.user.detail.route.js";
 import { UserStatisticsUseCase } from "./usecases/user_usecase/admin/user.statistics.usecase.js";
 import { UserStatisticsRoute } from "./infrastructure/api/express/routes/admin/user.statistics.route.js";
+import { ListAllUsersUseCase } from "./usecases/user_usecase/admin/list.all.users.usecase.js";
+import { ListAllUsersRoute } from "./infrastructure/api/express/routes/user/list.all.users.route.js";
 
 // CONSIGNES / NOTIFICATIONS
 import { ConsigneRepositoryPrisma } from "./infrastructure/repositories/consigne.repository.js";
@@ -135,10 +138,14 @@ import { CoachRepositoryPrisma } from "./infrastructure/repositories/coach.repos
 import { FeedbackRepositoryPrisma } from "./infrastructure/repositories/feedback.repository.js";
 import { ListApprenantsUseCase } from "./usecases/coach_usecase/list.apprenants.usecase.js";
 import { ApprenantDetailUseCase } from "./usecases/coach_usecase/apprenant.detail.usecase.js";
+import { ValidateProgressionUseCase } from "./usecases/coach_usecase/validate.progression.usecase.js";
+import { SearchApprenantsUseCase } from "./usecases/coach_usecase/search.apprenants.usecase.js";
 import { ListFeedbacksUseCase } from "./usecases/coach_usecase/list.feedbacks.usecase.js";
 import { CreateFeedbackUseCase } from "./usecases/coach_usecase/create.feedback.usecase.js";
 import { ListApprenantsRoute } from "./infrastructure/api/express/routes/coach/list.apprenants.route.js";
+import { SearchApprenantsRoute } from "./infrastructure/api/express/routes/coach/search.apprenants.route.js";
 import { ApprenantDetailRoute } from "./infrastructure/api/express/routes/coach/apprenant.detail.route.js";
+import { ValidateProgressionRoute } from "./infrastructure/api/express/routes/coach/validate.progression.route.js";
 import { ListFeedbacksRoute } from "./infrastructure/api/express/routes/coach/list.feedbacks.route.js";
 import { CreateFeedbackRoute } from "./infrastructure/api/express/routes/coach/create.feedback.route.js";
 
@@ -170,10 +177,12 @@ import { SendMessageUseCase } from "./usecases/message_usecase/send.message.usec
 import { ListConversationsUseCase } from "./usecases/message_usecase/list.conversations.usecase.js";
 import { ListMessagesUseCase } from "./usecases/message_usecase/list.messages.usecase.js";
 import { MarkMessageReadUseCase } from "./usecases/message_usecase/mark.read.usecase.js";
+import { ListMentorsUseCase } from "./usecases/message_usecase/list.mentors.usecase.js";
 import { SendMessageRoute } from "./infrastructure/api/express/routes/message/send.message.route.js";
 import { ListConversationsRoute } from "./infrastructure/api/express/routes/message/list.conversations.route.js";
 import { ListMessagesRoute } from "./infrastructure/api/express/routes/message/list.messages.route.js";
 import { MarkMessageReadRoute } from "./infrastructure/api/express/routes/message/mark.read.route.js";
+import { ListMentorsRoute } from "./infrastructure/api/express/routes/message/list.mentors.route.js";
 
 // GAMIFICATION
 import { GamificationRepositoryPrisma } from "./infrastructure/repositories/gamification.repository.js";
@@ -189,14 +198,43 @@ import { RdvRepositoryPrisma } from "./infrastructure/repositories/rdv.repositor
 import { CreateRdvUseCase } from "./usecases/rdv_usecase/create.rdv.usecase.js";
 import { ListRdvUseCase } from "./usecases/rdv_usecase/list.rdv.usecase.js";
 import { UpdateRdvStatutUseCase } from "./usecases/rdv_usecase/update.statut.rdv.usecase.js";
+import { GenererLienVisioUseCase } from "./usecases/rdv_usecase/generer.visio.usecase.js";
 import { CreateRdvRoute } from "./infrastructure/api/express/routes/rdv/create.rdv.route.js";
 import { ListRdvRoute } from "./infrastructure/api/express/routes/rdv/list.rdv.route.js";
+import { ListTraductionsUseCase } from "./usecases/i18n/list.traductions.usecase.js";
+import { ListTraductionsRoute } from "./infrastructure/api/express/routes/i18n/list.traductions.route.js";
 import { UpdateRdvStatutRoute } from "./infrastructure/api/express/routes/rdv/update.statut.rdv.route.js";
+import { GenererLienVisioRoute } from "./infrastructure/api/express/routes/rdv/generer.visio.rdv.route.js";
+
+// ANNONCES & RESSOURCES COMPLEMENTAIRES
+import { AnnonceRepositoryPrisma } from "./infrastructure/repositories/annonce.repository.js";
+import { CreateAnnonceUseCase } from "./usecases/annonce_usecase/create.annonce.usecase.js";
+import { ListAnnonceUseCase } from "./usecases/annonce_usecase/list.annonce.usecase.js";
+import { DeleteAnnonceUseCase } from "./usecases/annonce_usecase/delete.annonce.usecase.js";
+import { CreateAnnonceRoute } from "./infrastructure/api/express/routes/annonce/create.annonce.route.js";
+import { ListAnnonceRoute } from "./infrastructure/api/express/routes/annonce/list.annonce.route.js";
+import { DeleteAnnonceRoute } from "./infrastructure/api/express/routes/annonce/delete.annonce.route.js";
+
+// DISPONIBILITES MENTOR
+import { DisponibiliteRepositoryPrisma } from "./infrastructure/repositories/disponibilite.repository.js";
+import { CreateDisponibiliteUseCase } from "./usecases/disponibilite_usecase/create.disponibilite.usecase.js";
+import { ListDisponibiliteUseCase } from "./usecases/disponibilite_usecase/list.disponibilite.usecase.js";
+import { DeleteDisponibiliteUseCase } from "./usecases/disponibilite_usecase/delete.disponibilite.usecase.js";
+import { CreateDisponibiliteRoute } from "./infrastructure/api/express/routes/disponibilite/create.disponibilite.route.js";
+import { ListDisponibiliteRoute } from "./infrastructure/api/express/routes/disponibilite/list.disponibilite.route.js";
+import { DeleteDisponibiliteRoute } from "./infrastructure/api/express/routes/disponibilite/delete.disponibilite.route.js";
 
 // EXPORT STATS ADMIN
 import { StatsRepositoryPrisma } from "./infrastructure/repositories/stats.repository.js";
 import { ExportStatsUseCase } from "./usecases/stats_usecase/export.stats.usecase.js";
 import { ExportStatsRoute } from "./infrastructure/api/express/routes/admin/export.stats.route.js";
+
+// ANALYTICS INSERTION (US-022)
+import { InsertionRepositoryPrisma } from "./infrastructure/repositories/insertion.repository.js";
+import { InsertionRapportUseCase } from "./usecases/stats_usecase/insertion.rapport.usecase.js";
+import { InsertionRapportRoute } from "./infrastructure/api/express/routes/admin/insertion.rapport.route.js";
+import { InsertionRapportExportRoute } from "./infrastructure/api/express/routes/admin/insertion.rapport.export.route.js";
+import { InsertionRapportEnvoyerRoute } from "./infrastructure/api/express/routes/admin/insertion.rapport.envoyer.route.js";
 
 // FORUM COMMUNAUTAIRE
 import { ForumRepositoryPrisma } from "./infrastructure/repositories/forum.repository.js";
@@ -338,6 +376,8 @@ async function main() {
         const completeEnrollmentRoute = CompleteEnrollmentRoute.create(completeEnrollmentUsecase, refreshTokenRepository);
         const cancelEnrollmentRoute = CancelPaymentRoute.create(cancelEnrollmentUsecase, refreshTokenRepository);
         const countEnrollmentRoute = CountFormationEnrollmentsRoute.create(countEnrollmentUsecase, refreshTokenRepository)
+        const payEnrollmentUsecase = PayEnrollmentUseCase.create(enrollmentrepository, formationRepository, userRepository);
+        const payEnrollmentRoute = PayEnrollmentRoute.create(payEnrollmentUsecase, refreshTokenRepository);
 
         // ─────────────────────────────
         // USECASES COURS
@@ -427,11 +467,13 @@ const deleteUserRoute = DeleteUserRoute.create(deleteUserUsecase,refreshTokenRep
 const createUserUsecase = CreateUserUseCase.create(userRepository, hashService)
 const getUserDetailUsecase = GetUserDetailUseCase.create(userRepository)
 const userstaticsUsecase = UserStatisticsUseCase.create(userRepository)
+const listAllUsersUsecase = ListAllUsersUseCase.create(userRepository)
         // ─────────────────────────────
         // ROUTES USER
         // ─────────────────────────────
 const createUserRoute = CreateUserRoute.create(createUserUsecase,refreshTokenRepository)
 const userStaticsRoute = UserStatisticsRoute.create(userstaticsUsecase,refreshTokenRepository)
+const listAllUsersRoute = ListAllUsersRoute.create(listAllUsersUsecase, refreshTokenRepository)
 const getUserDetailRoute = GetUserDetailRoute.create(getUserDetailUsecase, refreshTokenRepository)
 
         // ─────────────────────────────
@@ -459,12 +501,16 @@ const getUserDetailRoute = GetUserDetailRoute.create(getUserDetailUsecase, refre
         const feedbackRepository = FeedbackRepositoryPrisma.create(prisma);
 
         const listApprenantsUsecase = ListApprenantsUseCase.create(coachRepository);
+        const searchApprenantsUsecase = SearchApprenantsUseCase.create(coachRepository);
         const apprenantDetailUsecase = ApprenantDetailUseCase.create(coachRepository);
+        const validateProgressionUsecase = ValidateProgressionUseCase.create(coachRepository);
         const listFeedbacksUsecase = ListFeedbacksUseCase.create(feedbackRepository);
         const createFeedbackUsecase = CreateFeedbackUseCase.create(feedbackRepository, coachRepository, notificationRepository);
 
         const listApprenantsRoute = ListApprenantsRoute.create(listApprenantsUsecase, refreshTokenRepository);
+        const searchApprenantsRoute = SearchApprenantsRoute.create(searchApprenantsUsecase, refreshTokenRepository);
         const apprenantDetailRoute = ApprenantDetailRoute.create(apprenantDetailUsecase, refreshTokenRepository);
+        const validateProgressionRoute = ValidateProgressionRoute.create(validateProgressionUsecase, refreshTokenRepository);
         const listFeedbacksRoute = ListFeedbacksRoute.create(listFeedbacksUsecase, refreshTokenRepository);
         const createFeedbackRoute = CreateFeedbackRoute.create(createFeedbackUsecase, refreshTokenRepository);
 
@@ -510,11 +556,13 @@ const getUserDetailRoute = GetUserDetailRoute.create(getUserDetailUsecase, refre
         const listConversationsUsecase = ListConversationsUseCase.create(messageRepository);
         const listMessagesUsecase = ListMessagesUseCase.create(messageRepository);
         const markMessageReadUsecase = MarkMessageReadUseCase.create(messageRepository);
+        const listMentorsUsecase = ListMentorsUseCase.create(messageRepository);
 
         const sendMessageRoute = SendMessageRoute.create(sendMessageUsecase, refreshTokenRepository);
         const listConversationsRoute = ListConversationsRoute.create(listConversationsUsecase, refreshTokenRepository);
         const listMessagesRoute = ListMessagesRoute.create(listMessagesUsecase, refreshTokenRepository);
         const markMessageReadRoute = MarkMessageReadRoute.create(markMessageReadUsecase, refreshTokenRepository);
+        const listMentorsRoute = ListMentorsRoute.create(listMentorsUsecase, refreshTokenRepository);
 
         // ─────────────────────────────
         // GAMIFICATION
@@ -533,16 +581,55 @@ const getUserDetailRoute = GetUserDetailRoute.create(getUserDetailUsecase, refre
         const createRdvUsecase = CreateRdvUseCase.create(rdvRepository, userRepository);
         const listRdvUsecase = ListRdvUseCase.create(rdvRepository);
         const updateRdvStatutUsecase = UpdateRdvStatutUseCase.create(rdvRepository);
+        const genererLienVisioUsecase = GenererLienVisioUseCase.create(rdvRepository);
 
         const createRdvRoute = CreateRdvRoute.create(createRdvUsecase, refreshTokenRepository);
         const listRdvRoute = ListRdvRoute.create(listRdvUsecase, refreshTokenRepository);
+        const listTraductionsUsecase = ListTraductionsUseCase.create();
+        const listTraductionsRoute = ListTraductionsRoute.create(listTraductionsUsecase);
         const updateRdvStatutRoute = UpdateRdvStatutRoute.create(updateRdvStatutUsecase, refreshTokenRepository);
+        const genererLienVisioRoute = GenererLienVisioRoute.create(genererLienVisioUsecase, refreshTokenRepository);
+
+        // ─────────────────────────────
+        // ANNONCES & RESSOURCES COMPLEMENTAIRES
+        // ─────────────────────────────
+        const annonceRepository = AnnonceRepositoryPrisma.create(prisma);
+
+        const createAnnonceUsecase = CreateAnnonceUseCase.create(annonceRepository);
+        const listAnnonceUsecase = ListAnnonceUseCase.create(annonceRepository);
+        const deleteAnnonceUsecase = DeleteAnnonceUseCase.create(annonceRepository);
+
+        const createAnnonceRoute = CreateAnnonceRoute.create(createAnnonceUsecase, refreshTokenRepository);
+        const listAnnonceRoute = ListAnnonceRoute.create(listAnnonceUsecase, refreshTokenRepository);
+        const deleteAnnonceRoute = DeleteAnnonceRoute.create(deleteAnnonceUsecase, refreshTokenRepository);
+
+        // ─────────────────────────────
+        // DISPONIBILITES MENTOR
+        // ─────────────────────────────
+        const disponibiliteRepository = DisponibiliteRepositoryPrisma.create(prisma);
+
+        const createDisponibiliteUsecase = CreateDisponibiliteUseCase.create(disponibiliteRepository);
+        const listDisponibiliteUsecase = ListDisponibiliteUseCase.create(disponibiliteRepository);
+        const deleteDisponibiliteUsecase = DeleteDisponibiliteUseCase.create(disponibiliteRepository);
+
+        const createDisponibiliteRoute = CreateDisponibiliteRoute.create(createDisponibiliteUsecase, refreshTokenRepository);
+        const listDisponibiliteRoute = ListDisponibiliteRoute.create(listDisponibiliteUsecase, refreshTokenRepository);
+        const deleteDisponibiliteRoute = DeleteDisponibiliteRoute.create(deleteDisponibiliteUsecase, refreshTokenRepository);
 
         // ─────────────────────────────
         // EXPORT STATS ADMIN
         // ─────────────────────────────
         const exportStatsUsecase = ExportStatsUseCase.create(statsRepository);
         const exportStatsRoute = ExportStatsRoute.create(exportStatsUsecase, refreshTokenRepository);
+
+        // ─────────────────────────────
+        // ANALYTICS INSERTION (US-022)
+        // ─────────────────────────────
+        const insertionRepository = InsertionRepositoryPrisma.create(prisma);
+        const insertionRapportUsecase = InsertionRapportUseCase.create(insertionRepository);
+        const insertionRapportRoute = InsertionRapportRoute.create(insertionRapportUsecase, refreshTokenRepository);
+        const insertionRapportExportRoute = InsertionRapportExportRoute.create(insertionRapportUsecase, refreshTokenRepository);
+        const insertionRapportEnvoyerRoute = InsertionRapportEnvoyerRoute.create(insertionRapportUsecase, refreshTokenRepository, auditService);
 
         // ─────────────────────────────
         // FORUM COMMUNAUTAIRE
@@ -597,10 +684,6 @@ const profileRoute = ProfileRoute.create(
     getProfileUsecase, 
     refreshTokenRepository
 );
-const adminRoute = AdminRoute.create(
-    userRepository as any, 
-    refreshTokenRepository  // Ajoutez refreshTokenRepository
-);
 
         // ─────────────────────────────
         // ROUTES FORMATION
@@ -652,7 +735,7 @@ console.log("✅ Server running, cleanup job scheduled");
             refreshRoute,
             logoutRoute,
             profileRoute,
-            adminRoute,
+            listAllUsersRoute,
             updateProfilRoute,
             updateuserRoute,
             deleteUserRoute,
@@ -710,6 +793,7 @@ console.log("✅ Server running, cleanup job scheduled");
             completeEnrollmentRoute,
             cancelEnrollmentRoute,
             countEnrollmentRoute,
+            payEnrollmentRoute,
 
             // Consignes
             createConsigneRoute,
@@ -722,7 +806,9 @@ console.log("✅ Server running, cleanup job scheduled");
 
             // Coach
             listApprenantsRoute,
+            searchApprenantsRoute,
             apprenantDetailRoute,
+            validateProgressionRoute,
             listFeedbacksRoute,
             createFeedbackRoute,
 
@@ -743,6 +829,7 @@ console.log("✅ Server running, cleanup job scheduled");
             listConversationsRoute,
             listMessagesRoute,
             markMessageReadRoute,
+            listMentorsRoute,
 
             // Gamification
             gamificationProfileRoute,
@@ -753,9 +840,26 @@ console.log("✅ Server running, cleanup job scheduled");
             createRdvRoute,
             listRdvRoute,
             updateRdvStatutRoute,
+            genererLienVisioRoute,
+            listTraductionsRoute,
+
+            // Annonces & ressources
+            createAnnonceRoute,
+            listAnnonceRoute,
+            deleteAnnonceRoute,
+
+            // Disponibilités mentor
+            createDisponibiliteRoute,
+            listDisponibiliteRoute,
+            deleteDisponibiliteRoute,
 
             // Export stats admin
             exportStatsRoute,
+
+            // Analytics insertion (admin)
+            insertionRapportRoute,
+            insertionRapportExportRoute,
+            insertionRapportEnvoyerRoute,
 
             // Forum communautaire
             createPostRoute,

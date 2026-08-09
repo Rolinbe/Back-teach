@@ -54,6 +54,8 @@ model User {
   repliesForum       ForumReply[]       @relation("ForumReplyAuthor")
   rendezVousMentor   RendezVous[]       @relation("RdvMentor")
   rendezVousAbonne   RendezVous[]       @relation("RdvAbonne")
+  annoncesPubliees   Annonce[]          @relation("AnnonceMentor")
+  disponibilites     Disponibilite[]    @relation("DisponibiliteMentor")
   certificats        Certificat[]
   auditLogs          AuditLog[]         @relation("AuditUser")
   xpTotal            Int                @default(0)
@@ -121,6 +123,7 @@ model Formation {
   feedbacks            Feedback[]
   certificats          Certificat[]
   rendezVous           RendezVous[]
+  annonces             Annonce[]
 
   @@map("formations")
 }
@@ -583,6 +586,42 @@ model AuditLog {
   @@map("audit_logs")
 }
 
+model Annonce {
+  id          String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  mentorId    String       @db.Uuid
+  formationId String?      @db.Uuid
+  titre       String
+  contenu     String
+  type        AnnonceType  @default(ANNONCE)
+  lien        String?
+  createdAt   DateTime     @default(now()) @db.Timestamptz(6)
+  updatedAt   DateTime     @default(now()) @updatedAt @db.Timestamptz(6)
+
+  mentor    User       @relation("AnnonceMentor", fields: [mentorId], references: [id], onDelete: Cascade)
+  formation Formation? @relation(fields: [formationId], references: [id], onDelete: SetNull)
+
+  @@index([mentorId])
+  @@index([formationId])
+  @@map("annonces")
+}
+
+model Disponibilite {
+  id         String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  mentorId   String                @db.Uuid
+  date       DateTime              @db.Date
+  heureDebut String
+  heureFin   String
+  statut     DisponibiliteStatut   @default(LIBRE)
+  createdAt  DateTime              @default(now()) @db.Timestamptz(6)
+  updatedAt  DateTime              @default(now()) @updatedAt @db.Timestamptz(6)
+
+  mentor User @relation("DisponibiliteMentor", fields: [mentorId], references: [id], onDelete: Cascade)
+
+  @@index([mentorId])
+  @@index([date])
+  @@map("disponibilites")
+}
+
 enum QuizType {
   QCM
   VRAI_FAUX
@@ -739,4 +778,14 @@ enum NotificationType {
   COMMUNITY
   CERTIFICATE
   PAYMENT
+}
+
+enum AnnonceType {
+  ANNONCE
+  RESSOURCE
+}
+
+enum DisponibiliteStatut {
+  LIBRE
+  OCCUPE
 }

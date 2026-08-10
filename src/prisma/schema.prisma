@@ -240,6 +240,7 @@ model Progression {
   createdAt            DateTime          @default(now()) @db.Timestamptz(6)
   updatedAt            DateTime          @default(now()) @updatedAt @db.Timestamptz(6)
   coursProgressions    Json              @default("{}")
+  supportsProgressions Json              @default("{}")
   dateDerniereActivite DateTime          @default(now()) @db.Timestamptz(6)
   dateValidationMentor DateTime?         @db.Timestamptz(6)
   tempsTotalPasse      Int               @default(0)

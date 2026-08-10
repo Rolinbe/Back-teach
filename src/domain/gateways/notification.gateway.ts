@@ -32,9 +32,16 @@ export interface CustomNotificationInput {
   metadata?: Record<string, unknown> | null;
 }
 
+export interface NewCoursNotificationSource {
+  moduleId: string;
+  coursTitre: string;
+}
+
 export interface NotificationGateway {
   createConsigneReminders(consigne: ConsigneReminderSource): Promise<number>;
   createCustomNotification(input: CustomNotificationInput): Promise<UserNotification | null>;
+  createNewCoursNotifications(input: NewCoursNotificationSource): Promise<number>;
   findByUserId(userId: string, limit?: number): Promise<UserNotification[]>;
+  countUnreadByUserId(userId: string): Promise<number>;
   markRead(id: string, userId: string): Promise<boolean>;
 }

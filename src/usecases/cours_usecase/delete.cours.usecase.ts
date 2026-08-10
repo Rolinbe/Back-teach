@@ -9,14 +9,17 @@ import type { SupportGateway } from "../../domain/gateways/support.gateway.js";
 export class DeleteCoursUseCase {
   private constructor(
     private readonly coursGateway: CoursGateway,
-    private readonly supportGateway: SupportGateway
+    private readonly supportGateway: SupportGateway,
+    // optional cache invalidator callback (e.g. coursRepository.clearCache)
+    private readonly invalidateCoursCache?: (moduleId?: string) => void
   ) {}
 
   public static create(
     coursGateway: CoursGateway,
-    supportGateway: SupportGateway
+    supportGateway: SupportGateway,
+    invalidateCoursCache?: (moduleId?: string) => void
   ) {
-    return new DeleteCoursUseCase(coursGateway, supportGateway);
+    return new DeleteCoursUseCase(coursGateway, supportGateway, invalidateCoursCache);
   }
 
   public async execute(coursId: string): Promise<DeleteCoursResult> {
@@ -60,6 +63,13 @@ export class DeleteCoursUseCase {
     // SUPPRESSION DU COURS
     // ─────────────────────────────────────────
     await this.coursGateway.delete(coursId);
+
+    // Invalider le cache des cours pour refléter la suppression
+    try {
+      this.invalidateCoursCache?.();
+    } catch (error: any) {
+      console.warn("Erreur lors de l'invalidation du cache des cours:", error?.message);
+    }
 
     // ─────────────────────────────────────────
     // RÉORGANISATION DES ORDRES DES COURS RESTANTS

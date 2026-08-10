@@ -401,6 +401,92 @@ export class CoursRepositoryPrisma implements CoursGateway {
   }
 
   // ─────────────────────────────────────────
+  // SUIVI DE LECTURE VIDÉO/AUDIO (position + complétion)
+  // ─────────────────────────────────────────
+
+  public async getSupportsProgressions(
+    coursId: string,
+    userId: string,
+  ): Promise<Record<string, { positionSecondes: number; termine: boolean }>> {
+    const result = await withRetrySilent(async () => {
+      const cours = await this.prisma.cours.findUnique({
+        where: { id: coursId },
+        select: { module: { select: { formationId: true } } },
+      });
+      if (!cours) return {};
+
+      const progression = await this.prisma.progression.findUnique({
+        where: { userId_formationId: { userId, formationId: cours.module.formationId } },
+        select: { supportsProgressions: true },
+      });
+      if (!progression) return {};
+
+      return (progression.supportsProgressions ?? {}) as Record<
+        string,
+        { positionSecondes: number; termine: boolean }
+      >;
+    }, 3, `getSupportsProgressions:${coursId.substring(0, 8)}`);
+
+    return result ?? {};
+  }
+
+  public async sauvegarderSupportProgression(
+    coursId: string,
+    supportId: string,
+    userId: string,
+    position: { positionSecondes: number; termine: boolean },
+  ): Promise<{ supportId: string; positionSecondes: number; termine: boolean }> {
+    return withRetry(async () => {
+      return this.prisma.$transaction(async (tx) => {
+        const support = await tx.support.findFirst({
+          where: { id: supportId, coursId },
+          select: { cours: { select: { module: { select: { formationId: true } } } } },
+        });
+        if (!support) throw new Error("Support non trouvé");
+
+        const formationId = support.cours.module.formationId;
+
+        const existingProgression = await tx.progression.findUnique({
+          where: { userId_formationId: { userId, formationId } },
+          select: { supportsProgressions: true },
+        });
+
+        const supportsProgressions = {
+          ...((existingProgression?.supportsProgressions ?? {}) as Record<
+            string,
+            { positionSecondes: number; termine: boolean; updatedAt?: string }
+          >),
+          [supportId]: {
+            positionSecondes: Math.max(0, Math.floor(position.positionSecondes)),
+            termine: Boolean(position.termine),
+            updatedAt: new Date().toISOString(),
+          },
+        };
+
+        await tx.progression.upsert({
+          where: { userId_formationId: { userId, formationId } },
+          create: {
+            userId,
+            formationId,
+            dateDerniereActivite: new Date(),
+            supportsProgressions,
+          },
+          update: {
+            dateDerniereActivite: new Date(),
+            supportsProgressions,
+          },
+        });
+
+        return {
+          supportId,
+          positionSecondes: Math.max(0, Math.floor(position.positionSecondes)),
+          termine: Boolean(position.termine),
+        };
+      });
+    }, 3, `sauvegarderSupportProgression:${supportId.substring(0, 8)}`);
+  }
+
+  // ─────────────────────────────────────────
   // NETTOYAGE DU CACHE (optionnel)
   // ─────────────────────────────────────────
 

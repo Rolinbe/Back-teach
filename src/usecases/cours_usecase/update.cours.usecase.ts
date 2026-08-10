@@ -8,14 +8,17 @@ import type { TypeCours } from "../../shared/constant.js";
 export class UpdateCoursUseCase {
   private constructor(
     private readonly coursGateway: CoursGateway,
-    private readonly supportGateway: SupportGateway
+    private readonly supportGateway: SupportGateway,
+    // optional cache invalidator callback (e.g. coursRepository.clearCache)
+    private readonly invalidateCoursCache?: (moduleId?: string) => void
   ) {}
 
   public static create(
     coursGateway: CoursGateway,
-    supportGateway: SupportGateway
+    supportGateway: SupportGateway,
+    invalidateCoursCache?: (moduleId?: string) => void
   ) {
-    return new UpdateCoursUseCase(coursGateway, supportGateway);
+    return new UpdateCoursUseCase(coursGateway, supportGateway, invalidateCoursCache);
   }
 
   public async execute(dto: UpdateCoursDTO): Promise<UpdateCoursResult> {
@@ -151,6 +154,13 @@ export class UpdateCoursUseCase {
     // PERSISTANCE
     // ─────────────────────────────────────────
     const savedCours = await this.coursGateway.update(updatedCours);
+
+    // Invalider le cache des cours pour refléter la mise à jour
+    try {
+      this.invalidateCoursCache?.();
+    } catch (error: any) {
+      console.warn("Erreur lors de l'invalidation du cache des cours:", error?.message);
+    }
 
     // ─────────────────────────────────────────
     // RÉCUPÉRATION DU SUPPORT (optionnel)

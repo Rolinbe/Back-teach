@@ -69,4 +69,14 @@ export interface CoursGateway {
   updateDebloque(coursId: string, estDebloque: boolean): Promise<void>;
   estCoursLu(coursId: string, userId: string): Promise<boolean>;
   marquerCoursLu(coursId: string, userId: string): Promise<{ lu: boolean; pourcentage: number }>;
+  getSupportsProgressions(
+    coursId: string,
+    userId: string,
+  ): Promise<Record<string, { positionSecondes: number; termine: boolean }>>;
+  sauvegarderSupportProgression(
+    coursId: string,
+    supportId: string,
+    userId: string,
+    position: { positionSecondes: number; termine: boolean },
+  ): Promise<{ supportId: string; positionSecondes: number; termine: boolean }>;
 }

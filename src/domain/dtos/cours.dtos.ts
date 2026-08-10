@@ -69,6 +69,9 @@ export interface SupportInCoursDTO {
   isStreamable: boolean;
   isOfflineAllowed: boolean;
   accessLevel: string;
+  // Lecture vidéo/audio : position de reprise et complétion
+  positionSecondes?: number | null;
+  termine?: boolean | null;
 }
 
 // ✅ DTO pour les détails d'un cours (1:N)

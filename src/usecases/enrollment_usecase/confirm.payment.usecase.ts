@@ -3,6 +3,7 @@
 import type { EnrollmentGateway } from "../../domain/gateways/enrollement.gateway.js";
 import type { FormationGateway } from "../../domain/gateways/formation.gateway.js";
 import type { UserGateway } from "../../domain/gateways/user_gateway.js";
+import type { NotificationGateway } from "../../domain/gateways/notification.gateway.js";
 import type { ConfirmPaymentInputDTO, ConfirmPaymentOutputDTO } from "../../domain/dtos/enrollement.dtos.js";
 import { PAYMENTSTATUS, PaymentStatus } from "../../shared/constant.js";
 import { Enrollment } from "../../domain/entities/Enrollement.js";  // ✅ Ajout de l'import
@@ -11,15 +12,17 @@ export class ConfirmPaymentUseCase {
   private constructor(
     private readonly enrollmentGateway: EnrollmentGateway,
     private readonly formationGateway: FormationGateway,
-    private readonly userGateway: UserGateway
+    private readonly userGateway: UserGateway,
+    private readonly notificationGateway: NotificationGateway
   ) {}
 
   public static create(
     enrollmentGateway: EnrollmentGateway,
     formationGateway: FormationGateway,
-    userGateway: UserGateway
+    userGateway: UserGateway,
+    notificationGateway: NotificationGateway
   ): ConfirmPaymentUseCase {
-    return new ConfirmPaymentUseCase(enrollmentGateway, formationGateway, userGateway);
+    return new ConfirmPaymentUseCase(enrollmentGateway, formationGateway, userGateway, notificationGateway);
   }
 
   public async execute(dto: ConfirmPaymentInputDTO): Promise<ConfirmPaymentOutputDTO> {
@@ -88,6 +91,24 @@ export class ConfirmPaymentUseCase {
 
     // RG-ADM-007 : Incrémenter le compteur d'inscrits de la formation
     await this.formationGateway.incrementerInscrits(savedEnrollment.formationId);
+
+    // Notifier l'apprenant (silencieux en cas d'échec, non bloquant)
+    try {
+      await this.notificationGateway.createCustomNotification({
+        userId: savedEnrollment.userId,
+        type: "PAYMENT",
+        title: "Paiement confirmé",
+        message: `Ton paiement a été confirmé. Tu as maintenant accès à la formation.`,
+        action: "PAIEMENT",
+        metadata: {
+          enrollmentId: savedEnrollment.id,
+          formationId: savedEnrollment.formationId,
+          amountPaid: savedEnrollment.amountPaid,
+        },
+      });
+    } catch (error: any) {
+      console.error("❌ [ConfirmPaymentUseCase] Échec notification paiement:", error?.message);
+    }
 
     return {
       id: savedEnrollment.id,

@@ -206,15 +206,21 @@ export class DetailCoursRoute implements Route {
         // ─────────────────────────────────────────
         // VÉRIFICATION D'ACCÈS
         // ─────────────────────────────────────────
-        const userAccessLevel = user.accessLevel || "FREE";
-        const accessCheck = await this.usecase.canAccess(id, user.sub, userAccessLevel);
+        // ADMIN / FORMATEUR : accès direct (gestion de contenu),
+        // l'accès "apprenant" (déblocage, abonnement) ne s'applique qu'aux autres rôles.
+        const isStaff = user.role === "ADMIN" || user.role === "FORMATEUR";
 
-        if (!accessCheck.accessible) {
-          res.status(403).json({
-            success: false,
-            error: accessCheck.reason || "Accès non autorisé à ce cours",
-          });
-          return;
+        if (!isStaff) {
+          const userAccessLevel = user.accessLevel || "FREE";
+          const accessCheck = await this.usecase.canAccess(id, user.sub, userAccessLevel);
+
+          if (!accessCheck.accessible) {
+            res.status(403).json({
+              success: false,
+              error: accessCheck.reason || "Accès non autorisé à ce cours",
+            });
+            return;
+          }
         }
 
         // ─────────────────────────────────────────

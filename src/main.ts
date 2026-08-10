@@ -9,6 +9,11 @@ import { Argon2Hasher } from "./infrastructure/security/argon2-hasher.js";
 import { JwtService } from "./infrastructure/security/jwt.service.js";
 import { UpdateFormationUseCase } from "./usecases/formation_usecase/update.formation.usecase.js";
 import { UpdateFormationRoute } from "./infrastructure/api/express/routes/formation/update.formation.route.js";
+import { SubmitFormationUseCase } from "./usecases/formation_usecase/submit.formation.usecase.js";
+import { SubmitFormationRoute } from "./infrastructure/api/express/routes/formation/submit.formation.route.js";
+import { FormationWorkflowUseCase } from "./usecases/formation_usecase/formation.workflow.usecase.js";
+import { FormationWorkflowRoute } from "./infrastructure/api/express/routes/formation/formation.workflow.route.js";
+import { HttpMethod } from "./infrastructure/api/express/routes/route.js";
 import { UpdateProfileUseCase } from "./usecases/user_usecase/update.profil.usecase.js";
 import { RegisterUseCase } from "./usecases/auth_usecase/register.usecase.js";
 import { UpdateProfileRoute } from "./infrastructure/api/express/routes/user/update.profil.route.js";
@@ -63,12 +68,14 @@ import { DetailCoursUseCase } from "./usecases/cours_usecase/list.detail.cours.j
 import { UpdateCoursUseCase } from "./usecases/cours_usecase/update.cours.usecase.js";
 import { DeleteCoursUseCase } from "./usecases/cours_usecase/delete.cours.usecase.js";
 import { MarkCoursVuUseCase } from "./usecases/cours_usecase/mark.cours.vu.usecase.js";
+import { SaveSupportProgressionUseCase } from "./usecases/cours_usecase/save.support.progression.usecase.js";
 import { CreateCoursRoute } from "./infrastructure/api/express/routes/cours/create.cours.route.js";
 import { ListCoursRoute } from "./infrastructure/api/express/routes/cours/list.cours.route.js";
 import { CheckCoursAccessRoute, DetailCoursRoute } from "./infrastructure/api/express/routes/cours/list.detail.cours.route.js";
 import { UpdateCoursRoute } from "./infrastructure/api/express/routes/cours/update.cours.route.js";
 import { DeleteCoursRoute } from "./infrastructure/api/express/routes/cours/delete.cours.route.js";
 import { MarkCoursVuRoute } from "./infrastructure/api/express/routes/cours/mark.vu.cours.route.js";
+import { SaveSupportProgressionRoute } from "./infrastructure/api/express/routes/cours/save.support.progression.route.js";
 import { DeleteUserUseCase } from "./usecases/user_usecase/admin/delete.user.usecase.js";
 import { DeleteUserRoute } from "./infrastructure/api/express/routes/admin/delete.user.route.js";
 import { DetailSupportUseCase } from "./usecases/support_usecase/list.detail.support.usecase.js";
@@ -122,16 +129,21 @@ import { ListAllUsersRoute } from "./infrastructure/api/express/routes/user/list
 // CONSIGNES / NOTIFICATIONS
 import { ConsigneRepositoryPrisma } from "./infrastructure/repositories/consigne.repository.js";
 import { NotificationRepositoryPrisma } from "./infrastructure/repositories/notification.repository.js";
+import { ProgressionRepositoryPrisma } from "./infrastructure/repositories/progression.repository.js";
 import { CreateConsigneUseCase } from "./usecases/consigne_usecase/create.consigne.usecase.js";
 import { ListConsigneUseCase } from "./usecases/consigne_usecase/list.consigne.usecase.js";
 import { DeleteConsigneUseCase } from "./usecases/consigne_usecase/delete.consigne.usecase.js";
 import { ListNotificationUseCase } from "./usecases/notification_usecase/list.notification.usecase.js";
 import { MarkNotificationReadUseCase } from "./usecases/notification_usecase/mark.notification.read.usecase.js";
+import { CountUnreadNotificationUseCase } from "./usecases/notification_usecase/count.unread.notification.usecase.js";
+import { SyntheseProgressionUseCase } from "./usecases/progression_usecase/synthese.progression.usecase.js";
 import { CreateConsigneRoute } from "./infrastructure/api/express/routes/consigne/create.consigne.route.js";
 import { ListConsigneRoute } from "./infrastructure/api/express/routes/consigne/list.consigne.route.js";
 import { DeleteConsigneRoute } from "./infrastructure/api/express/routes/consigne/delete.consigne.route.js";
 import { ListNotificationRoute } from "./infrastructure/api/express/routes/notification/list.notification.route.js";
 import { MarkNotificationReadRoute } from "./infrastructure/api/express/routes/notification/mark.notification.read.route.js";
+import { CountUnreadNotificationRoute } from "./infrastructure/api/express/routes/notification/count.unread.notification.route.js";
+import { SyntheseProgressionRoute } from "./infrastructure/api/express/routes/progression/synthese.progression.route.js";
 
 // COACH (interface mentor)
 import { CoachRepositoryPrisma } from "./infrastructure/repositories/coach.repository.js";
@@ -141,12 +153,14 @@ import { ApprenantDetailUseCase } from "./usecases/coach_usecase/apprenant.detai
 import { ValidateProgressionUseCase } from "./usecases/coach_usecase/validate.progression.usecase.js";
 import { SearchApprenantsUseCase } from "./usecases/coach_usecase/search.apprenants.usecase.js";
 import { ListFeedbacksUseCase } from "./usecases/coach_usecase/list.feedbacks.usecase.js";
+import { ListMyFeedbacksUseCase } from "./usecases/coach_usecase/list.my.feedbacks.usecase.js";
 import { CreateFeedbackUseCase } from "./usecases/coach_usecase/create.feedback.usecase.js";
 import { ListApprenantsRoute } from "./infrastructure/api/express/routes/coach/list.apprenants.route.js";
 import { SearchApprenantsRoute } from "./infrastructure/api/express/routes/coach/search.apprenants.route.js";
 import { ApprenantDetailRoute } from "./infrastructure/api/express/routes/coach/apprenant.detail.route.js";
 import { ValidateProgressionRoute } from "./infrastructure/api/express/routes/coach/validate.progression.route.js";
 import { ListFeedbacksRoute } from "./infrastructure/api/express/routes/coach/list.feedbacks.route.js";
+import { ListMyFeedbacksRoute } from "./infrastructure/api/express/routes/coach/list.my.feedbacks.route.js";
 import { CreateFeedbackRoute } from "./infrastructure/api/express/routes/coach/create.feedback.route.js";
 
 // QUIZ
@@ -293,6 +307,7 @@ async function main() {
         // ✅ Consignes & Notifications
         const consigneRepository = ConsigneRepositoryPrisma.create(prisma);
         const notificationRepository = NotificationRepositoryPrisma.create(prisma);
+        const progressionRepository = ProgressionRepositoryPrisma.create(prisma);
 
         // ─────────────────────────────
         // SERVICES
@@ -331,8 +346,18 @@ async function main() {
         const updateModuleRoute = UpdateModuleRoute.create(updateModuleUseCase, refreshTokenRepository);
         const listmoduleByFormationUsecase = ListModulesByFormationUseCase.create(moduleRepository, formationRepository)
         const updateFormationUsecase = UpdateFormationUseCase.create(formationRepository);
+        const submitFormationUsecase = SubmitFormationUseCase.create(formationRepository);
+        const formationWorkflowUsecase = FormationWorkflowUseCase.create(formationRepository);
         const deleteFormationUsecase = DeleteFormationUseCase.create(formationRepository);
         const updateFormationRoute = UpdateFormationRoute.create(updateFormationUsecase, refreshTokenRepository);
+        const submitFormationRoute = SubmitFormationRoute.create(submitFormationUsecase, refreshTokenRepository);
+        const workflowPublishRoute = FormationWorkflowRoute.create("publish", formationWorkflowUsecase, refreshTokenRepository);
+        const workflowPublishPatchRoute = FormationWorkflowRoute.create("publish", formationWorkflowUsecase, refreshTokenRepository, HttpMethod.PATCH);
+        const workflowRectificationRoute = FormationWorkflowRoute.create("rectification", formationWorkflowUsecase, refreshTokenRepository);
+        const workflowRejectRoute = FormationWorkflowRoute.create("reject", formationWorkflowUsecase, refreshTokenRepository);
+        const workflowMaintenanceRoute = FormationWorkflowRoute.create("maintenance", formationWorkflowUsecase, refreshTokenRepository);
+        const workflowArchiveRoute = FormationWorkflowRoute.create("archive", formationWorkflowUsecase, refreshTokenRepository);
+        const workflowRestoreRoute = FormationWorkflowRoute.create("restore", formationWorkflowUsecase, refreshTokenRepository);
         const detailFormationRoute = DetailFormationRoute.create(detailFormationUsecase, refreshTokenRepository);
         const deleteFormationRoute = DeleteFormationRoute.create(deleteFormationUsecase, refreshTokenRepository);
         const detailModuleRoute = DetailModuleRoute.create(detailModuleUsecase, refreshTokenRepository);
@@ -352,13 +377,13 @@ async function main() {
         const createEnrollmentUsecase = CreateEnrollmentUseCase.create(enrollmentrepository, formationRepository, userRepository);
         const listpendingEnrollmentUsecase = ListPendingPaymentsUseCase.create(enrollmentrepository);
         const listUserEnrollmentUsecase = ListUserEnrollmentsUseCase.create(enrollmentrepository);
-        const confirmPaymentEnrollmentUsecase = ConfirmPaymentUseCase.create(enrollmentrepository, formationRepository, userRepository);
+        const confirmPaymentEnrollmentUsecase = ConfirmPaymentUseCase.create(enrollmentrepository, formationRepository, userRepository, notificationRepository);
         const checkEnrollmentUsecase = CheckEnrollmentUseCase.create(enrollmentrepository);
         const suspendEnrollmentUsecase = SuspendEnrollmentUseCase.create(enrollmentrepository);
         const reactivateEnrollmentUsecase = ReactivateEnrollmentUseCase.create(enrollmentrepository);
         const updateStatusEnrollmentUsecase = UpdateEnrollmentStatusUseCase.create(enrollmentrepository);
         const completeEnrollmentUsecase = CompleteEnrollmentUseCase.create(enrollmentrepository);
-        const cancelEnrollmentUsecase = CancelPaymentUseCase.create(enrollmentrepository,userRepository );
+        const cancelEnrollmentUsecase = CancelPaymentUseCase.create(enrollmentrepository, userRepository, notificationRepository);
         const countEnrollmentUsecase = CountFormationEnrollmentsUseCase.create(enrollmentrepository);
     
 
@@ -382,12 +407,13 @@ async function main() {
         // ─────────────────────────────
         // USECASES COURS
         // ─────────────────────────────
-        const createCoursUsecase = CreateCoursUseCase.create(coursRepository);
+        const createCoursUsecase = CreateCoursUseCase.create(coursRepository, notificationRepository, coursRepository.clearCache.bind(coursRepository));
         const listCoursUsecase = ListCoursUseCase.create(coursRepository);
         const listDetailCoursUsecase = DetailCoursUseCase.create(coursRepository, moduleRepository, formationRepository);
-        const updateCoursUsecase = UpdateCoursUseCase.create(coursRepository, supportRepository);
-        const deleteCoursUsecase = DeleteCoursUseCase.create(coursRepository, supportRepository);
+        const updateCoursUsecase = UpdateCoursUseCase.create(coursRepository, supportRepository, coursRepository.clearCache.bind(coursRepository));
+        const deleteCoursUsecase = DeleteCoursUseCase.create(coursRepository, supportRepository, coursRepository.clearCache.bind(coursRepository));
         const markCoursVuUsecase = MarkCoursVuUseCase.create(coursRepository);
+        const saveSupportProgressionUsecase = SaveSupportProgressionUseCase.create(coursRepository);
 
 
         // ─────────────────────────────
@@ -399,6 +425,7 @@ async function main() {
         const updateCoursRoute = UpdateCoursRoute.create(updateCoursUsecase, refreshTokenRepository);
         const deleteCoursRoute = DeleteCoursRoute.create(deleteCoursUsecase, refreshTokenRepository);
         const markCoursVuRoute = MarkCoursVuRoute.create(markCoursVuUsecase, refreshTokenRepository);
+        const saveSupportProgressionRoute = SaveSupportProgressionRoute.create(saveSupportProgressionUsecase, refreshTokenRepository);
         const listCourModuleByRoute = ListCoursByModuleRoute.create(listCoursUsecase, refreshTokenRepository);
         const checkCourAccessRoute = CheckCoursAccessRoute.create(listDetailCoursUsecase, refreshTokenRepository);
         
@@ -484,6 +511,7 @@ const getUserDetailRoute = GetUserDetailRoute.create(getUserDetailUsecase, refre
         const deleteConsigneUsecase = DeleteConsigneUseCase.create(consigneRepository);
         const listNotificationUsecase = ListNotificationUseCase.create(notificationRepository);
         const markNotificationReadUsecase = MarkNotificationReadUseCase.create(notificationRepository);
+        const countUnreadNotificationUsecase = CountUnreadNotificationUseCase.create(notificationRepository);
 
         // ─────────────────────────────
         // ROUTES CONSIGNES / NOTIFICATIONS
@@ -493,6 +521,9 @@ const getUserDetailRoute = GetUserDetailRoute.create(getUserDetailUsecase, refre
         const deleteConsigneRoute = DeleteConsigneRoute.create(deleteConsigneUsecase, refreshTokenRepository);
         const listNotificationRoute = ListNotificationRoute.create(listNotificationUsecase, refreshTokenRepository);
         const markNotificationReadRoute = MarkNotificationReadRoute.create(markNotificationReadUsecase, refreshTokenRepository);
+        const countUnreadNotificationRoute = CountUnreadNotificationRoute.create(countUnreadNotificationUsecase, refreshTokenRepository);
+        const syntheseProgressionUsecase = SyntheseProgressionUseCase.create(progressionRepository);
+        const syntheseProgressionRoute = SyntheseProgressionRoute.create(syntheseProgressionUsecase, refreshTokenRepository);
 
         // ─────────────────────────────
         // COACH (interface mentor)
@@ -505,6 +536,7 @@ const getUserDetailRoute = GetUserDetailRoute.create(getUserDetailUsecase, refre
         const apprenantDetailUsecase = ApprenantDetailUseCase.create(coachRepository);
         const validateProgressionUsecase = ValidateProgressionUseCase.create(coachRepository);
         const listFeedbacksUsecase = ListFeedbacksUseCase.create(feedbackRepository);
+        const listMyFeedbacksUsecase = ListMyFeedbacksUseCase.create(feedbackRepository);
         const createFeedbackUsecase = CreateFeedbackUseCase.create(feedbackRepository, coachRepository, notificationRepository);
 
         const listApprenantsRoute = ListApprenantsRoute.create(listApprenantsUsecase, refreshTokenRepository);
@@ -512,6 +544,7 @@ const getUserDetailRoute = GetUserDetailRoute.create(getUserDetailUsecase, refre
         const apprenantDetailRoute = ApprenantDetailRoute.create(apprenantDetailUsecase, refreshTokenRepository);
         const validateProgressionRoute = ValidateProgressionRoute.create(validateProgressionUsecase, refreshTokenRepository);
         const listFeedbacksRoute = ListFeedbacksRoute.create(listFeedbacksUsecase, refreshTokenRepository);
+        const listMyFeedbacksRoute = ListMyFeedbacksRoute.create(listMyFeedbacksUsecase, refreshTokenRepository);
         const createFeedbackRoute = CreateFeedbackRoute.create(createFeedbackUsecase, refreshTokenRepository);
 
         // ─────────────────────────────
@@ -750,6 +783,14 @@ console.log("✅ Server running, cleanup job scheduled");
             listFormationRoute,
             listUserFormationsRoute,
             updateFormationRoute,
+            submitFormationRoute,
+            workflowPublishRoute,
+            workflowPublishPatchRoute,
+            workflowRectificationRoute,
+            workflowRejectRoute,
+            workflowMaintenanceRoute,
+            workflowArchiveRoute,
+            workflowRestoreRoute,
             detailFormationRoute,
             deleteFormationRoute,
 
@@ -771,6 +812,7 @@ console.log("✅ Server running, cleanup job scheduled");
             updateCoursRoute,
             deleteCoursRoute,
             markCoursVuRoute,
+            saveSupportProgressionRoute,
             // Support
             addSupportRoute,
             listSupportRoute,
@@ -803,6 +845,8 @@ console.log("✅ Server running, cleanup job scheduled");
             // Notifications
             listNotificationRoute,
             markNotificationReadRoute,
+            countUnreadNotificationRoute,
+            syntheseProgressionRoute,
 
             // Coach
             listApprenantsRoute,
@@ -810,6 +854,7 @@ console.log("✅ Server running, cleanup job scheduled");
             apprenantDetailRoute,
             validateProgressionRoute,
             listFeedbacksRoute,
+            listMyFeedbacksRoute,
             createFeedbackRoute,
 
             // Quiz

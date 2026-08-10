@@ -62,6 +62,17 @@ export class FeedbackRepositoryPrisma implements FeedbackGateway {
     }, 3, `findByCoach:${coachId.substring(0, 8)}`);
   }
 
+  public async findAllForApprenant(apprenantId: string): Promise<FeedbackPublic[]> {
+    return withRetry(async () => {
+      const rows = await this.prisma.feedback.findMany({
+        where: { apprenantId },
+        orderBy: { createdAt: "desc" },
+        include: includeFeedback,
+      });
+      return rows.map((r) => this.toPublic(r));
+    }, 3, `findAllForApprenant:${apprenantId.substring(0, 8)}`);
+  }
+
   public async findByApprenant(coachId: string, apprenantId: string): Promise<FeedbackPublic[]> {
     return withRetry(async () => {
       const rows = await this.prisma.feedback.findMany({

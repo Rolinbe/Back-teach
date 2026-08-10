@@ -3,12 +3,22 @@
 import { Cours } from "../../domain/entities/Cours.js";
 import type { CoursGateway } from "../../domain/gateways/cours.gateway.js";
 import type { CreateCoursInputDTO, CreateCoursOutputDTO } from "../../domain/dtos/cours.dtos.js";
+import type { NotificationGateway } from "../../domain/gateways/notification.gateway.js";
 
 export class CreateCoursUseCase {
-  private constructor(private readonly coursGateway: CoursGateway) {}
+  private constructor(
+    private readonly coursGateway: CoursGateway,
+    private readonly notificationGateway: NotificationGateway,
+    // optional cache invalidator callback (e.g. coursRepository.clearCache)
+    private readonly invalidateCoursCache?: (moduleId?: string) => void
+  ) {}
 
-  public static create(coursGateway: CoursGateway) {
-    return new CreateCoursUseCase(coursGateway);
+  public static create(
+    coursGateway: CoursGateway,
+    notificationGateway: NotificationGateway,
+    invalidateCoursCache?: (moduleId?: string) => void
+  ) {
+    return new CreateCoursUseCase(coursGateway, notificationGateway, invalidateCoursCache);
   }
 
   public async execute(dto: CreateCoursInputDTO): Promise<CreateCoursOutputDTO> {
@@ -45,6 +55,25 @@ export class CreateCoursUseCase {
     });
 
     const saved = await this.coursGateway.save(cours);
+
+    // RG-TC-005 : Notifier les apprenants inscrits à la formation
+    // (silencieux en cas d'échec, non bloquant)
+    try {
+      await this.notificationGateway.createNewCoursNotifications({
+        moduleId: saved.moduleId,
+        coursTitre: saved.titre,
+      });
+    } catch (error: any) {
+      console.error("❌ [CreateCoursUseCase] Échec notification nouveau cours:", error?.message);
+    }
+
+    // Invalider le cache des cours afin que le cours fraîchement créé
+    // soit immédiatement visible.
+    try {
+      this.invalidateCoursCache?.();
+    } catch (error: any) {
+      console.warn("Erreur lors de l'invalidation du cache des cours:", error?.message);
+    }
 
     return {
       id: saved.id,

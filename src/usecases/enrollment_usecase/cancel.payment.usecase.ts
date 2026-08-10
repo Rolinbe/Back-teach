@@ -2,6 +2,7 @@
 
 import type { EnrollmentGateway } from "../../domain/gateways/enrollement.gateway.js";
 import type { UserGateway } from "../../domain/gateways/user_gateway.js";
+import type { NotificationGateway } from "../../domain/gateways/notification.gateway.js";
 import type { ConfirmPaymentOutputDTO } from "../../domain/dtos/enrollement.dtos.js";
 import { PAYMENTSTATUS, PaymentStatus } from "../../shared/constant.js";
 import { Enrollment } from "../../domain/entities/Enrollement.js";  // ✅ IMPORT AJOUTÉ
@@ -15,14 +16,16 @@ export interface CancelPaymentInputDTO {
 export class CancelPaymentUseCase {
   private constructor(
     private readonly enrollmentGateway: EnrollmentGateway,
-    private readonly userGateway: UserGateway
+    private readonly userGateway: UserGateway,
+    private readonly notificationGateway: NotificationGateway
   ) {}
 
   public static create(
     enrollmentGateway: EnrollmentGateway,
-    userGateway: UserGateway
+    userGateway: UserGateway,
+    notificationGateway: NotificationGateway
   ): CancelPaymentUseCase {
-    return new CancelPaymentUseCase(enrollmentGateway, userGateway);
+    return new CancelPaymentUseCase(enrollmentGateway, userGateway, notificationGateway);
   }
 
   public async execute(dto: CancelPaymentInputDTO): Promise<ConfirmPaymentOutputDTO> {
@@ -74,6 +77,23 @@ export class CancelPaymentUseCase {
     
     // ✅ Sauvegarder l'entité mise à jour
     const savedEnrollment = await this.enrollmentGateway.update(cancelledEnrollmentEntity);
+
+    // Notifier l'apprenant (silencieux en cas d'échec, non bloquant)
+    try {
+      await this.notificationGateway.createCustomNotification({
+        userId: savedEnrollment.userId,
+        type: "PAYMENT",
+        title: "Paiement annulé",
+        message: `Ton paiement a été annulé : ${dto.reason}`,
+        action: "PAIEMENT",
+        metadata: {
+          enrollmentId: savedEnrollment.id,
+          formationId: savedEnrollment.formationId,
+        },
+      });
+    } catch (error: any) {
+      console.error("❌ [CancelPaymentUseCase] Échec notification paiement:", error?.message);
+    }
 
     return {
       id: savedEnrollment.id,

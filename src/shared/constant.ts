@@ -32,14 +32,14 @@ export const VOLET = {
 
 export type FormationStatus = 'BROUILLON' | 'EN_REVUE' | 'PUBLIE' | 'ARCHIVE' | 'EN_MAINTENANCE' | 'RECTIFIE';
 
-export const FORMATION_STATUS_TRANSITIONS = {
-  BROUILLON: "BROUILLON",
-  EN_REVUE: "EN_REVUE",
-  PUBLIE: "PUBLIE",        // ← CORRIGÉ: "PUBLIE" (pas "PUBLIC")
-  ARCHIVE: "ARCHIVE",
-  EN_MAINTENANCE: "EN_MAINTENANCE",
-  RECTIFIE: "RECTIFIE"
-} as const;
+export const FORMATION_STATUS_TRANSITIONS: Record<FormationStatus, FormationStatus[]> = {
+  BROUILLON: ["EN_REVUE"],
+  EN_REVUE: ["RECTIFIE", "PUBLIE", "BROUILLON"],
+  PUBLIE: ["EN_MAINTENANCE", "ARCHIVE"],
+  ARCHIVE: ["BROUILLON"],
+  EN_MAINTENANCE: ["PUBLIE"],
+  RECTIFIE: ["EN_REVUE", "BROUILLON"]
+};
 
 export type FormationVolet = 'FREELANCE_ACADEMY' | 'BUSINESS_ACADEMY';
 export type FormationNiveau = 'DEBUTANT' | 'INTERMEDIAIRE' | 'AVANCE';

@@ -23,4 +23,5 @@ export interface FeedbackGateway {
   create(feedback: FeedbackInput): Promise<FeedbackPublic>;
   findByCoach(coachId: string): Promise<FeedbackPublic[]>;
   findByApprenant(coachId: string, apprenantId: string): Promise<FeedbackPublic[]>;
+  findAllForApprenant(apprenantId: string): Promise<FeedbackPublic[]>;
 }

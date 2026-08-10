@@ -160,7 +160,10 @@ export class ListUserFormationsRoute implements Route {
 
                 const result = await usecase.execute(userId, filters);
 
-                return res.status(200).json(result);
+                return res.status(200).json({
+                    ...result,
+                    data: result.data.map((formation) => formation.toPublic()),
+                });
             } catch (error: any) {
                 console.error("ListUserFormationsRoute error:", error);
                 return res.status(500).json({

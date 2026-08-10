@@ -4,6 +4,7 @@ import type { CoursGateway } from "../../domain/gateways/cours.gateway.js";
 import type { DetailCoursOptions, DetailCoursResult, SupportInCoursDTO } from "../../domain/dtos/cours.dtos.js";
 import { ModuleGateway } from "../../domain/gateways/module.gateway.js";
 import { FormationGateway } from "../../domain/gateways/formation.gateway.js";
+import { isMediaType, signMediaUrl } from "../../infrastructure/cloudinary/media-url.js";
 
 export class DetailCoursUseCase {
   private constructor(
@@ -42,21 +43,36 @@ export class DetailCoursUseCase {
       // doivent toujours exposer leur URL pour la lecture inline.
       const displayTypes = ["PDF", "TEXTE", "SLIDES", "IMAGE", "PPT", "PPTX"];
 
-      supportsData = cours.supports.map((support) => ({
-        id: support.id,
-        titre: support.titre,
-        description: support.description,
-        type: support.type,
-        urlFichier:
-          support.isStreamable || displayTypes.includes(support.type) ? support.urlFichier : "",
-        mimeType: support.mimeType,
-        tailleMo: support.tailleMo,
-        dureeSecondes: support.dureeSecondes,
-        ordre: support.ordre,
-        isStreamable: support.isStreamable,
-        isOfflineAllowed: support.isOfflineAllowed,
-        accessLevel: support.accessLevel,
-      }));
+      // Lecture vidéo/audio : positions sauvegardées pour l'utilisateur connecté
+      const supportsProg = options.userId
+        ? await this.coursGateway.getSupportsProgressions(coursId, options.userId)
+        : {};
+
+      supportsData = cours.supports.map((support) => {
+        const media = isMediaType(support.type);
+        const prog = supportsProg[support.id];
+        return {
+          id: support.id,
+          titre: support.titre,
+          description: support.description,
+          type: support.type,
+          urlFichier:
+            support.isStreamable || displayTypes.includes(support.type)
+              ? media
+                ? signMediaUrl(support.urlFichier) ?? support.urlFichier
+                : support.urlFichier
+              : "",
+          mimeType: support.mimeType,
+          tailleMo: support.tailleMo,
+          dureeSecondes: support.dureeSecondes,
+          ordre: support.ordre,
+          isStreamable: support.isStreamable,
+          isOfflineAllowed: support.isOfflineAllowed,
+          accessLevel: support.accessLevel,
+          positionSecondes: prog?.positionSecondes ?? null,
+          termine: prog?.termine ?? null,
+        };
+      });
     }
 
     // Récupération du module

@@ -4,6 +4,7 @@ import type { PrismaClient, Role } from "@prisma/client";
 import type {
   ConsigneReminderSource,
   CustomNotificationInput,
+  NewCoursNotificationSource,
   NotificationGateway,
   UserNotification,
 } from "../../domain/gateways/notification.gateway.js";
@@ -128,6 +129,58 @@ export class NotificationRepositoryPrisma implements NotificationGateway {
       });
       return result.count > 0;
     }, 3, `markRead:${id}`);
+  }
+
+  // ─────────────────────────────────────────────
+  // NOUVEAU COURS DISPONIBLE
+  // ─────────────────────────────────────────────
+  public async createNewCoursNotifications(
+    input: NewCoursNotificationSource,
+  ): Promise<number> {
+    return withRetry(async () => {
+      const module = await this.prisma.module.findUnique({
+        where: { id: input.moduleId },
+        select: { formationId: true, formation: { select: { titre: true } } },
+      });
+      if (!module) return 0;
+
+      const enrollments = await this.prisma.enrollment.findMany({
+        where: { formationId: module.formationId, status: "ACTIVE" },
+        select: { userId: true },
+      });
+      const targetUserIds = [...new Set(enrollments.map((e) => e.userId))];
+      if (targetUserIds.length === 0) return 0;
+
+      const now = new Date();
+      const formationTitre = module.formation?.titre ?? "la formation";
+      const created = await this.prisma.notifications.createMany({
+        data: targetUserIds.map((userId) => ({
+          userId,
+          type: "SYSTEM",
+          title: "Nouveau cours disponible",
+          message: `Un nouveau cours « ${input.coursTitre} » est disponible dans la formation « ${formationTitre} ».`,
+          action: "COURS",
+          metadata: {
+            moduleId: input.moduleId,
+            formationId: module.formationId,
+          },
+          status: "PENDING",
+          priority: "MEDIUM",
+          createdAt: now,
+          updatedAt: now,
+        })),
+      });
+
+      return created.count;
+    }, 3, `createNewCoursNotifications:${input.moduleId.substring(0, 8)}`);
+  }
+
+  public async countUnreadByUserId(userId: string): Promise<number> {
+    return withRetry(async () => {
+      return this.prisma.notifications.count({
+        where: { userId, readAt: null },
+      });
+    }, 3, `countUnreadByUserId:${userId.substring(0, 8)}`);
   }
 
   // ─────────────────────────────────────────────

@@ -6,6 +6,7 @@ import type {
   CoachGateway,
   CoachApprenantSummary,
   CoachApprenantDetail,
+  CoachStats,
   ProgressionFormation,
   ApprenantConsigne,
   ApprenantFeedback,
@@ -187,6 +188,7 @@ export class CoachRepositoryPrisma implements CoachGateway {
 
       const progressions: ProgressionFormation[] = user.progressions.map((p) => ({
         progressionId: p.id,
+        userId: user.id,
         formationId: p.formation.id,
         formationTitre: p.formation.titre,
         pourcentage: p.pourcentage,
@@ -246,9 +248,90 @@ export class CoachRepositoryPrisma implements CoachGateway {
     }, 3, `getApprenant:${apprenantId.substring(0, 8)}`);
   }
 
+  public async getStats(coachId: string): Promise<CoachStats> {
+    return withRetry(async () => {
+      const apprenantIds = await this.findApprenantIds(coachId);
+      const [apprenants, rdvs, quizAttempts, consigneCount, feedbackCount, validationsEnAttente] =
+        await Promise.all([
+          apprenantIds.length > 0
+            ? this.prisma.user.findMany({
+                where: { id: { in: apprenantIds } },
+                select: {
+                  progressions: { select: { pourcentage: true } },
+                  enrollments: { select: { progressPercent: true } },
+                },
+              })
+            : Promise.resolve([]),
+          this.prisma.rendezVous.findMany({
+            where: {
+              mentorId: coachId,
+              statut: { in: ["EN_ATTENTE", "CONFIRME"] },
+              dateRdv: { gte: new Date() },
+            },
+            orderBy: { dateRdv: "asc" },
+            take: 5,
+            select: {
+              id: true,
+              dateRdv: true,
+              dureeMinute: true,
+              statut: true,
+              abonne: { select: { prenom: true, nom: true } },
+              mentor: { select: { prenom: true, nom: true } },
+            },
+          }),
+          apprenantIds.length > 0
+            ? this.prisma.quizAttempt.findMany({
+                where: { userId: { in: apprenantIds } },
+                select: { reussi: true },
+              })
+            : Promise.resolve([]),
+          this.prisma.consigne.count({ where: { mentorId: coachId } }),
+          this.prisma.feedback.count({ where: { coachId } }),
+          this.prisma.progression.count({
+            where: {
+              userId: { in: apprenantIds.length > 0 ? apprenantIds : [] },
+              validationMentor: false,
+            },
+          }),
+        ]);
+
+      const pourcentages: number[] = [];
+      for (const u of apprenants) {
+        const ps = u.progressions.map((p: any) => p.pourcentage);
+        const es = u.enrollments.map((e: any) => e.progressPercent ?? 0);
+        const all = ps.length > 0 ? ps : es;
+        pourcentages.push(all.length > 0 ? Math.round(all.reduce((a, b) => a + b, 0) / all.length) : 0);
+      }
+      const progressionMoyenne =
+        pourcentages.length > 0 ? Math.round(pourcentages.reduce((a, b) => a + b, 0) / pourcentages.length) : 0;
+
+      const tauxReussiteQuiz =
+        quizAttempts.length > 0
+          ? Math.round((quizAttempts.filter((q) => q.reussi).length / quizAttempts.length) * 100)
+          : 0;
+
+      return {
+        totalApprenants: apprenantIds.length,
+        progressionMoyenne,
+        tauxReussiteQuiz,
+        validationsEnAttente,
+        consignesEnvoyees: consigneCount,
+        feedbacksEnvoyes: feedbackCount,
+        prochainsRdvs: rdvs.map((r) => ({
+          id: r.id,
+          dateRdv: r.dateRdv,
+          dureeMinute: r.dureeMinute,
+          statut: r.statut,
+          abonneNom: `${r.abonne.prenom} ${r.abonne.nom}`,
+          mentorNom: `${r.mentor.prenom} ${r.mentor.nom}`,
+        })),
+      };
+    }, 3, `getStats:${coachId.substring(0, 8)}`);
+  }
+
   public async isCoachOf(coachId: string, apprenantId: string): Promise<boolean> {
     return withRetry(async () => {
-      const [consigne, enrollment] = await Promise.all([
+      const [consigne, enrollment, assigne] = await Promise.all([
         this.prisma.consigne.findFirst({
           where: { mentorId: coachId, apprenantId },
           select: { id: true },
@@ -260,8 +343,12 @@ export class CoachRepositoryPrisma implements CoachGateway {
           },
           select: { id: true },
         }),
+        this.prisma.user.findFirst({
+          where: { id: apprenantId, mentorId: coachId },
+          select: { id: true },
+        }),
       ]);
-      return Boolean(consigne || enrollment);
+      return Boolean(consigne || enrollment || assigne);
     }, 3, `isCoachOf:${apprenantId.substring(0, 8)}`);
   }
 
@@ -300,6 +387,7 @@ export class CoachRepositoryPrisma implements CoachGateway {
 
       return {
         progressionId: updated.id,
+        userId: progression.userId,
         formationId: updated.formation.id,
         formationTitre: updated.formation.titre,
         pourcentage: updated.pourcentage,
@@ -312,7 +400,7 @@ export class CoachRepositoryPrisma implements CoachGateway {
   }
 
   private async findApprenantIds(coachId: string): Promise<string[]> {
-    const [formationIds, consigneApprenants] = await Promise.all([
+    const [formationIds, consigneApprenants, assignedUsers] = await Promise.all([
       this.prisma.formation.findMany({
         where: { createurId: coachId },
         select: { id: true },
@@ -322,11 +410,16 @@ export class CoachRepositoryPrisma implements CoachGateway {
         select: { apprenantId: true },
         distinct: ["apprenantId"],
       }),
+      this.prisma.user.findMany({
+        where: { mentorId: coachId, role: "ABONNE" },
+        select: { id: true },
+      }),
     ]);
 
     let ids = consigneApprenants
       .map((c) => c.apprenantId)
       .filter((id): id is string => id !== null);
+    ids = ids.concat(assignedUsers.map((u) => u.id));
 
     if (formationIds.length > 0) {
       const enrolled = await this.prisma.enrollment.findMany({

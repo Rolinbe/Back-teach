@@ -70,6 +70,18 @@ export class LoginUsecase {
                 throw new Error("Identifiants invalides");
             }
 
+            // 2bis. Vérifier le statut du compte (suspension / bannissement / blocage)
+            if (user.statut !== "ACTIF") {
+                const messages: Record<string, string> = {
+                    SUSPENDU: "Compte suspendu. Contactez l'administrateur.",
+                    BANNI: "Compte banni. Accès refusé.",
+                    BLOQUE: "Compte bloqué. Contactez l'administrateur.",
+                    INACTIF: "Compte inactif. Contactez l'administrateur."
+                };
+                console.warn(`⛔ [Login] Compte refusé (${user.statut}) pour: ${email}`);
+                throw new Error(messages[user.statut] || "Compte non actif");
+            }
+
             console.log(`✅ [Login] Utilisateur authentifié: ${user.id}`);
 
             // 3. Nettoyer les tokens expirés

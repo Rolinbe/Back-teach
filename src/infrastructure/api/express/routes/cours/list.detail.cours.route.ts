@@ -206,12 +206,16 @@ export class DetailCoursRoute implements Route {
         // ─────────────────────────────────────────
         // VÉRIFICATION D'ACCÈS
         // ─────────────────────────────────────────
-        // ADMIN / FORMATEUR : accès direct (gestion de contenu),
+        // ADMIN / FORMATEUR / MENTOR / PEDAGOGIQUE : accès direct (gestion de contenu),
         // l'accès "apprenant" (déblocage, abonnement) ne s'applique qu'aux autres rôles.
-        const isStaff = user.role === "ADMIN" || user.role === "FORMATEUR";
+        const isStaff =
+          user.role === "ADMIN" ||
+          user.role === "FORMATEUR" ||
+          user.role === "MENTOR" ||
+          user.role === "PEDAGOGIQUE";
 
         if (!isStaff) {
-          const userAccessLevel = user.accessLevel || "FREE";
+          const userAccessLevel = "VIP";
           const accessCheck = await this.usecase.canAccess(id, user.sub, userAccessLevel);
 
           if (!accessCheck.accessible) {
@@ -385,7 +389,7 @@ export class CheckCoursAccessRoute implements Route {
           return;
         }
 
-        const userAccessLevel = user.accessLevel || "FREE";
+        const userAccessLevel = "VIP";
         const accessCheck = await this.usecase.canAccess(id, user.sub, userAccessLevel);
 
         res.status(200).json({

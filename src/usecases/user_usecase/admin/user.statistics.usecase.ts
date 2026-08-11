@@ -63,7 +63,7 @@ export class UserStatisticsUseCase {
 
     // ✅ Compléter les valeurs manquantes avec 0
     const allRoles: Role[] = ["ADMIN", "PEDAGOGIQUE", "FORMATEUR", "MENTOR", "ABONNE"];
-    const allStatuses: AccountStatus[] = ["ACTIF", "SUSPENDU", "BLOQUE", "INACTIF"];
+    const allStatuses: AccountStatus[] = ["ACTIF", "SUSPENDU", "BLOQUE", "INACTIF", "BANNI"];
     const allVolets: Volet[] = ["BUSINESS", "FREELANCE"];
 
     const completeByRole = allRoles.reduce((acc, role) => {

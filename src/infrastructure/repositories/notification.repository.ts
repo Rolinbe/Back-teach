@@ -132,6 +132,25 @@ export class NotificationRepositoryPrisma implements NotificationGateway {
   }
 
   // ─────────────────────────────────────────────
+  // TRAITEMENT DES NOTIFICATIONS PROGRAMMÉES
+  // ─────────────────────────────────────────────
+  public async processScheduledNotifications(now: Date = new Date()): Promise<number> {
+    return withRetry(async () => {
+      const result = await this.prisma.notifications.updateMany({
+        where: {
+          status: "PENDING",
+          OR: [{ scheduledFor: null }, { scheduledFor: { lte: now } }],
+        },
+        data: {
+          status: "SENT",
+          updatedAt: now,
+        },
+      });
+      return result.count;
+    }, 3, "processScheduledNotifications");
+  }
+
+  // ─────────────────────────────────────────────
   // NOUVEAU COURS DISPONIBLE
   // ─────────────────────────────────────────────
   public async createNewCoursNotifications(

@@ -8,6 +8,7 @@ import { authMiddleware } from "../../middlewares/auth.middleware.js";
 import { rbacMiddleware } from "../../middlewares/role.middleware.js";
 import { CloudinaryValidator } from "../../../../media/cloudinary.validator.js";
 import type { RefreshTokenGateway } from "../../../../../domain/gateways/refresh.gateway.js";
+import { FORMATION_DUREE_MIN } from "../../../../../shared/constant.js";
 
 /**
  * @swagger
@@ -82,7 +83,7 @@ export class CreateFormationRoute implements Route {
     // Exécuter la factory authMiddleware avec le gateway
     return [
       authMiddleware(this.refreshTokenGateway),
-      rbacMiddleware(["ADMIN", "PEDAGOGIQUE", "FORMATEUR","MENTOR"])
+      rbacMiddleware(["ADMIN", "PEDAGOGIQUE", "FORMATEUR"])
     ];
   }
 
@@ -127,13 +128,19 @@ export class CreateFormationRoute implements Route {
           return;
         }
 
+        const duree = Number(dureeEstimee);
+        const dureeValide =
+          Number.isFinite(duree) &&
+          duree >= FORMATION_DUREE_MIN &&
+          duree <= 6000;
+
         const result = await this.usecase.execute({
           titre: titre.trim(),
           description: description.trim(),
           objectifs: objectifsArray,
           volet,
           niveau,
-          dureeEstimee: Number(dureeEstimee),
+          dureeEstimee: dureeValide ? duree : FORMATION_DUREE_MIN,
           imageUrl,
           previewUrl,
           createurId: user.sub,

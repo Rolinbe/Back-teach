@@ -113,8 +113,14 @@ export class SupportPdfInfoRoute implements Route {
           return;
         }
 
-        const userAccessLevel = user.accessLevel || "FREE";
-        if (!support.canAccess(userAccessLevel)) {
+        const userAccessLevel = "VIP";
+        const isStaff =
+          user.role === "ADMIN" ||
+          user.role === "FORMATEUR" ||
+          user.role === "MENTOR" ||
+          user.role === "PEDAGOGIQUE";
+
+        if (!isStaff && !support.canAccess(userAccessLevel)) {
           res.status(403).json({
             success: false,
             error: "Accès non autorisé à ce support",

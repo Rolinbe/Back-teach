@@ -76,6 +76,20 @@ export class DisponibiliteRepositoryPrisma implements DisponibiliteGateway {
     }, 3, `findDispo:${id}`);
   }
 
+  public async occuper(id: string, statut: "OCCUPE" | "LIBRE"): Promise<DisponibiliteDTO | null> {
+    return withRetry(async () => {
+      const existing = await this.prisma.disponibilite.findUnique({ where: { id } });
+      if (!existing) {
+        throw new Error("Disponibilité non trouvée");
+      }
+      const updated = await this.prisma.disponibilite.update({
+        where: { id },
+        data: { statut },
+      });
+      return this.toDTO(updated);
+    }, 3, `occuperDispo:${id}`);
+  }
+
   public async delete(id: string, actorId: string): Promise<boolean> {
     return withRetry(async () => {
       const existing = await this.prisma.disponibilite.findUnique({ where: { id } });

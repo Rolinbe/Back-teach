@@ -4,26 +4,20 @@ import type { Request, Response, RequestHandler } from "express";
 import type { Route } from "../route.js";
 import { HttpMethod } from "../route.js";
 import { VerifyCertificatUseCase } from "../../../../../usecases/certificat_usecase/verify.certificat.usecase.js";
-import { authMiddleware } from "../../middlewares/auth.middleware.js";
-import type { RefreshTokenGateway } from "../../../../../domain/gateways/refresh.gateway.js";
 
 export class VerifyCertificatRoute implements Route {
   private constructor(
     private readonly path: string,
     private readonly method: HttpMethod,
-    private readonly usecase: VerifyCertificatUseCase,
-    private readonly refreshTokenGateway: RefreshTokenGateway
+    private readonly usecase: VerifyCertificatUseCase
   ) {}
 
-  public static create(
-    usecase: VerifyCertificatUseCase,
-    refreshTokenGateway: RefreshTokenGateway
-  ): VerifyCertificatRoute {
-    return new VerifyCertificatRoute("/certificats/verifier", HttpMethod.GET, usecase, refreshTokenGateway);
+  public static create(usecase: VerifyCertificatUseCase): VerifyCertificatRoute {
+    return new VerifyCertificatRoute("/certificats/verifier", HttpMethod.GET, usecase);
   }
 
   public getMiddlewares(): RequestHandler[] {
-    return [authMiddleware(this.refreshTokenGateway)];
+    return [];
   }
 
   public getHandler(): RequestHandler {

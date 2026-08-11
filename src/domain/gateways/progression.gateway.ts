@@ -1,5 +1,7 @@
 // src/domain/gateways/progression.gateway.ts
 
+import type { ProgressionEtats } from "../services/module_etat.js";
+
 export interface ProgressionSynthRaw {
   progressions: Array<{
     id: string;
@@ -34,7 +36,7 @@ export interface ProgressionSynthRaw {
     quiz: {
       id: string;
       titre: string;
-      module: { formation: { id: string; titre: string } };
+      module: { id: string; formation: { id: string; titre: string } };
     };
   }>;
   certificats: Array<{
@@ -58,4 +60,16 @@ export interface ProgressionSynthRaw {
 
 export interface ProgressionGateway {
   getSyntheseData(userId: string): Promise<ProgressionSynthRaw>;
+  recalculerProgressionEtats(
+    userId: string,
+    formationId: string
+  ): Promise<ProgressionEtats>;
+  getModuleEtats(
+    userId: string,
+    formationId: string
+  ): Promise<ProgressionEtats>;
+  getModuleEtat(
+    userId: string,
+    moduleId: string
+  ): Promise<ProgressionEtats["modules"][number] | null>;
 }

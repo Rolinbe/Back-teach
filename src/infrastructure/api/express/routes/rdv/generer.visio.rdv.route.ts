@@ -31,7 +31,7 @@ export class GenererLienVisioRoute implements Route {
   public getMiddlewares(): RequestHandler[] {
     return [
       authMiddleware(this.refreshTokenGateway),
-      rbacMiddleware(["MENTOR", "FORMATEUR", "ADMIN"])
+      rbacMiddleware(["MENTOR", "ADMIN"])
     ];
   }
 

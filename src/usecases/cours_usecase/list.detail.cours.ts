@@ -4,21 +4,24 @@ import type { CoursGateway } from "../../domain/gateways/cours.gateway.js";
 import type { DetailCoursOptions, DetailCoursResult, SupportInCoursDTO } from "../../domain/dtos/cours.dtos.js";
 import { ModuleGateway } from "../../domain/gateways/module.gateway.js";
 import { FormationGateway } from "../../domain/gateways/formation.gateway.js";
+import { CoursUnlockService } from "./cours.unlock.service.js";
 import { isMediaType, signMediaUrl } from "../../infrastructure/cloudinary/media-url.js";
 
 export class DetailCoursUseCase {
   private constructor(
     private readonly coursGateway: CoursGateway,
     private readonly moduleGateway: ModuleGateway,
-    private readonly formationGateway: FormationGateway
+    private readonly formationGateway: FormationGateway,
+    private readonly unlockService: CoursUnlockService
   ) {}
 
   public static create(
     coursGateway: CoursGateway,
     moduleGateway: ModuleGateway,
-    formationGateway: FormationGateway
+    formationGateway: FormationGateway,
+    unlockService: CoursUnlockService
   ) {
-    return new DetailCoursUseCase(coursGateway, moduleGateway, formationGateway);
+    return new DetailCoursUseCase(coursGateway, moduleGateway, formationGateway, unlockService);
   }
 
   public async execute(
@@ -68,7 +71,7 @@ export class DetailCoursUseCase {
           ordre: support.ordre,
           isStreamable: support.isStreamable,
           isOfflineAllowed: support.isOfflineAllowed,
-          accessLevel: support.accessLevel,
+          accessLevel: "FREE",
           positionSecondes: prog?.positionSecondes ?? null,
           termine: prog?.termine ?? null,
         };
@@ -116,6 +119,11 @@ export class DetailCoursUseCase {
       ? await this.coursGateway.estCoursLu(coursId, options.userId)
       : false;
 
+    // Déblocage séquentiel calculé pour l'utilisateur connecté
+    const estDebloque = (
+      await this.unlockService.statutDebloquage(cours, options.userId)
+    ).debloque;
+
     // Construction du résultat final
     const result: DetailCoursResult = {
       id: cours.id,
@@ -127,7 +135,7 @@ export class DetailCoursUseCase {
       typeCours: cours.typeCours,
       resume: cours.resume,
       estGratuit: cours.estGratuit,
-      estDebloque: cours.estDebloque,
+      estDebloque,
       vueCount: updatedVueCount,
       createdAt: cours.createdAt,
       updatedAt: cours.updatedAt,
@@ -157,44 +165,33 @@ export class DetailCoursUseCase {
     cours?: DetailCoursResult;
   }> {
     try {
-      const cours = await this.execute(coursId, {
-        includeSupports: true,
-        includeModule: true,
-      });
-
-      if (cours.estGratuit) {
-        return { accessible: true, cours };
+      const coursEntity = await this.coursGateway.findByIdWithSupports(coursId);
+      if (!coursEntity) {
+        throw new Error("Cours non trouvé");
       }
 
-      if (!cours.estDebloque) {
+      const statut = await this.unlockService.statutDebloquage(coursEntity, userId);
+
+      if (!statut.debloque) {
         return {
           accessible: false,
-          reason: "Le cours n'est pas encore débloqué. Veuillez compléter le cours précédent.",
-          cours,
+          ...(statut.raison ? { reason: statut.raison } : {}),
+          cours: await this.execute(coursId, {
+            includeSupports: true,
+            includeModule: true,
+            userId,
+          }),
         };
       }
 
-      // ✅ Vérification du niveau d'accès pour les supports
-      if (cours.supports && cours.supports.length > 0) {
-        const levelValue: Record<string, number> = { FREE: 0, PREMIUM: 1, VIP: 2 };
-        
-        const requiredAccessLevel = cours.supports.reduce((highest: number, support: SupportInCoursDTO) => {
-          return Math.max(highest, levelValue[support.accessLevel] || 0);
-        }, 0);
-
-        const userLevel = levelValue[userAccessLevel] || 0;
-
-        if (userLevel < requiredAccessLevel) {
-          const requiredLevel = requiredAccessLevel === 1 ? "PREMIUM" : "VIP";
-          return {
-            accessible: false,
-            reason: `Ce cours contient du contenu nécessitant un abonnement ${requiredLevel}`,
-            cours,
-          };
-        }
-      }
-
-      return { accessible: true, cours };
+      return {
+        accessible: true,
+        cours: await this.execute(coursId, {
+          includeSupports: true,
+          includeModule: true,
+          userId,
+        }),
+      };
     } catch (error: any) {
       return {
         accessible: false,

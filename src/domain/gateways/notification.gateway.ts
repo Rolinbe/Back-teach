@@ -44,4 +44,5 @@ export interface NotificationGateway {
   findByUserId(userId: string, limit?: number): Promise<UserNotification[]>;
   countUnreadByUserId(userId: string): Promise<number>;
   markRead(id: string, userId: string): Promise<boolean>;
+  processScheduledNotifications(now?: Date): Promise<number>;
 }

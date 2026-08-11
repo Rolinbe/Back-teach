@@ -5,8 +5,8 @@ import type { Route } from "../route.js";
 import { HttpMethod } from "../route.js";
 import { DetailSupportUseCase } from "../../../../../usecases/support_usecase/list.detail.support.usecase.js";
 import { authMiddleware } from "../../middlewares/auth.middleware.js";
+import { optionalAuthMiddleware } from "../../middlewares/optional.middleware.js";
 import { RefreshTokenGateway } from "../../../../../domain/gateways/refresh.gateway.js";
-// import { optionalAuthMiddleware } from "../../middlewares/optional-auth.middleware.js";
 
 /**
  * @swagger
@@ -133,7 +133,7 @@ export class DetailSupportRoute implements Route {
   }
 
   public getMiddlewares(): RequestHandler[] {
-    return [authMiddleware(this.refreshTokenGateway)];
+    return [optionalAuthMiddleware()];
   }
 
   public getHandler(): RequestHandler {
@@ -181,16 +181,25 @@ export class DetailSupportRoute implements Route {
           return;
         }
 
-        const userAccessLevel = user.accessLevel || "FREE";
+        const userAccessLevel = "VIP";
 
-        // Vérification d'accès
-        const accessCheck = await this.usecase.canAccess(id, userAccessLevel);
+        // Rôles créateurs (gestion de contenu) : accès direct sans gating apprenant.
+        const isStaff =
+          user.role === "ADMIN" ||
+          user.role === "FORMATEUR" ||
+          user.role === "MENTOR" ||
+          user.role === "PEDAGOGIQUE";
 
-        if (!accessCheck.accessible) {
-          res.status(403).json({
-            error: accessCheck.reason || "Accès non autorisé à ce support",
-          });
-          return;
+        if (!isStaff) {
+          // Vérification d'accès
+          const accessCheck = await this.usecase.canAccess(id, user.sub, userAccessLevel);
+
+          if (!accessCheck.accessible) {
+            res.status(403).json({
+              error: accessCheck.reason || "Accès non autorisé à ce support",
+            });
+            return;
+          }
         }
 
         // Récupération des détails complets
@@ -275,7 +284,7 @@ export class SupportStreamUrlRoute implements Route {
           return;
         }
 
-        const userAccessLevel = user.accessLevel || "FREE";
+        const userAccessLevel = "VIP";
         const accessCheck = await this.usecase.canAccess(id, userAccessLevel);
 
         if (!accessCheck.accessible) {

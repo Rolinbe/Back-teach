@@ -121,18 +121,17 @@ export class RefreshTokenRepositoryPrisma implements RefreshTokenGateway {
         }, 3, `revoke:${tokenId}`);
     }
 
-    async revokeAllUserTokens(userId: string, excludeSessionId?: string): Promise<void> {
+    async revokeAllUserTokens(userId: string, reason?: string): Promise<void> {
         return withRetry(async () => {
             await this.prisma.refreshToken.updateMany({
                 where: {
                     userId,
-                    ...(excludeSessionId && { sessionId: { not: excludeSessionId } }),
                     revoked: false
                 },
                 data: {
                     revoked: true,
                     revokedAt: new Date(),
-                    revokedReason: "Revoked by user action"
+                    revokedReason: reason ?? "Revoked by user action"
                 }
             });
         }, 3, `revokeAllUserTokens`);

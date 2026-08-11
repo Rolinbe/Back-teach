@@ -115,7 +115,7 @@ export class UpdateFormationRoute implements Route {
   public getMiddlewares(): RequestHandler[] {
     return [
       authMiddleware(this.refreshTokenGateway),
-      rbacMiddleware(["ADMIN", "PEDAGOGIQUE", "FORMATEUR","MENTOR"])
+      rbacMiddleware(["ADMIN", "PEDAGOGIQUE", "FORMATEUR"])
     ];
   }
 

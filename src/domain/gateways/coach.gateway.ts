@@ -20,6 +20,7 @@ export interface CoachApprenantSummary {
 
 export interface ProgressionFormation {
   progressionId: string;
+  userId: string;
   formationId: string;
   formationTitre: string;
   pourcentage: number;
@@ -77,6 +78,23 @@ export interface CoachApprenantDetail {
   quizs: QuizResult[];
 }
 
+export interface CoachStats {
+  totalApprenants: number;
+  progressionMoyenne: number;
+  tauxReussiteQuiz: number;
+  validationsEnAttente: number;
+  consignesEnvoyees: number;
+  feedbacksEnvoyes: number;
+  prochainsRdvs: Array<{
+    id: string;
+    dateRdv: Date;
+    dureeMinute: number;
+    statut: string;
+    abonneNom: string;
+    mentorNom: string;
+  }>;
+}
+
 export interface CoachGateway {
   listApprenants(coachId: string): Promise<CoachApprenantSummary[]>;
   searchApprenants(query: string): Promise<CoachApprenantSummary[]>;
@@ -88,4 +106,5 @@ export interface CoachGateway {
     valide: boolean,
     niveau?: string
   ): Promise<ProgressionFormation | null>;
+  getStats(coachId: string): Promise<CoachStats>;
 }

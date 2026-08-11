@@ -55,6 +55,7 @@ export class PassQuizRoute implements Route {
           quizId: id,
           reponses: body.reponses,
           dureeSecondes: Number(body.dureeSecondes) || 0,
+          role: user.role,
         });
 
         res.status(200).json({ success: true, data: result });

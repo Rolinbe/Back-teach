@@ -66,7 +66,7 @@ export class DeleteModuleRoute implements Route {
   public getMiddlewares(): RequestHandler[] {
     return [
       authMiddleware(this.refreshTokenGateway),
-      rbacMiddleware(["ADMIN", "PEDAGOGIQUE","FORMATEUR","MENTOR"])
+      rbacMiddleware(["ADMIN", "PEDAGOGIQUE"])
     ];
   }
 

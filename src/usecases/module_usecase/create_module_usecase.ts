@@ -41,6 +41,7 @@ export class CreateModuleUseCase {
       image: dto.image,
       prerequisIds: dto.prerequisIds,
       estGratuit: dto.estGratuit,
+      validationHumaine: dto.validationHumaine,
     });
 
     const saved = await this.moduleGateway.save(module);
@@ -55,6 +56,7 @@ export class CreateModuleUseCase {
       image: saved.image ?? null,
       prerequisIds: saved.prerequisIds,
       estGratuit: saved.estGratuit,
+      validationHumaine: saved.validationHumaine,
       nombreCours: saved.nombreCours,
       createdAt: saved.createdAt,
     };

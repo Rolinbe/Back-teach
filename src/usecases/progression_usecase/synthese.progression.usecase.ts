@@ -39,6 +39,18 @@ export class SyntheseProgressionUseCase {
     }
 
     // ── Formations suivies (progression par formation) ──
+    const etatsParFormation = new Map<string, Awaited<ReturnType<ProgressionGateway["getModuleEtats"]>>>();
+    for (const p of data.progressions) {
+      try {
+        etatsParFormation.set(
+          p.formationId,
+          await this.progressionGateway.getModuleEtats(userId, p.formationId)
+        );
+      } catch {
+        /* ignore */
+      }
+    }
+
     const formations = data.progressions.map((p) => {
       const coursProgressions = p.coursProgressions ?? {};
       const coursIds = data.cours
@@ -48,22 +60,10 @@ export class SyntheseProgressionUseCase {
       const coursLusCount = coursLus.length;
       const totalCours = coursIds.length;
 
-      // modules complets = modules dont tous les cours sont lus
+      // modules complets = modules dont l'état machine est TERMINE (Lot A)
       const modulesOfFormation = coursParFormation.get(p.formationId) ?? new Map<string, string>();
-      const coursParModule = new Map<string, string[]>();
-      for (const c of data.cours) {
-        if (c.module.formationId !== p.formationId) continue;
-        const list = coursParModule.get(c.module.id) ?? [];
-        list.push(c.id);
-        coursParModule.set(c.module.id, list);
-      }
-      let modulesCompletes = 0;
-      for (const [moduleId, moduleCoursIds] of coursParModule) {
-        void moduleId;
-        if (moduleCoursIds.length > 0 && moduleCoursIds.every((id) => coursProgressions[id]?.lu === true)) {
-          modulesCompletes += 1;
-        }
-      }
+      const moduleEtats = etatsParFormation.get(p.formationId)?.modules ?? [];
+      const modulesCompletes = moduleEtats.filter((m) => m.etat === "TERMINE").length;
 
       const certificat = data.certificats.find((c) => c.formationId === p.formationId);
 

@@ -35,6 +35,9 @@ model User {
   updatedAt          DateTime           @default(now()) @updatedAt @db.Timestamptz(6)
   volet              Volet              @default(FREELANCE)
   id                 String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  mentorId           String?            @db.Uuid
+  mentor             User?              @relation("MentorApprenant", fields: [mentorId], references: [id], onDelete: SetNull)
+  apprenantsAssignes User[]             @relation("MentorApprenant")
   enrollments        Enrollment[]
   notifications      notifications[]
   progressions       Progression[]
@@ -42,6 +45,8 @@ model User {
   consignesMentorees Consigne[]         @relation("ConsigneMentor")
   consignesRecues    Consigne[]         @relation("ConsigneApprenant")
   feedbacksDonnes    Feedback[]         @relation("FeedbackCoach")
+  rendusSoumis       Rendu[]            @relation("RenduApprenant")
+  rendusCorriges     Rendu[]            @relation("RenduMentor")
   feedbacksRecus     Feedback[]         @relation("FeedbackApprenant")
   quizAttempts       QuizAttempt[]
   messagesEnvoyes    Message[]          @relation("MessageSender")
@@ -124,6 +129,7 @@ model Formation {
   certificats          Certificat[]
   rendezVous           RendezVous[]
   annonces             Annonce[]
+  rendus               Rendu[]
 
   @@map("formations")
 }
@@ -135,6 +141,7 @@ model Module {
   duree        Int
   prerequisIds String[]  @default([])
   estGratuit   Boolean   @default(false)
+  validationHumaine Boolean @default(false)
   createdAt    DateTime  @default(now()) @db.Timestamptz(6)
   updatedAt    DateTime  @default(now()) @updatedAt @db.Timestamptz(6)
   image        String?
@@ -304,12 +311,46 @@ model Consigne {
   mentor    User       @relation("ConsigneMentor", fields: [mentorId], references: [id], onDelete: Cascade)
   apprenant User?      @relation("ConsigneApprenant", fields: [apprenantId], references: [id], onDelete: Cascade)
   formation Formation? @relation(fields: [formationId], references: [id], onDelete: SetNull)
+  rendus    Rendu[]
 
   @@index([mentorId])
   @@index([apprenantId])
   @@index([formationId])
   @@index([date])
   @@map("consignes")
+}
+
+enum RenduStatut {
+  SOUMIS
+  CORRIGE
+}
+
+model Rendu {
+  id          String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  titre       String
+  description String?
+  lien        String?
+  apprenantId String      @db.Uuid
+  mentorId    String      @db.Uuid
+  consigneId  String?     @db.Uuid
+  formationId String?     @db.Uuid
+  statut      RenduStatut @default(SOUMIS)
+  note        Float?
+  feedback    String?
+  dateSoumission DateTime @default(now()) @db.Timestamptz(6)
+  dateCorrection DateTime? @db.Timestamptz(6)
+  createdAt   DateTime    @default(now()) @db.Timestamptz(6)
+  updatedAt   DateTime    @default(now()) @updatedAt @db.Timestamptz(6)
+
+  apprenant User       @relation("RenduApprenant", fields: [apprenantId], references: [id], onDelete: Cascade)
+  mentor    User       @relation("RenduMentor", fields: [mentorId], references: [id], onDelete: Cascade)
+  consigne  Consigne?  @relation(fields: [consigneId], references: [id], onDelete: SetNull)
+  formation Formation? @relation(fields: [formationId], references: [id], onDelete: SetNull)
+
+  @@index([apprenantId])
+  @@index([mentorId])
+  @@index([consigneId])
+  @@map("rendus")
 }
 
 model Feedback {
@@ -337,7 +378,7 @@ model Quiz {
   titre         String
   type          QuizType @default(QCM)
   dureeMinute   Int      @default(10)
-  seuilReussite Int      @default(50)
+  seuilReussite Int      @default(70)
   actif         Boolean  @default(true)
   createdAt     DateTime @default(now()) @db.Timestamptz(6)
   updatedAt     DateTime @default(now()) @updatedAt @db.Timestamptz(6)
@@ -676,6 +717,7 @@ enum AccountStatus {
   SUSPENDU
   BLOQUE
   INACTIF
+  BANNI
 }
 
 enum Volet {

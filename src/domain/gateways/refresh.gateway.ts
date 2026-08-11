@@ -26,7 +26,7 @@ export interface RefreshTokenGateway {
   findRevokedByHash(tokenHash: string): Promise<RefreshTokenData | null>;
   
   revoke(tokenId: string, reason?: string): Promise<void>;
-  revokeAllUserTokens(userId: string, excludeSessionId?: string): Promise<void>;
+  revokeAllUserTokens(userId: string, reason?: string): Promise<void>;
   updateLastUsed(tokenId: string): Promise<void>;
   cleanupExpiredTokens(): Promise<number>;
 }

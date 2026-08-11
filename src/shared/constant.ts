@@ -10,7 +10,8 @@ export const ACCOUNTSTATUS = {
   ACTIF: 'ACTIF',
   SUSPENDU: 'SUSPENDU',   // ← UNIFIÉ: "SUSPENDU" (pas "SUSPEND")
   BLOQUE: 'BLOQUE',
-  INACTIF: 'INACTIF'      // ← UNIFIÉ: "INACTIF" (pas "DESACTIVE")
+  INACTIF: 'INACTIF',      // ← UNIFIÉ: "INACTIF" (pas "DESACTIVE")
+  BANNI: 'BANNI'
 } as const;
 
 export type AccountStatus = typeof ACCOUNTSTATUS[keyof typeof ACCOUNTSTATUS];
@@ -236,6 +237,7 @@ export const XP_REWARDS = {
   FORMATION_TERMINEE: 100,
   CONSIGNE_RENDUE: 15,
   FEEDBACK_RECU: 5,
+  ENROLLMENT: 5,
 } as const;
 
 export const SEUILS_NIVEAUX_XP = [0, 100, 250, 500, 900, 1400, 2000, 2800, 3800, 5000] as const;
@@ -260,15 +262,10 @@ export const ROLE_PERMISSIONS: Record<Role, string[]> = {
   ],
   MENTOR: [
     'formation:read',
-    'formation:create',
-    'formation:update',
     'module:read',
-    'module:create',
-    'module:update',
     'support:read',
     'support:create',
     'quiz:read',
-    'quiz:create',
     'quiz:correct',
     'progression:read',
     'progression:validate',

@@ -2,6 +2,7 @@
 
 
 import { UserGateway } from "../../../domain/gateways/user_gateway.js";
+import type { RefreshTokenGateway } from "../../../domain/gateways/refresh.gateway.js";
 import { User } from "../../../domain/entities/User.js";
 import { AccountStatus } from "../../../shared/constant.js";
 
@@ -13,10 +14,16 @@ export interface SuspendUserDTO {
 }
 
 export class SuspendUserUseCase {
-  private constructor(private readonly userGateway: UserGateway) {}
+  private constructor(
+    private readonly userGateway: UserGateway,
+    private readonly refreshTokenGateway?: RefreshTokenGateway
+  ) {}
 
-  public static create(userGateway: UserGateway): SuspendUserUseCase {
-    return new SuspendUserUseCase(userGateway);
+  public static create(
+    userGateway: UserGateway,
+    refreshTokenGateway?: RefreshTokenGateway
+  ): SuspendUserUseCase {
+    return new SuspendUserUseCase(userGateway, refreshTokenGateway);
   }
 
   public async execute(dto: SuspendUserDTO): Promise<User> {
@@ -55,6 +62,13 @@ export class SuspendUserUseCase {
       lockUntil
     });
 
-    return this.userGateway.update(suspendedUser);
+    const saved = await this.userGateway.update(suspendedUser);
+
+    // Révoquer toutes les sessions actives
+    if (this.refreshTokenGateway) {
+      await this.refreshTokenGateway.revokeAllUserTokens(dto.userId, "Account suspended");
+    }
+
+    return saved;
   }
 }

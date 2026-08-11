@@ -91,7 +91,7 @@ export class UpdateModuleRoute implements Route{
      getMiddlewares(): RequestHandler[] {
         return [
             authMiddleware(this.refreshTokenGateway),
-            rbacMiddleware(['ADMIN', 'FORMATEUR','PEDAGOGIQUE','MENTOR'])
+            rbacMiddleware(['ADMIN', 'FORMATEUR','PEDAGOGIQUE'])
         ]
     }
 
@@ -115,6 +115,7 @@ export class UpdateModuleRoute implements Route{
                     duree,
                     prerequisIds,
                     estGratuit,
+                    validationHumaine,
                     image
                 } = req.body
 
@@ -133,6 +134,7 @@ export class UpdateModuleRoute implements Route{
                     duree,
                     prerequisIds,
                     estGratuit,
+                    validationHumaine,
                     image
                 })
             return res.status(200).json({

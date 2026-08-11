@@ -5,8 +5,9 @@ import type { Route } from "../route.js";
 import { HttpMethod } from "../route.js";
 import { DetailQuizUseCase } from "../../../../../usecases/quiz_usecase/detail.quiz.usecase.js";
 import { authMiddleware } from "../../middlewares/auth.middleware.js";
-import { rbacMiddleware } from "../../middlewares/role.middleware.js";
 import type { RefreshTokenGateway } from "../../../../../domain/gateways/refresh.gateway.js";
+
+const STAFF_ROLES = ["ADMIN", "MENTOR", "FORMATEUR", "PEDAGOGIQUE"];
 
 export class DetailQuizRoute implements Route {
   private constructor(
@@ -24,10 +25,7 @@ export class DetailQuizRoute implements Route {
   }
 
   public getMiddlewares(): RequestHandler[] {
-    return [
-      authMiddleware(this.refreshTokenGateway),
-      rbacMiddleware(["ADMIN", "MENTOR", "FORMATEUR", "PEDAGOGIQUE"]),
-    ];
+    return [authMiddleware(this.refreshTokenGateway)];
   }
 
   public getHandler(): RequestHandler {
@@ -39,7 +37,9 @@ export class DetailQuizRoute implements Route {
           return;
         }
 
-        const result = await this.usecase.execute(id, true);
+        const user = (req as any).user;
+        const includeCorrection = STAFF_ROLES.includes(user?.role);
+        const result = await this.usecase.execute(id, includeCorrection);
         res.status(200).json({ success: true, data: result });
       } catch (error: any) {
         console.error("❌ [DetailQuizRoute] Erreur:", error.message);

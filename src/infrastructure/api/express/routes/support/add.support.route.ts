@@ -181,6 +181,17 @@ export class CreateSupportRoute implements Route {
           return;
         }
 
+        // Limite stricte CDC M08 : le mentor partage des ressources documentaires
+        // complémentaires, il ne téléverse pas de vidéos/audios principales.
+        const userRole = (req as any).user?.role;
+        if (userRole === "MENTOR" && (type === "VIDEO" || type === "AUDIO")) {
+          res.status(403).json({
+            success: false,
+            message: "Le mentor ne peut pas téléverser de vidéo ou audio, uniquement des ressources documentaires"
+          });
+          return;
+        }
+
         if (!coursId) {
           res.status(400).json({
             success: false,

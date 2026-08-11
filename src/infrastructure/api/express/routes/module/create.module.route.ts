@@ -73,7 +73,7 @@ export class CreateModuleRoute implements Route {
   }
 
   public getMiddlewares(): RequestHandler[] {
-    return [authMiddleware(this.refreshTokenGateway), rbacMiddleware(["ADMIN", "PEDAGOGIQUE", "FORMATEUR","MENTOR"])];
+    return [authMiddleware(this.refreshTokenGateway), rbacMiddleware(["ADMIN", "PEDAGOGIQUE", "FORMATEUR"])];
   }
 
   public getHandler(): RequestHandler {
@@ -186,6 +186,7 @@ export class CreateModuleRoute implements Route {
           duree: dureeNum,
           prerequisIds,
           estGratuit: req.body.estGratuit === "true" || req.body.estGratuit === true,
+          validationHumaine: req.body.validationHumaine === "true" || req.body.validationHumaine === true,
           image,
           createurId: user.sub,
         });

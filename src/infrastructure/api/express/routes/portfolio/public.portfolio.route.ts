@@ -4,26 +4,21 @@ import type { Request, Response, RequestHandler } from "express";
 import type { Route } from "../route.js";
 import { HttpMethod } from "../route.js";
 import { ListPortfolioUseCase } from "../../../../../usecases/portfolio_usecase/list.portfolio.usecase.js";
-import { authMiddleware } from "../../middlewares/auth.middleware.js";
-import type { RefreshTokenGateway } from "../../../../../domain/gateways/refresh.gateway.js";
+import { optionalAuthMiddleware } from "../../middlewares/optional.middleware.js";
 
 export class PublicPortfolioRoute implements Route {
   private constructor(
     private readonly path: string,
     private readonly method: HttpMethod,
-    private readonly usecase: ListPortfolioUseCase,
-    private readonly refreshTokenGateway: RefreshTokenGateway
+    private readonly usecase: ListPortfolioUseCase
   ) {}
 
-  public static create(
-    usecase: ListPortfolioUseCase,
-    refreshTokenGateway: RefreshTokenGateway
-  ): PublicPortfolioRoute {
-    return new PublicPortfolioRoute("/portfolio/public", HttpMethod.GET, usecase, refreshTokenGateway);
+  public static create(usecase: ListPortfolioUseCase): PublicPortfolioRoute {
+    return new PublicPortfolioRoute("/portfolio/public", HttpMethod.GET, usecase);
   }
 
   public getMiddlewares(): RequestHandler[] {
-    return [authMiddleware(this.refreshTokenGateway)];
+    return [optionalAuthMiddleware()];
   }
 
   public getHandler(): RequestHandler {

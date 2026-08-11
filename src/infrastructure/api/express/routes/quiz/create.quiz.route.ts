@@ -26,7 +26,7 @@ export class CreateQuizRoute implements Route {
   public getMiddlewares(): RequestHandler[] {
     return [
       authMiddleware(this.refreshTokenGateway),
-      rbacMiddleware(["ADMIN", "MENTOR", "FORMATEUR", "PEDAGOGIQUE"]),
+      rbacMiddleware(["ADMIN", "FORMATEUR", "PEDAGOGIQUE"]),
     ];
   }
 

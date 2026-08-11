@@ -12,6 +12,7 @@ export interface ModuleProps {
   duree: number;
   prerequisIds: string[];
   estGratuit: boolean;
+  validationHumaine: boolean;
   image?: string | null;
   // Nombre de cours dans le module (peut être calculé ou stocké)
   nombreCours: number;
@@ -34,6 +35,7 @@ export class Module {
     image?: string | null | undefined;
     prerequisIds?: string[] | undefined;
     estGratuit?: boolean | undefined;
+    validationHumaine?: boolean | undefined;
   }): Module {
     // RG-MOD-001 : Titre valide
     if (input.titre.trim().length < 3) {
@@ -64,6 +66,7 @@ export class Module {
       duree: input.duree,
       prerequisIds: input.prerequisIds ?? [],
       estGratuit: input.estGratuit ?? false,
+      validationHumaine: input.validationHumaine ?? false,
       image: input.image ?? null,
       nombreCours: 0, // Initialisé à 0, sera mis à jour quand les cours sont ajoutés
       createdAt: new Date(),
@@ -89,6 +92,7 @@ export class Module {
   get duree() { return this.props.duree; }
   get prerequisIds() { return this.props.prerequisIds; }
   get estGratuit() { return this.props.estGratuit; }
+  get validationHumaine() { return this.props.validationHumaine; }
   get createdAt() { return this.props.createdAt; }
   get updatedAt() { return this.props.updatedAt; }
   get image() { return this.props.image; }
@@ -158,6 +162,7 @@ export class Module {
       duree: number;
       prerequisIds: string[];
       estGratuit: boolean;
+      validationHumaine: boolean;
       image: string | null;
     }>
   ): Module {
@@ -188,6 +193,7 @@ export class Module {
       duree: props.duree ?? this.props.duree,
       prerequisIds: props.prerequisIds ?? this.props.prerequisIds,
       estGratuit: props.estGratuit ?? this.props.estGratuit,
+      validationHumaine: props.validationHumaine ?? this.props.validationHumaine,
       image: props.image !== undefined ? props.image : this.props.image ?? null,
       updatedAt: new Date(),
     });
@@ -206,6 +212,7 @@ export class Module {
       duree: this.props.duree,
       prerequisIds: this.props.prerequisIds,
       estGratuit: this.props.estGratuit,
+      validationHumaine: this.props.validationHumaine,
       image: this.props.image,
       nombreCours: this.props.nombreCours,
       createdAt: this.props.createdAt,

@@ -3,6 +3,10 @@
 import { QuizAttempt } from "../../domain/entities/QuizAttempt.js";
 import type { QuizGateway } from "../../domain/gateways/quiz.gateway.js";
 import type { GamificationGateway } from "../../domain/gateways/gamification.gateway.js";
+import type { ModuleGateway } from "../../domain/gateways/module.gateway.js";
+import type { EnrollmentGateway } from "../../domain/gateways/enrollement.gateway.js";
+import type { ProgressionGateway } from "../../domain/gateways/progression.gateway.js";
+import type { ModuleEtat } from "../../domain/services/module_etat.js";
 import { XP_REWARDS } from "../../shared/constant.js";
 
 export interface PassQuizInputDTO {
@@ -10,19 +14,34 @@ export interface PassQuizInputDTO {
   quizId: string;
   reponses: Record<string, string>;
   dureeSecondes: number;
+  role?: string;
 }
+
+const STAFF_ROLES = ["ADMIN", "MENTOR", "FORMATEUR", "PEDAGOGIQUE"];
 
 export class PassQuizUseCase {
   private constructor(
     private readonly quizGateway: QuizGateway,
-    private readonly gamificationGateway?: GamificationGateway
+    private readonly gamificationGateway?: GamificationGateway,
+    private readonly moduleGateway?: ModuleGateway,
+    private readonly enrollmentGateway?: EnrollmentGateway,
+    private readonly progressionGateway?: ProgressionGateway
   ) {}
 
   public static create(
     quizGateway: QuizGateway,
-    gamificationGateway?: GamificationGateway
+    gamificationGateway?: GamificationGateway,
+    moduleGateway?: ModuleGateway,
+    enrollmentGateway?: EnrollmentGateway,
+    progressionGateway?: ProgressionGateway
   ): PassQuizUseCase {
-    return new PassQuizUseCase(quizGateway, gamificationGateway);
+    return new PassQuizUseCase(
+      quizGateway,
+      gamificationGateway,
+      moduleGateway,
+      enrollmentGateway,
+      progressionGateway
+    );
   }
 
   public async execute(dto: PassQuizInputDTO) {
@@ -35,6 +54,24 @@ export class PassQuizUseCase {
     }
     if (quiz.questions.length === 0) {
       throw new Error("Ce quiz ne contient aucune question");
+    }
+
+    // RG-QUIZ-002 : limiter le nombre de tentatives
+    const attemptsCount = await this.quizGateway.countAttempts(dto.quizId, dto.userId);
+    if (quiz.nbTentatives && attemptsCount >= quiz.nbTentatives) {
+      throw new Error(`Nombre maximal de tentatives atteint (${quiz.nbTentatives})`);
+    }
+
+    // RG-QUIZ-001 : un apprenant doit être inscrit à la formation du module du quiz
+    if (!STAFF_ROLES.includes(dto.role ?? "") && this.moduleGateway && this.enrollmentGateway) {
+      const module = await this.moduleGateway.findById(quiz.moduleId);
+      if (!module) {
+        throw new Error("Le module associé à ce quiz est introuvable");
+      }
+      const estInscrit = await this.enrollmentGateway.isEnrolled(dto.userId, module.formationId);
+      if (!estInscrit) {
+        throw new Error("Vous devez être inscrit à la formation pour passer ce quiz");
+      }
     }
 
     const reponses = dto.reponses ?? {};
@@ -65,7 +102,7 @@ export class PassQuizUseCase {
     const pourcentage = maxScore > 0 ? Math.round((score / maxScore) * 100) : 0;
     const reussi = pourcentage >= quiz.seuilReussite;
 
-    const nbTentative = (await this.quizGateway.countAttempts(dto.quizId, dto.userId)) + 1;
+    const nbTentative = attemptsCount + 1;
 
     const attempt = QuizAttempt.create({
       userId: dto.userId,
@@ -94,12 +131,34 @@ export class PassQuizUseCase {
       }
     }
 
+    // Machine d'état module (Lot A) : mise à jour de la progression après tentative
+    let moduleEtat: ModuleEtat | null = null;
+    if (this.progressionGateway && this.moduleGateway) {
+      try {
+        const module = await this.moduleGateway.findById(quiz.moduleId);
+        if (module) {
+          const etats = await this.progressionGateway.recalculerProgressionEtats(
+            dto.userId,
+            module.formationId
+          );
+          moduleEtat =
+            etats.modules.find((m) => m.moduleId === quiz.moduleId)?.etat ?? null;
+        }
+      } catch (error: any) {
+        console.error(
+          "❌ [PassQuizUseCase] Échec recalcul progression:",
+          error?.message
+        );
+      }
+    }
+
     return {
       ...saved.toPublic(),
       pourcentage,
       reussi,
       seuilReussite: quiz.seuilReussite,
       correction,
+      moduleEtat,
     };
   }
 }

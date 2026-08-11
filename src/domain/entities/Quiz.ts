@@ -46,7 +46,7 @@ export class Quiz {
     if (!input.titre || input.titre.trim().length < 3) {
       throw new Error("Le titre du quiz doit contenir au moins 3 caractères");
     }
-    const seuil = input.seuilReussite ?? 50;
+    const seuil = input.seuilReussite ?? 70;
     if (seuil < 0 || seuil > 100) {
       throw new Error("Le seuil de réussite doit être entre 0 et 100");
     }
@@ -80,6 +80,7 @@ export class Quiz {
   get seuilReussite() { return this.props.seuilReussite; }
   get actif() { return this.props.actif; }
   get questions() { return this.props.questions ?? []; }
+  get nbTentatives() { return this.props.nbTentatives; }
   get createdAt() { return this.props.createdAt; }
   get updatedAt() { return this.props.updatedAt; }
 

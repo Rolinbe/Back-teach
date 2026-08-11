@@ -2,6 +2,7 @@
 
 import { Prisma, PrismaClient, TypeCours } from "@prisma/client";
 import { CoursGateway } from "../../domain/gateways/cours.gateway.js";
+import type { ProgressionGateway } from "../../domain/gateways/progression.gateway.js";
 import { CoursQueryFilters } from "../../domain/dtos/cours.dtos.js";
 import { Cours } from "../../domain/entities/Cours.js";
 import { PaginatedResult } from "../../shared/constant.js";
@@ -18,10 +19,13 @@ let coursCache: { [moduleId: string]: CacheEntry } = {};
 const CACHE_TTL = 30000; // 30 secondes
 
 export class CoursRepositoryPrisma implements CoursGateway {
-  private constructor(private readonly prisma: PrismaClient) {}
+  private constructor(
+    private readonly prisma: PrismaClient,
+    private readonly progressionGateway?: ProgressionGateway
+  ) {}
 
-  public static create(prisma: PrismaClient) {
-    return new CoursRepositoryPrisma(prisma);
+  public static create(prisma: PrismaClient, progressionGateway?: ProgressionGateway) {
+    return new CoursRepositoryPrisma(prisma, progressionGateway);
   }
 
   private toPersistence(cours: Cours) {
@@ -337,7 +341,7 @@ export class CoursRepositoryPrisma implements CoursGateway {
     userId: string,
   ): Promise<{ lu: boolean; pourcentage: number }> {
     return withRetry(async () => {
-      return this.prisma.$transaction(async (tx) => {
+      const result = await this.prisma.$transaction(async (tx) => {
         await tx.cours.update({
           where: { id: coursId },
           data: { vueCount: { increment: 1 } },
@@ -395,8 +399,25 @@ export class CoursRepositoryPrisma implements CoursGateway {
           },
         });
 
-        return { lu: true, pourcentage };
+        return { lu: true, pourcentage, formationId };
       });
+
+      // Lot A : recalcul de la progression (machines d'état module, quiz compris)
+      if (this.progressionGateway && result.formationId) {
+        try {
+          const etats = await this.progressionGateway.recalculerProgressionEtats(
+            userId,
+            result.formationId
+          );
+          return { lu: true, pourcentage: etats.pourcentage };
+        } catch (error: any) {
+          console.error(
+            "❌ [CoursRepository] Échec recalcul progression:",
+            error?.message
+          );
+        }
+      }
+      return result;
     }, 3, `marquerCoursLu:${coursId}`);
   }
 

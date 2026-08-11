@@ -22,4 +22,5 @@ export interface DisponibiliteGateway {
   listAvailableByMentor(mentorId: string): Promise<DisponibiliteDTO[]>;
   findById(id: string): Promise<DisponibiliteDTO | null>;
   delete(id: string, actorId: string): Promise<boolean>;
+  occuper(id: string, statut: "OCCUPE" | "LIBRE"): Promise<DisponibiliteDTO | null>;
 }

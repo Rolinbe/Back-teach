@@ -32,7 +32,7 @@ export class DeleteDisponibiliteRoute implements Route {
   public getMiddlewares(): RequestHandler[] {
     return [
       authMiddleware(this.refreshTokenGateway),
-      rbacMiddleware(["ADMIN", "MENTOR", "FORMATEUR"]),
+      rbacMiddleware(["ADMIN", "MENTOR"]),
     ];
   }
 

@@ -4,23 +4,26 @@ import crypto from "crypto";
 import type { EnrollmentGateway } from "../../domain/gateways/enrollement.gateway.js";
 import type { FormationGateway } from "../../domain/gateways/formation.gateway.js";
 import type { UserGateway } from "../../domain/gateways/user_gateway.js";
+import type { GamificationGateway } from "../../domain/gateways/gamification.gateway.js";
 import type { CreateEnrollmentInputDTO, CreateEnrollmentOutputDTO } from "../../domain/dtos/enrollement.dtos.js";
 import { Enrollment } from "../../domain/entities/Enrollement.js";
-import { PaymentStatus, EnrollmentStatus } from "../../shared/constant.js";
+import { PaymentStatus, EnrollmentStatus, XP_REWARDS } from "../../shared/constant.js";
 
 export class CreateEnrollmentUseCase {
   private constructor(
     private readonly enrollmentGateway: EnrollmentGateway,
     private readonly formationGateway: FormationGateway,
-    private readonly userGateway: UserGateway
+    private readonly userGateway: UserGateway,
+    private readonly gamificationGateway?: GamificationGateway
   ) {}
 
   public static create(
     enrollmentGateway: EnrollmentGateway,
     formationGateway: FormationGateway,
-    userGateway: UserGateway
+    userGateway: UserGateway,
+    gamificationGateway?: GamificationGateway
   ): CreateEnrollmentUseCase {
-    return new CreateEnrollmentUseCase(enrollmentGateway, formationGateway, userGateway);
+    return new CreateEnrollmentUseCase(enrollmentGateway, formationGateway, userGateway, gamificationGateway);
   }
 
   public async execute(dto: CreateEnrollmentInputDTO): Promise<CreateEnrollmentOutputDTO> {
@@ -69,6 +72,15 @@ export class CreateEnrollmentUseCase {
     // RG-ENR-007 : Si formation payante, ne pas incrémenter les inscrits tout de suite
     if (!isPaidFormation) {
       await this.formationGateway.incrementerInscrits(dto.formationId);
+    }
+
+    // RG-GAM-004 : récompenser l'inscription (badge EXPLORATEUR)
+    if (this.gamificationGateway) {
+      try {
+        await this.gamificationGateway.awardXp(dto.userId, XP_REWARDS.ENROLLMENT, "ENROLLMENT");
+      } catch (error: any) {
+        console.error("❌ [CreateEnrollmentUseCase] Échec attribution XP:", error?.message);
+      }
     }
 
     return {

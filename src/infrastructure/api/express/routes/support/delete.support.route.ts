@@ -112,7 +112,7 @@ export class DeleteSupportRoute implements Route {
   }
 
   public getMiddlewares(): RequestHandler[] {
-    return [authMiddleware(this.refreshTokenGateway), rbacMiddleware(["ADMIN", "PEDAGOGIQUE", "FORMATEUR","MENTOR"])];
+    return [authMiddleware(this.refreshTokenGateway), rbacMiddleware(["ADMIN", "PEDAGOGIQUE", "MENTOR"])];
   }
 
   public getHandler(): RequestHandler {
@@ -214,7 +214,7 @@ export class DeleteSupportsByCoursRoute implements Route {
   }
 
   public getMiddlewares(): RequestHandler[] {
-    return [authMiddleware(this.refreshTokenGateway), rbacMiddleware(["ADMIN", "PEDAGOGIQUE", "FORMATEUR"])];
+    return [authMiddleware(this.refreshTokenGateway), rbacMiddleware(["ADMIN", "PEDAGOGIQUE"])];
   }
 
   public getHandler(): RequestHandler {

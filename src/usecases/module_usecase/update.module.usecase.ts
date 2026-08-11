@@ -28,6 +28,7 @@ export class UpdateModuleUseCase{
         if(dto.duree !==undefined){updateData.duree = dto.duree}
         if(dto.ordre ! ==undefined){updateData.ordre = dto.ordre}
         if(dto.estGratuit !==undefined){updateData.estGratuit = dto.estGratuit}
+        if(dto.validationHumaine !==undefined){updateData.validationHumaine = dto.validationHumaine}
         if(dto.image !==undefined){updateData.image = dto.image}
         if(dto.prerequisIds !== undefined){updateData.prerequisIds = dto.prerequisIds}
        const updatemodule  = module.update(updateData)

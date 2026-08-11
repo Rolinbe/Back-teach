@@ -6,6 +6,7 @@ import type { ModuleGateway } from "../../domain/gateways/module.gateway.js";
 
 import type { FormationGateway } from "../../domain/gateways/formation.gateway.js";
 import type { AccessLevel } from "../../shared/constant.js";
+import { CoursUnlockService } from "../cours_usecase/cours.unlock.service.js";
 
 export interface DetailSupportResult {
   id: string;
@@ -60,16 +61,18 @@ export class DetailSupportUseCase {
     private readonly supportGateway: SupportGateway,
     private readonly coursGateway: CoursGateway,
     private readonly moduleGateway: ModuleGateway,
-    private readonly formationGateway: FormationGateway
+    private readonly formationGateway: FormationGateway,
+    private readonly unlockService: CoursUnlockService
   ) {}
 
   public static create(
     supportGateway: SupportGateway,
     coursGateway: CoursGateway,
     moduleGateway: ModuleGateway,
-    formationGateway: FormationGateway
+    formationGateway: FormationGateway,
+    unlockService: CoursUnlockService
   ) {
-    return new DetailSupportUseCase(supportGateway, coursGateway, moduleGateway, formationGateway);
+    return new DetailSupportUseCase(supportGateway, coursGateway, moduleGateway, formationGateway, unlockService);
   }
 
   public async execute(
@@ -106,7 +109,7 @@ export class DetailSupportUseCase {
       ordre: support.ordre,
       isStreamable: support.isStreamable,
       isOfflineAllowed: support.isOfflineAllowed,
-      accessLevel: support.accessLevel,
+      accessLevel: "FREE",
       status: support.status,
       version: support.version,
       createdAt: support.createdAt,
@@ -167,7 +170,8 @@ export class DetailSupportUseCase {
 
   public async canAccess(
     supportId: string,
-    userAccessLevel: AccessLevel
+    userId?: string,
+    userAccessLevel: AccessLevel = "FREE"
   ): Promise<{
     accessible: boolean;
     reason?: string;
@@ -181,6 +185,19 @@ export class DetailSupportUseCase {
           accessible: false,
           reason: "Ce support n'est pas disponible",
         };
+      }
+
+      // Déblocage séquentiel du cours parent
+      const cours = await this.coursGateway.findById(support.coursId);
+      if (cours) {
+        const statut = await this.unlockService.statutDebloquage(cours, userId);
+        if (!statut.debloque) {
+          return {
+            accessible: false,
+            ...(statut.raison ? { reason: statut.raison } : {}),
+            support,
+          };
+        }
       }
 
       const accessLevelMap: Record<string, number> = {

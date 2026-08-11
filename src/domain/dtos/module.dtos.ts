@@ -9,6 +9,7 @@ export type CreateModuleInputDTO = {
   image?: string | null;
   prerequisIds?: string[];
   estGratuit?: boolean;
+  validationHumaine?: boolean;
   createurId: string;
 };
 
@@ -22,6 +23,7 @@ export type CreateModuleOutputDTO = {
   image: string | null;
   prerequisIds: string[];
   estGratuit: boolean;
+  validationHumaine: boolean;
   nombreCours: number;
   createdAt: Date;
 };
@@ -34,6 +36,7 @@ export interface UpdateModuleDTO {
   duree?: number;
   prerequisIds?: string[];
   estGratuit?: boolean;
+  validationHumaine?: boolean;
   image?: string | null;
 }
 

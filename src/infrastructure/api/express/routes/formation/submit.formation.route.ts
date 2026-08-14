@@ -43,7 +43,7 @@ import type { RefreshTokenGateway } from "../../../../../domain/gateways/refresh
  *                   type: object
  *
  *       400:
- *         description: Erreur de validation (ex: pas assez de modules)
+ *         description: "Erreur de validation (ex: pas assez de modules)"
  *       401:
  *         description: Non authentifié
  *       403:

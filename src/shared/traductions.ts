@@ -117,7 +117,6 @@ export const TRADUCTIONS_MG: Record<string, string> = {
   "Audio": "Audio",
   "Autonomie totale": "Fahaleovantena tanteraka",
   "Avancé": "Mandroso",
-  "Bientôt disponible": "Ho avy tsy ho ela",
   "Bienvenue sur Teach": "Tongasoa eto amin'ny Teach",
   "Bio": "Bio",
   "Bloqués": "Voasakana",

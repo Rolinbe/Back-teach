@@ -5,7 +5,9 @@ import { Support } from "./Support.js";
 export interface SupportData {
   id: string;
   titre: string;
+  titreMg: string | null;
   description: string | null;
+  descriptionMg: string | null;
   type: string;
   urlFichier: string;
   mimeType: string | null;
@@ -20,11 +22,14 @@ export interface CoursProps {
   id: string;
   moduleId: string;
   titre: string;
+  titreMg: string | null;
   description: string | null;
+  descriptionMg: string | null;
   ordre: number;
   dureeMinutes: number;
   typeCours: TypeCours;
   resume: string | null;
+  resumeMg: string | null;
   estGratuit: boolean;
   estDebloque: boolean;
   vueCount: number;
@@ -42,11 +47,14 @@ export class Cours {
   public static create(input: {
     moduleId: string;
     titre: string;
+    titreMg?: string | null | undefined;
     description?: string | null | undefined;
+    descriptionMg?: string | null | undefined;
     ordre: number;
     dureeMinutes: number;
     typeCours: TypeCours;
     resume?: string | null | undefined;
+    resumeMg?: string | null | undefined;
     estGratuit?: boolean | undefined;
   }): Cours {
     // RG-TC-001 : Titre valide
@@ -80,11 +88,14 @@ export class Cours {
       id: crypto.randomUUID(),
       moduleId: input.moduleId,
       titre: input.titre.trim(),
+      titreMg: input.titreMg?.trim() ?? null,
       description: input.description?.trim() ?? null,
+      descriptionMg: input.descriptionMg?.trim() ?? null,
       ordre: input.ordre,
       dureeMinutes: input.dureeMinutes,
       typeCours: input.typeCours,
       resume: input.resume?.trim() ?? null,
+      resumeMg: input.resumeMg?.trim() ?? null,
       estGratuit: input.estGratuit ?? false,
       estDebloque: false,
       vueCount: 0,
@@ -113,8 +124,14 @@ export class Cours {
   get titre() {
     return this.props.titre;
   }
+  get titreMg() {
+    return this.props.titreMg;
+  }
   get description() {
     return this.props.description;
+  }
+  get descriptionMg() {
+    return this.props.descriptionMg;
   }
   get ordre() {
     return this.props.ordre;
@@ -127,6 +144,9 @@ export class Cours {
   }
   get resume() {
     return this.props.resume;
+  }
+  get resumeMg() {
+    return this.props.resumeMg;
   }
   get estGratuit() {
     return this.props.estGratuit;
@@ -234,11 +254,14 @@ export class Cours {
   public update(
     props: Partial<{
       titre: string;
+      titreMg: string | null;
       description: string | null;
+      descriptionMg: string | null;
       ordre: number;
       dureeMinutes: number;
       typeCours: TypeCours;
       resume: string | null;
+      resumeMg: string | null;
       estGratuit: boolean;
     }>
   ): Cours {
@@ -262,12 +285,15 @@ export class Cours {
     return Cours.reconstitute({
       ...this.props,
       titre: props.titre?.trim() ?? this.props.titre,
+      titreMg: props.titreMg !== undefined ? props.titreMg?.trim() ?? null : this.props.titreMg,
       description:
         props.description !== undefined ? props.description?.trim() ?? null : this.props.description,
+      descriptionMg: props.descriptionMg !== undefined ? props.descriptionMg?.trim() ?? null : this.props.descriptionMg,
       ordre: props.ordre ?? this.props.ordre,
       dureeMinutes: props.dureeMinutes ?? this.props.dureeMinutes,
       typeCours: props.typeCours ?? this.props.typeCours,
       resume: props.resume !== undefined ? props.resume?.trim() ?? null : this.props.resume,
+      resumeMg: props.resumeMg !== undefined ? props.resumeMg?.trim() ?? null : this.props.resumeMg,
       estGratuit: props.estGratuit ?? this.props.estGratuit,
       updatedAt: new Date(),
     });
@@ -282,11 +308,14 @@ export class Cours {
       id: this.props.id,
       moduleId: this.props.moduleId,
       titre: this.props.titre,
+      titreMg: this.props.titreMg,
       description: this.props.description,
+      descriptionMg: this.props.descriptionMg,
       ordre: this.props.ordre,
       dureeMinutes: this.props.dureeMinutes,
       typeCours: this.props.typeCours,
       resume: this.props.resume,
+      resumeMg: this.props.resumeMg,
       estGratuit: this.props.estGratuit,
       estDebloque: this.props.estDebloque,
       vueCount: this.props.vueCount,
@@ -298,6 +327,7 @@ export class Cours {
     return {
       id: this.props.id,
       titre: this.props.titre,
+      titreMg: this.props.titreMg,
       typeCours: this.props.typeCours,
       dureeMinutes: this.props.dureeMinutes,
     };

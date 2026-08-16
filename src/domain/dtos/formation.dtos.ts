@@ -22,7 +22,9 @@ export interface ListUserFormationsResponseDTO {
   formations: {
     id: string;
     titre: string;
+    titreMg: string | null;
     description: string;
+    descriptionMg: string | null;
     objectifs: string[];
     volet: string;      // ✅ string au lieu de Volet
     niveau: string;     // ✅ string au lieu de FormationNiveau
@@ -44,7 +46,9 @@ export interface ListUserFormationsResponseDTO {
 
 export type CreateFormationInputDTO = {
   titre: string;
+  titreMg?: string | null;
   description: string;
+  descriptionMg?: string | null;
   objectifs: string[];
   volet: Volet;
   niveau: FormationNiveau;
@@ -57,7 +61,9 @@ export type CreateFormationInputDTO = {
 export type CreateFormationOutputDTO = {
   id: string;
   titre: string;
+  titreMg: string | null;
   description: string;
+  descriptionMg: string | null;
   objectifs: string[];
   volet: Volet;
   niveau: FormationNiveau;
@@ -72,7 +78,9 @@ export type CreateFormationOutputDTO = {
 export interface UpdateFormationDTO {
   formationId: string;
   titre?: string;
+  titreMg?: string | null;
   description?: string;
+  descriptionMg?: string | null;
   objectifs?: string[];
   volet?: Volet;
   niveau?: FormationNiveau;
@@ -182,7 +190,9 @@ export interface FormationTransitionDTO {
 export interface FormationDetailOutputDTO {
   id: string;
   titre: string;
+  titreMg: string | null;
   description: string;
+  descriptionMg: string | null;
   objectifs: string[];
   volet: Volet;
   niveau: FormationNiveau;
@@ -209,6 +219,7 @@ export interface FormationDetailOutputDTO {
 export interface ModuleSummaryDTO {
   id: string;
   titre: string;
+  titreMg: string | null;
   ordre: number;
   duree: number;
   nombreCours: number;

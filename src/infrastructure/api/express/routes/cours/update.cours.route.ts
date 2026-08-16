@@ -95,11 +95,14 @@ export class UpdateCoursRoute implements Route {
         const { id } = req.params;
         const {
           titre,
+          titreMg,
           description,
+          descriptionMg,
           ordre,
           dureeMinutes,
           typeCours,
           resume,
+          resumeMg,
           estGratuit,
         } = req.body;
 
@@ -218,11 +221,14 @@ export class UpdateCoursRoute implements Route {
         // Au moins un champ à mettre à jour
         if (
           titre === undefined &&
+          titreMg === undefined &&
           description === undefined &&
+          descriptionMg === undefined &&
           ordre === undefined &&
           dureeMinutes === undefined &&
           typeCours === undefined &&
           resume === undefined &&
+          resumeMg === undefined &&
           estGratuit === undefined
         ) {
           res.status(400).json({ error: "Au moins un champ doit être fourni pour la mise à jour" });
@@ -237,11 +243,14 @@ export class UpdateCoursRoute implements Route {
         const dto: {
           coursId: string;
           titre?: string;
+          titreMg?: string | null;
           description?: string | null;
+          descriptionMg?: string | null;
           ordre?: number;
           dureeMinutes?: number;
           typeCours?: TypeCours;
           resume?: string | null;
+          resumeMg?: string | null;
           estGratuit?: boolean;
         } = {
           coursId: id,
@@ -252,8 +261,16 @@ export class UpdateCoursRoute implements Route {
           dto.titre = titre.trim();
         }
 
+        if (titreMg !== undefined) {
+          dto.titreMg = titreMg?.trim() ?? null;
+        }
+
         if (validDescription !== undefined) {
           dto.description = validDescription;
+        }
+
+        if (descriptionMg !== undefined) {
+          dto.descriptionMg = descriptionMg?.trim() ?? null;
         }
 
         if (validOrdre !== undefined) {
@@ -270,6 +287,10 @@ export class UpdateCoursRoute implements Route {
 
         if (validResume !== undefined) {
           dto.resume = validResume;
+        }
+
+        if (resumeMg !== undefined) {
+          dto.resumeMg = resumeMg?.trim() ?? null;
         }
 
         if (estGratuit !== undefined) {

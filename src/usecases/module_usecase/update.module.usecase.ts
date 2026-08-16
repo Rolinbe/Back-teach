@@ -24,7 +24,9 @@ export class UpdateModuleUseCase{
         
 
         if(dto.titre !==undefined){updateData.titre = dto.titre.trim()}
+        if(dto.titreMg !==undefined){updateData.titreMg = dto.titreMg?.trim() ?? null}
         if(dto.description !==undefined){updateData.description = dto.description?.trim()}
+        if(dto.descriptionMg !==undefined){updateData.descriptionMg = dto.descriptionMg?.trim() ?? null}
         if(dto.duree !==undefined){updateData.duree = dto.duree}
         if(dto.ordre ! ==undefined){updateData.ordre = dto.ordre}
         if(dto.estGratuit !==undefined){updateData.estGratuit = dto.estGratuit}

@@ -110,7 +110,9 @@ export class UpdateModuleRoute implements Route{
 
                 const {
                     titre,
+                    titreMg,
                     description,
+                    descriptionMg,
                     ordre,
                     duree,
                     prerequisIds,
@@ -129,7 +131,9 @@ export class UpdateModuleRoute implements Route{
                 const result = await this.usecase.execute({
                     moduleId,
                      titre,
+                    titreMg,
                     description,
+                    descriptionMg,
                     ordre,
                     duree,
                     prerequisIds,

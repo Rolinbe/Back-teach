@@ -105,7 +105,7 @@ export class CreateFormationRoute implements Route {
         previewUrl = await CloudinaryValidator.validateVideo(previewUrl);
       }
 
-      const { titre, description, objectifs, volet, niveau, dureeEstimee } = req.body;
+      const { titre, titreMg, description, descriptionMg, objectifs, volet, niveau, dureeEstimee } = req.body;
 
         const objectifsArray = Array.isArray(objectifs)
           ? objectifs
@@ -136,7 +136,9 @@ export class CreateFormationRoute implements Route {
 
         const result = await this.usecase.execute({
           titre: titre.trim(),
+          titreMg: titreMg?.trim() ?? null,
           description: description.trim(),
+          descriptionMg: descriptionMg?.trim() ?? null,
           objectifs: objectifsArray,
           volet,
           niveau,

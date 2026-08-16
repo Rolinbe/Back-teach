@@ -90,7 +90,9 @@ export class UpdateSupportUseCase {
     // ─────────────────────────────────────────
     const updatePayload: {
       titre?: string;
+      titreMg?: string | null;
       description?: string | null;
+      descriptionMg?: string | null;
       ordre?: number;
       accessLevel?: AccessLevel;
       status?: SupportStatus;
@@ -101,8 +103,16 @@ export class UpdateSupportUseCase {
       updatePayload.titre = dto.titre.trim();
     }
 
+    if (dto.titreMg !== undefined) {
+      updatePayload.titreMg = dto.titreMg?.trim() ?? null;
+    }
+
     if (dto.description !== undefined) {
       updatePayload.description = dto.description?.trim() ?? null;
+    }
+
+    if (dto.descriptionMg !== undefined) {
+      updatePayload.descriptionMg = dto.descriptionMg?.trim() ?? null;
     }
 
     if (dto.ordre !== undefined) {
@@ -138,7 +148,9 @@ export class UpdateSupportUseCase {
       id: savedSupport.id,
       coursId: savedSupport.coursId,
       titre: savedSupport.titre,
+      titreMg: savedSupport.titreMg,
       description: savedSupport.description,
+      descriptionMg: savedSupport.descriptionMg,
       type: savedSupport.type,
       urlFichier: savedSupport.urlFichier,
       mimeType: savedSupport.mimeType,
@@ -184,7 +196,9 @@ export class UpdateSupportUseCase {
       id: savedSupport.id,
       coursId: savedSupport.coursId,
       titre: savedSupport.titre,
+      titreMg: savedSupport.titreMg,
       description: savedSupport.description,
+      descriptionMg: savedSupport.descriptionMg,
       type: savedSupport.type,
       urlFichier: savedSupport.urlFichier,
       mimeType: savedSupport.mimeType,

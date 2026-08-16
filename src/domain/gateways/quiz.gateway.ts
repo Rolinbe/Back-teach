@@ -4,6 +4,7 @@ import { QuizAttempt } from "../entities/QuizAttempt.js";
 
 export interface QuizQuestionInput {
   question: string;
+  questionMg?: string | null | undefined;
   type: "QCM" | "VRAI_FAUX" | "TEXTE_LIBRE";
   options: any[];
   reponseCorrecte: string;

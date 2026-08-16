@@ -102,7 +102,7 @@ export class UpdateSupportRoute implements Route {
     return async (req: Request, res: Response): Promise<void> => {
       try {
         const { id } = req.params;
-        let { titre, description, ordre, accessLevel, status, urlFichier } = req.body;
+        let { titre, titreMg, description, descriptionMg, ordre, accessLevel, status, urlFichier } = req.body;
 
         // ─────────────────────────────────────────
         // VALIDATION DE L'ID
@@ -237,7 +237,9 @@ export class UpdateSupportRoute implements Route {
         // Vérification "au moins un champ"
         if (
           titre === undefined &&
+          titreMg === undefined &&
           description === undefined &&
+          descriptionMg === undefined &&
           ordre === undefined &&
           accessLevel === undefined &&
           status === undefined &&
@@ -256,7 +258,9 @@ export class UpdateSupportRoute implements Route {
         const dto: {
           supportId: string;
           titre?: string;
+          titreMg?: string | null;
           description?: string | null;
+          descriptionMg?: string | null;
           ordre?: number;
           accessLevel?: string;
           status?: string;
@@ -266,7 +270,9 @@ export class UpdateSupportRoute implements Route {
         };
 
         if (titre !== undefined) dto.titre = titre.trim();
+        if (titreMg !== undefined) dto.titreMg = titreMg?.trim() ?? null;
         if (description !== undefined) dto.description = description?.trim() ?? null;
+        if (descriptionMg !== undefined) dto.descriptionMg = descriptionMg?.trim() ?? null;
         if (ordre !== undefined) dto.ordre = Number(ordre);
         if (accessLevel !== undefined) dto.accessLevel = accessLevel;
         if (status !== undefined) dto.status = status;

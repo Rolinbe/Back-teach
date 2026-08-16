@@ -181,7 +181,9 @@ export class CreateModuleRoute implements Route {
         const result = await this.usecase.execute({
           formationId: req.body.formationId,
           titre: req.body.titre.trim(),
+          titreMg: req.body.titreMg?.trim() ?? null,
           description: req.body.description?.trim() ?? null,
+          descriptionMg: req.body.descriptionMg?.trim() ?? null,
           ordre: ordreNum,
           duree: dureeNum,
           prerequisIds,

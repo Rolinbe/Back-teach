@@ -24,7 +24,9 @@ export class FormationRepositoryPrisma implements FormationGateway {
     return {
       id: formation.id,
       titre: formation.titre,
+      titreMg: formation.titreMg ?? null,
       description: formation.description,
+      descriptionMg: formation.descriptionMg ?? null,
       objectifs: formation.objectifs ?? [],
       volet: formation.volet as Volet,
       niveau: formation.niveau as FormationNiveau,
@@ -48,7 +50,9 @@ private toDomain(raw: any): Formation {
     return Formation.reconstitute({
       id: raw.id,
       titre: raw.titre,
+      titreMg: raw.titreMg ?? null,
       description: raw.description,
+      descriptionMg: raw.descriptionMg ?? null,
       objectifs: raw.objectifs ?? [],
       volet: raw.volet,
       niveau: raw.niveau,
@@ -131,7 +135,9 @@ private toDomain(raw: any): Formation {
         where: { id: formation.id },
         data: {
           titre: formation.titre,
+          titreMg: formation.titreMg ?? null,
           description: formation.description,
+          descriptionMg: formation.descriptionMg ?? null,
           objectifs: formation.objectifs,
           volet: formation.volet as Volet,
           niveau: formation.niveau as FormationNiveau,

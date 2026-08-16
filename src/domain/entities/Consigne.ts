@@ -6,7 +6,9 @@ export type ConsigneType = "CONSIGNE" | "SESSION" | "RDV";
 export interface ConsigneProps {
   id: string;
   titre: string;
+  titreMg: string | null;
   description: string | null;
+  descriptionMg: string | null;
   date: Date;
   type: ConsigneType;
   mentorId: string;
@@ -27,7 +29,9 @@ export class Consigne {
   // ─────────────────────────────────────────────
   public static create(input: {
     titre: string;
+    titreMg?: string | null | undefined;
     description?: string | null | undefined;
+    descriptionMg?: string | null | undefined;
     date: Date;
     type?: ConsigneType | undefined;
     mentorId: string;
@@ -48,7 +52,9 @@ export class Consigne {
     return new Consigne({
       id: crypto.randomUUID(),
       titre: input.titre.trim(),
+      titreMg: input.titreMg?.trim() ?? null,
       description: input.description?.trim() || null,
+      descriptionMg: input.descriptionMg?.trim() || null,
       date,
       type: input.type ?? "CONSIGNE",
       mentorId: input.mentorId,
@@ -71,7 +77,9 @@ export class Consigne {
   // ─────────────────────────────────────────────
   get id() { return this.props.id; }
   get titre() { return this.props.titre; }
+  get titreMg() { return this.props.titreMg; }
   get description() { return this.props.description; }
+  get descriptionMg() { return this.props.descriptionMg; }
   get date() { return this.props.date; }
   get type() { return this.props.type; }
   get mentorId() { return this.props.mentorId; }
@@ -87,7 +95,9 @@ export class Consigne {
     return {
       id: this.props.id,
       titre: this.props.titre,
+      titreMg: this.props.titreMg,
       description: this.props.description,
+      descriptionMg: this.props.descriptionMg,
       date: this.props.date,
       type: this.props.type,
       mentorId: this.props.mentorId,

@@ -6,6 +6,7 @@ import type { QuizGateway, QuizQuestionInput } from "../../domain/gateways/quiz.
 export interface CreateQuizInputDTO {
   moduleId: string;
   titre: string;
+  titreMg?: string | null;
   type?: "QCM" | "VRAI_FAUX" | "TEXTE_LIBRE";
   dureeMinute?: number;
   seuilReussite?: number;
@@ -40,6 +41,7 @@ export class CreateQuizUseCase {
     const quiz = Quiz.create({
       moduleId: dto.moduleId,
       titre: dto.titre,
+      titreMg: dto.titreMg ?? null,
       type: dto.type,
       dureeMinute: dto.dureeMinute,
       seuilReussite: dto.seuilReussite,
@@ -49,6 +51,7 @@ export class CreateQuizUseCase {
       quiz,
       dto.questions.map((q, index) => ({
         question: q.question.trim(),
+        questionMg: q.questionMg?.trim() ?? null,
         type: q.type ?? "QCM",
         options: q.options ?? [],
         reponseCorrecte: String(q.reponseCorrecte).trim(),

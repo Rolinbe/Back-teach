@@ -112,7 +112,9 @@ export class CreateConsigneRoute implements Route {
 
         const result = await this.usecase.execute({
           titre: String(body.titre).trim(),
+          titreMg: body.titreMg ? String(body.titreMg).trim() : null,
           description: body.description ? String(body.description).trim() : null,
+          descriptionMg: body.descriptionMg ? String(body.descriptionMg).trim() : null,
           date: body.date,
           type,
           mentorId: user.sub,

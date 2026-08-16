@@ -94,6 +94,7 @@ export class PassQuizUseCase {
       return {
         questionId: q.id,
         question: q.question,
+        questionMg: q.questionMg,
         reponseUtilisateur: userReponse ?? null,
         correct,
       };

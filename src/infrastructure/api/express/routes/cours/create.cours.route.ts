@@ -188,11 +188,14 @@ export class CreateCoursRoute implements Route {
         const {
           moduleId,
           titre,
+          titreMg,
           description,
+          descriptionMg,
           ordre,
           dureeMinutes,
           typeCours,
           resume,
+          resumeMg,
           estGratuit,
         } = req.body;
 
@@ -282,11 +285,14 @@ export class CreateCoursRoute implements Route {
         const result = await this.usecase.execute({
           moduleId,
           titre: titre.trim(),
+          titreMg: titreMg?.trim() ?? null,
           description: description?.trim() ?? null,
+          descriptionMg: descriptionMg?.trim() ?? null,
           ordre: ordreNum,
           dureeMinutes: dureeNum,
           typeCours,
           resume: resume?.trim() ?? null,
+          resumeMg: resumeMg?.trim() ?? null,
           estGratuit: estGratuit === true || estGratuit === "true",
           createurId: user.sub,
         });

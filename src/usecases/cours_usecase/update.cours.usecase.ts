@@ -108,11 +108,14 @@ export class UpdateCoursUseCase {
     // Créer un objet avec les propriétés définies uniquement
     const updatePayload: {
       titre?: string;
+      titreMg?: string | null;
       description?: string | null;
+      descriptionMg?: string | null;
       ordre?: number;
       dureeMinutes?: number;
       typeCours?: TypeCours;
       resume?: string | null;
+      resumeMg?: string | null;
       estGratuit?: boolean;
     } = {};
 
@@ -121,8 +124,16 @@ export class UpdateCoursUseCase {
       updatePayload.titre = dto.titre;
     }
 
+    if (dto.titreMg !== undefined) {
+      updatePayload.titreMg = dto.titreMg?.trim() ?? null;
+    }
+
     if (dto.description !== undefined) {
       updatePayload.description = dto.description;
+    }
+
+    if (dto.descriptionMg !== undefined) {
+      updatePayload.descriptionMg = dto.descriptionMg?.trim() ?? null;
     }
 
     if (dto.ordre !== undefined) {
@@ -139,6 +150,10 @@ export class UpdateCoursUseCase {
 
     if (dto.resume !== undefined) {
       updatePayload.resume = dto.resume;
+    }
+
+    if (dto.resumeMg !== undefined) {
+      updatePayload.resumeMg = dto.resumeMg?.trim() ?? null;
     }
 
     if (dto.estGratuit !== undefined) {
@@ -178,11 +193,14 @@ export class UpdateCoursUseCase {
       id: savedCours.id,
       moduleId: savedCours.moduleId,
       titre: savedCours.titre,
+      titreMg: savedCours.titreMg,
       description: savedCours.description,
+      descriptionMg: savedCours.descriptionMg,
       ordre: savedCours.ordre,
       dureeMinutes: savedCours.dureeMinutes,
       typeCours: savedCours.typeCours,
       resume: savedCours.resume,
+      resumeMg: savedCours.resumeMg,
       estGratuit: savedCours.estGratuit,
       estDebloque: savedCours.estDebloque,
       vueCount: savedCours.vueCount,
@@ -224,11 +242,14 @@ export class UpdateCoursUseCase {
       id: savedCours.id,
       moduleId: savedCours.moduleId,
       titre: savedCours.titre,
+      titreMg: savedCours.titreMg,
       description: savedCours.description,
+      descriptionMg: savedCours.descriptionMg,
       ordre: savedCours.ordre,
       dureeMinutes: savedCours.dureeMinutes,
       typeCours: savedCours.typeCours,
       resume: savedCours.resume,
+      resumeMg: savedCours.resumeMg,
       estGratuit: savedCours.estGratuit,
       estDebloque: savedCours.estDebloque,
       vueCount: savedCours.vueCount,

@@ -96,7 +96,9 @@ model RefreshToken {
 
 model Formation {
   titre                String
+  titreMg              String?
   description          String
+  descriptionMg        String?
   objectifs            String[]          @default([])
   volet                Volet
   niveau               FormationNiveau   @default(DEBUTANT)
@@ -136,7 +138,9 @@ model Formation {
 
 model Module {
   titre        String
+  titreMg      String?
   description  String?
+  descriptionMg String?
   ordre        Int
   duree        Int
   prerequisIds String[]  @default([])
@@ -157,11 +161,14 @@ model Module {
 
 model Cours {
   titre        String
+  titreMg      String?
   description  String?
+  descriptionMg String?
   ordre        Int
   dureeMinutes Int
   typeCours    TypeCours @default(THEORIQUE)
   resume       String?   @db.VarChar(500)
+  resumeMg     String?   @db.VarChar(500)
   estGratuit   Boolean   @default(false)
   estDebloque  Boolean   @default(false)
   vueCount     Int       @default(0)
@@ -178,6 +185,7 @@ model Cours {
 
 model Support {
   titre            String
+  titreMg          String?
   type             TypeSupport
   urlFichier       String
   tailleMo         Float?
@@ -187,6 +195,7 @@ model Support {
   updatedAt        DateTime      @default(now()) @updatedAt @db.Timestamptz(6)
   accessLevel      AccessLevel   @default(FREE)
   description      String?
+  descriptionMg    String?
   isOfflineAllowed Boolean       @default(false)
   isStreamable     Boolean       @default(false)
   mimeType         String?
@@ -299,7 +308,9 @@ model notifications {
 model Consigne {
   id          String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   titre       String
+  titreMg     String?
   description String?
+  descriptionMg String?
   date        DateTime     @db.Timestamptz(6)
   type        ConsigneType @default(CONSIGNE)
   mentorId    String       @db.Uuid
@@ -376,6 +387,7 @@ model Quiz {
   id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   moduleId      String   @db.Uuid
   titre         String
+  titreMg       String?
   type          QuizType @default(QCM)
   dureeMinute   Int      @default(10)
   seuilReussite Int      @default(70)
@@ -395,6 +407,7 @@ model QuizQuestion {
   id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   quizId          String   @db.Uuid
   question        String
+  questionMg      String?
   type            QuizType @default(QCM)
   options         Json     @default("[]")
   reponseCorrecte String

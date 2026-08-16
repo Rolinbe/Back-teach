@@ -38,7 +38,9 @@ export class CreateFormationUseCase {
     // Création de l'entité Formation (les règles RG-FO-005 à 013 sont dans l'entité)
     const formation = Formation.create({
       titre: dto.titre,
+      titreMg: dto.titreMg ?? null,
       description: dto.description,
+      descriptionMg: dto.descriptionMg ?? null,
       objectifs: dto.objectifs,
       volet: dto.volet,
       niveau: dto.niveau,
@@ -53,7 +55,9 @@ export class CreateFormationUseCase {
     return {
       id: saved.id,
       titre: saved.titre,
+      titreMg: saved.titreMg,
       description: saved.description,
+      descriptionMg: saved.descriptionMg,
       objectifs: saved.objectifs,
       volet: saved.volet,
       niveau: saved.niveau,

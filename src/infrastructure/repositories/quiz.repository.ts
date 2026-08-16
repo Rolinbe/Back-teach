@@ -23,6 +23,7 @@ export class QuizRepositoryPrisma implements QuizGateway {
       id: q.id,
       quizId: q.quizId,
       question: q.question,
+      questionMg: q.questionMg ?? null,
       type: q.type,
       options: (q.options ?? []) as any[],
       reponseCorrecte: includeCorrection ? q.reponseCorrecte : "",
@@ -36,6 +37,7 @@ export class QuizRepositoryPrisma implements QuizGateway {
       id: raw.id,
       moduleId: raw.moduleId,
       titre: raw.titre,
+      titreMg: raw.titreMg ?? null,
       type: raw.type,
       dureeMinute: raw.dureeMinute,
       seuilReussite: raw.seuilReussite,
@@ -76,6 +78,7 @@ export class QuizRepositoryPrisma implements QuizGateway {
             id: quiz.id,
             moduleId: quiz.moduleId,
             titre: quiz.titre,
+            titreMg: quiz.titreMg,
             type: quiz.type,
             dureeMinute: quiz.dureeMinute,
             seuilReussite: quiz.seuilReussite,
@@ -83,6 +86,7 @@ export class QuizRepositoryPrisma implements QuizGateway {
             questions: {
               create: questions.map((question) => ({
                 question: question.question,
+                questionMg: question.questionMg ?? null,
                 type: question.type,
                 options: question.options,
                 reponseCorrecte: question.reponseCorrecte,

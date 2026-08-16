@@ -7,6 +7,7 @@ export interface QuizQuestionProps {
   id: string;
   quizId: string;
   question: string;
+  questionMg: string | null;
   type: QuizType;
   options: any[];
   reponseCorrecte: string;
@@ -20,6 +21,7 @@ export interface QuizProps {
   id: string;
   moduleId: string;
   titre: string;
+  titreMg: string | null;
   type: QuizType;
   dureeMinute: number;
   seuilReussite: number;
@@ -36,6 +38,7 @@ export class Quiz {
   public static create(input: {
     moduleId: string;
     titre: string;
+    titreMg?: string | null | undefined;
     type?: QuizType | undefined;
     dureeMinute?: number | undefined;
     seuilReussite?: number | undefined;
@@ -59,6 +62,7 @@ export class Quiz {
       id: crypto.randomUUID(),
       moduleId: input.moduleId,
       titre: input.titre.trim(),
+      titreMg: input.titreMg?.trim() ?? null,
       type: input.type ?? "QCM",
       dureeMinute: duree,
       seuilReussite: seuil,
@@ -75,6 +79,7 @@ export class Quiz {
   get id() { return this.props.id; }
   get moduleId() { return this.props.moduleId; }
   get titre() { return this.props.titre; }
+  get titreMg() { return this.props.titreMg; }
   get type() { return this.props.type; }
   get dureeMinute() { return this.props.dureeMinute; }
   get seuilReussite() { return this.props.seuilReussite; }
@@ -88,6 +93,7 @@ export class Quiz {
     const questions = this.props.questions?.map((q) => ({
       id: q.id,
       question: q.question,
+      questionMg: q.questionMg,
       type: q.type,
       options: q.options,
       points: q.points,
@@ -99,6 +105,7 @@ export class Quiz {
       id: this.props.id,
       moduleId: this.props.moduleId,
       titre: this.props.titre,
+      titreMg: this.props.titreMg,
       type: this.props.type,
       dureeMinute: this.props.dureeMinute,
       seuilReussite: this.props.seuilReussite,

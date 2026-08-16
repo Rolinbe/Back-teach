@@ -15,7 +15,9 @@ export interface SupportProps {
   coursId: string; // ← Changé: moduleId → coursId
 
   titre: string;
+  titreMg: string | null;
   description: string | null;
+  descriptionMg: string | null;
 
   type: TypeSupport;
   urlFichier: string;
@@ -48,7 +50,9 @@ export class Support {
 
 public update(props: Partial<{
     titre: string;
+    titreMg: string | null;
     description: string | null;
+    descriptionMg: string | null;
     ordre: number;
     accessLevel: AccessLevel;
     status: SupportStatus;
@@ -93,7 +97,9 @@ public update(props: Partial<{
     return Support.reconstitute({
       ...this.props,
       titre: props.titre !== undefined ? props.titre.trim() : this.props.titre,
+      titreMg: props.titreMg !== undefined ? props.titreMg?.trim() ?? null : this.props.titreMg,
       description: props.description !== undefined ? props.description?.trim() ?? null : this.props.description,
+      descriptionMg: props.descriptionMg !== undefined ? props.descriptionMg?.trim() ?? null : this.props.descriptionMg,
       ordre: props.ordre !== undefined ? props.ordre : this.props.ordre,
       accessLevel: props.accessLevel !== undefined ? props.accessLevel : this.props.accessLevel,
       status: props.status !== undefined ? props.status : this.props.status,
@@ -105,7 +111,9 @@ public update(props: Partial<{
   public static create(input: {
     coursId: string; // ← Changé: moduleId → coursId
     titre: string;
+    titreMg?: string | null | undefined;
     description?: string | null | undefined;
+    descriptionMg?: string | null | undefined;
     type: TypeSupport;
     urlFichier: string;
     mimeType?: string | null | undefined;
@@ -176,7 +184,9 @@ public update(props: Partial<{
       id: crypto.randomUUID(),
       coursId: input.coursId,
       titre: input.titre.trim(),
+      titreMg: input.titreMg?.trim() ?? null,
       description: input.description ?? null,
+      descriptionMg: input.descriptionMg?.trim() ?? null,
       type: input.type,
       urlFichier: input.urlFichier,
       mimeType: input.mimeType ?? null,
@@ -207,8 +217,10 @@ public update(props: Partial<{
   get id() { return this.props.id; }
   get coursId() { return this.props.coursId; } // ← Changé
   get titre() { return this.props.titre; }
+  get titreMg() { return this.props.titreMg; }
   get type() { return this.props.type; }
   get description() { return this.props.description; }
+  get descriptionMg() { return this.props.descriptionMg; }
   get accessLevel() { return this.props.accessLevel; }
   get status() { return this.props.status; }
   get mimeType() { return this.props.mimeType; }
@@ -291,7 +303,9 @@ public update(props: Partial<{
       id: this.props.id,
       coursId: this.props.coursId,
       titre: this.props.titre,
+      titreMg: this.props.titreMg,
       description: this.props.description,
+      descriptionMg: this.props.descriptionMg,
       type: this.props.type,
       urlFichier: this.props.isStreamable ? this.props.urlFichier : null,
       isStreamable: this.props.isStreamable,

@@ -27,7 +27,9 @@ export class SupportRepositoryPrisma implements SupportGateway {
       id: support.id,
       coursId: support.coursId,
       titre: support.titre,
+      titreMg: support.titreMg,
       description: support.description,
+      descriptionMg: support.descriptionMg,
       type: support.type as any,
       urlFichier: support.urlFichier,
       mimeType: support.mimeType,
@@ -49,7 +51,9 @@ export class SupportRepositoryPrisma implements SupportGateway {
       id: raw.id,
       coursId: raw.coursId,
       titre: raw.titre,
+      titreMg: raw.titreMg ?? null,
       description: raw.description ?? null,
+      descriptionMg: raw.descriptionMg ?? null,
       type: raw.type,
       urlFichier: raw.urlFichier,
       mimeType: raw.mimeType ?? null,
@@ -114,7 +118,9 @@ export class SupportRepositoryPrisma implements SupportGateway {
         where: { id: support.id },
         data: {
           titre: support.titre,
+          titreMg: support.titreMg,
           description: support.description,
+          descriptionMg: support.descriptionMg,
           ordre: support.ordre,
           accessLevel: support.accessLevel as any,
           status: support.status as any,
@@ -185,8 +191,8 @@ export class SupportRepositoryPrisma implements SupportGateway {
         const formation = module?.formation;
         return Object.assign(domain, {
           contexte: {
-            cours: cours ? { id: cours.id, titre: cours.titre } : null,
-            module: module ? { id: module.id, titre: module.titre, formationId: module.formationId } : null,
+            cours: cours ? { id: cours.id, titre: cours.titre, titreMg: cours.titreMg ?? null } : null,
+            module: module ? { id: module.id, titre: module.titre, titreMg: module.titreMg ?? null, formationId: module.formationId } : null,
             formation: formation ? { id: formation.id, titre: formation.titre } : null,
           },
         });

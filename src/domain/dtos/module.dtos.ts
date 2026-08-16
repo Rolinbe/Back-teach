@@ -3,7 +3,9 @@
 export type CreateModuleInputDTO = {
   formationId: string;
   titre: string;
+  titreMg?: string | null;
   description?: string | null;
+  descriptionMg?: string | null;
   ordre: number;
   duree: number;
   image?: string | null;
@@ -17,7 +19,9 @@ export type CreateModuleOutputDTO = {
   id: string;
   formationId: string;
   titre: string;
+  titreMg: string | null;
   description: string | null;
+  descriptionMg: string | null;
   ordre: number;
   duree: number;
   image: string | null;
@@ -31,7 +35,9 @@ export type CreateModuleOutputDTO = {
 export interface UpdateModuleDTO {
   moduleId: string;
   titre?: string;
+  titreMg?: string | null;
   description?: string | null;
+  descriptionMg?: string | null;
   ordre?: number;
   duree?: number;
   prerequisIds?: string[];

@@ -134,7 +134,9 @@ export class UpdateFormationRoute implements Route {
 
         let {
           titre,
+          titreMg,
           description,
+          descriptionMg,
           objectifs,
           volet,
           niveau,
@@ -181,7 +183,9 @@ export class UpdateFormationRoute implements Route {
         const updateData: {
           formationId: string;
           titre?: string;
+          titreMg?: string | null;
           description?: string;
+          descriptionMg?: string | null;
           objectifs?: string[];
           volet?: Volet;
           niveau?: FormationNiveau;
@@ -194,7 +198,9 @@ export class UpdateFormationRoute implements Route {
 
         // Ajouter les propriétés uniquement si elles sont définies
         if (titre !== undefined) updateData.titre = titre;
+        if (titreMg !== undefined) updateData.titreMg = titreMg?.trim() ?? null;
         if (description !== undefined) updateData.description = description;
+        if (descriptionMg !== undefined) updateData.descriptionMg = descriptionMg?.trim() ?? null;
         if (objectifs !== undefined) updateData.objectifs = objectifs;
         if (volet !== undefined) updateData.volet = volet as Volet;
         if (niveau !== undefined) updateData.niveau = niveau as FormationNiveau;

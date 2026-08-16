@@ -25,7 +25,9 @@ export class ConsigneRepositoryPrisma implements ConsigneGateway {
     return Consigne.reconstitute({
       id: raw.id,
       titre: raw.titre,
+      titreMg: raw.titreMg ?? null,
       description: raw.description ?? null,
+      descriptionMg: raw.descriptionMg ?? null,
       date: raw.date,
       type: raw.type,
       mentorId: raw.mentorId,
@@ -49,7 +51,9 @@ export class ConsigneRepositoryPrisma implements ConsigneGateway {
         data: {
           id: consigne.id,
           titre: consigne.titre,
+          titreMg: consigne.titreMg,
           description: consigne.description,
+          descriptionMg: consigne.descriptionMg,
           date: consigne.date,
           type: consigne.type,
           mentorId: consigne.mentorId,

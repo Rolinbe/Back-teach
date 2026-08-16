@@ -6,7 +6,9 @@ import type { NotificationGateway } from "../../domain/gateways/notification.gat
 
 export interface CreateConsigneInputDTO {
   titre: string;
+  titreMg?: string | null;
   description?: string | null;
+  descriptionMg?: string | null;
   date: string;
   type?: "CONSIGNE" | "SESSION" | "RDV";
   mentorId: string;
@@ -41,7 +43,9 @@ export class CreateConsigneUseCase {
 
     const consigne = Consigne.create({
       titre: dto.titre,
+      titreMg: dto.titreMg ?? null,
       description: dto.description ?? null,
+      descriptionMg: dto.descriptionMg ?? null,
       date,
       type: dto.type ?? "CONSIGNE",
       mentorId: dto.mentorId,

@@ -14,7 +14,9 @@ import {
 export type CreateSupportInputDTO = {
   coursId: string;
   titre: string;
+  titreMg?: string | null;
   description?: string | null;
+  descriptionMg?: string | null;
   type: string;
   urlFichier: string;
   mimeType?: string | null;
@@ -29,7 +31,9 @@ export type CreateSupportOutputDTO = {
   id: string;
   coursId: string;
   titre: string;
+  titreMg: string | null;
   description: string | null;
+  descriptionMg: string | null;
   type: string;
   urlFichier: string;
   mimeType: string | null;
@@ -52,7 +56,9 @@ export type CreateSupportOutputDTO = {
 export interface UpdateSupportDTO {
   supportId: string;
   titre?: string;
+  titreMg?: string | null;
   description?: string | null;
+  descriptionMg?: string | null;
   ordre?: number;
   accessLevel?: string;
   status?: string;
@@ -69,7 +75,9 @@ export interface DetailSupportResult {
   id: string;
   coursId: string;
   titre: string;
+  titreMg: string | null;
   description: string | null;
+  descriptionMg: string | null;
   type: string;
   urlFichier: string;
   mimeType: string | null;
@@ -86,6 +94,7 @@ export interface DetailSupportResult {
   cours?: {
     id: string;
     titre: string;
+    titreMg: string | null;
     typeCours: string;
     ordre: number;
     dureeMinutes: number;
@@ -93,6 +102,7 @@ export interface DetailSupportResult {
     module?: {
       id: string;
       titre: string;
+      titreMg: string | null;
       ordre: number;
       formationId: string;
       formation?: {
@@ -113,7 +123,9 @@ export interface UpdateSupportResult {
   id: string;
   coursId: string;
   titre: string;
+  titreMg: string | null;
   description: string | null;
+  descriptionMg: string | null;
   type: string;
   urlFichier: string;
   mimeType: string | null;

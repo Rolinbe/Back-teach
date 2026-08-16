@@ -5,11 +5,14 @@ import { FormationNiveau, TypeCours, Volet } from "../../shared/constant.js";
 export type CreateCoursInputDTO = {
   moduleId: string;
   titre: string;
+  titreMg?: string | null;
   description?: string | null;
+  descriptionMg?: string | null;
   ordre: number;
   dureeMinutes: number;
   typeCours: TypeCours;
   resume?: string | null;
+  resumeMg?: string | null;
   estGratuit?: boolean;
   createurId: string;
 };
@@ -28,11 +31,14 @@ export interface CoursDetailDTO {
   id: string;
   moduleId: string;
   titre: string;
+  titreMg: string | null;
   description: string | null;
+  descriptionMg: string | null;
   ordre: number;
   dureeMinutes: number;
   typeCours: string;
   resume: string | null;
+  resumeMg: string | null;
   estGratuit: boolean;
   estDebloque: boolean;
   vueCount: number;
@@ -41,6 +47,7 @@ export interface CoursDetailDTO {
   support?: {
     id: string;
     titre: string;
+    titreMg: string | null;
     type: string;
     urlFichier: string;
     dureeSecondes: number | null;
@@ -59,7 +66,9 @@ export interface CoursQueryFilters {
 export interface SupportInCoursDTO {
   id: string;
   titre: string;
+  titreMg: string | null;
   description: string | null;
+  descriptionMg: string | null;
   type: string;
   urlFichier: string;
   mimeType: string | null;
@@ -79,11 +88,14 @@ export interface DetailCoursResult {
   id: string;
   moduleId: string;
   titre: string;
+  titreMg: string | null;
   description: string | null;
+  descriptionMg: string | null;
   ordre: number;
   dureeMinutes: number;
   typeCours: string;
   resume: string | null;
+  resumeMg: string | null;
   estGratuit: boolean;
   estDebloque: boolean;
   vueCount: number;
@@ -94,6 +106,7 @@ export interface DetailCoursResult {
   module: {
     id: string;
     titre: string;
+    titreMg: string | null;
     ordre: number;
     formationId: string;
     formation: {
@@ -125,11 +138,14 @@ export interface ListCoursResult {
     id: string;
     moduleId: string;
     titre: string;
+    titreMg: string | null;
     description: string | null;
+    descriptionMg: string | null;
     ordre: number;
     dureeMinutes: number;
     typeCours: string;
     resume: string | null;
+    resumeMg: string | null;
     estGratuit: boolean;
     estDebloque: boolean;
     vueCount: number;
@@ -141,6 +157,7 @@ export interface ListCoursResult {
     supports?: Array<{
       id: string;
       titre: string;
+      titreMg: string | null;
       type: string;
       urlFichier: string;
       dureeSecondes: number | null;
@@ -161,11 +178,14 @@ export type CreateCoursOutputDTO = {
   id: string;
   moduleId: string;
   titre: string;
+  titreMg: string | null;
   description: string | null;
+  descriptionMg: string | null;
   ordre: number;
   dureeMinutes: number;
   typeCours: TypeCours;
   resume: string | null;
+  resumeMg: string | null;
   estGratuit: boolean;
   estDebloque: boolean;
   vueCount: number;
@@ -177,11 +197,14 @@ export interface UpdateCoursResult {
   id: string;
   moduleId: string;
   titre: string;
+  titreMg: string | null;
   description: string | null;
+  descriptionMg: string | null;
   ordre: number;
   dureeMinutes: number;
   typeCours: string;
   resume: string | null;
+  resumeMg: string | null;
   estGratuit: boolean;
   estDebloque: boolean;
   vueCount: number;
@@ -193,11 +216,14 @@ export interface UpdateCoursResult {
 export interface UpdateCoursDTO {
   coursId: string;
   titre?: string;
+  titreMg?: string | null;
   description?: string | null;
+  descriptionMg?: string | null;
   ordre?: number;
   dureeMinutes?: number;
   typeCours?: TypeCours;
   resume?: string | null;
+  resumeMg?: string | null;
   estGratuit?: boolean;
 }
 

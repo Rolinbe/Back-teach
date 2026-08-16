@@ -6,7 +6,9 @@ import type { FormationGateway } from "../../domain/gateways/formation.gateway.j
 export interface ModulePublicDTO {
   id: string;
   titre: string;
+  titreMg: string | null;
   description: string | null;
+  descriptionMg: string | null;
   ordre: number;
   duree: number;
   image: string | null;
@@ -52,7 +54,9 @@ export class ListModulesByFormationUseCase {
     const modulesDTO: ModulePublicDTO[] = sortedModules.map((module) => ({
       id: module.id,
       titre: module.titre,
+      titreMg: module.titreMg ?? null,
       description: module.description ??null,
+      descriptionMg: module.descriptionMg ?? null,
       ordre: module.ordre,
       duree: module.duree,
       image: module.image ??null,

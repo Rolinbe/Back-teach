@@ -12,7 +12,9 @@ export interface DetailSupportResult {
   id: string;
   coursId: string;
   titre: string;
+  titreMg: string | null;
   description: string | null;
+  descriptionMg: string | null;
   type: string;
   urlFichier: string;
   mimeType: string | null;
@@ -29,6 +31,7 @@ export interface DetailSupportResult {
   cours?: {
     id: string;
     titre: string;
+    titreMg: string | null;
     typeCours: string;
     ordre: number;
     dureeMinutes: number;
@@ -36,6 +39,7 @@ export interface DetailSupportResult {
     module?: {
       id: string;
       titre: string;
+      titreMg: string | null;
       ordre: number;
       formationId: string;
       formation?: {
@@ -100,7 +104,9 @@ export class DetailSupportUseCase {
       id: support.id,
       coursId: support.coursId,
       titre: support.titre,
+      titreMg: support.titreMg,
       description: support.description,
+      descriptionMg: support.descriptionMg,
       type: support.type,
       urlFichier: support.isStreamable ? support.urlFichier : "",
       mimeType: support.mimeType,
@@ -123,6 +129,7 @@ export class DetailSupportUseCase {
         result.cours = {
           id: cours.id,
           titre: cours.titre,
+          titreMg: cours.titreMg,
           typeCours: cours.typeCours,
           ordre: cours.ordre,
           dureeMinutes: cours.dureeMinutes,
@@ -136,6 +143,7 @@ export class DetailSupportUseCase {
             result.cours.module = {
               id: module.id,
               titre: module.titre,
+              titreMg: module.titreMg,
               ordre: module.ordre,
               formationId: module.formationId,
             };

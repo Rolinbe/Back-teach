@@ -57,7 +57,9 @@ export class DetailCoursUseCase {
         return {
           id: support.id,
           titre: support.titre,
+          titreMg: support.titreMg,
           description: support.description,
+          descriptionMg: support.descriptionMg,
           type: support.type,
           urlFichier:
             support.isStreamable || displayTypes.includes(support.type)
@@ -99,6 +101,7 @@ export class DetailCoursUseCase {
         moduleData = {
           id: module.id,
           titre: module.titre,
+          titreMg: module.titreMg,
           ordre: module.ordre,
           formationId: module.formationId,
           formation: formationData,
@@ -129,11 +132,14 @@ export class DetailCoursUseCase {
       id: cours.id,
       moduleId: cours.moduleId,
       titre: cours.titre,
+      titreMg: cours.titreMg,
       description: cours.description,
+      descriptionMg: cours.descriptionMg,
       ordre: cours.ordre,
       dureeMinutes: cours.dureeMinutes,
       typeCours: cours.typeCours,
       resume: cours.resume,
+      resumeMg: cours.resumeMg,
       estGratuit: cours.estGratuit,
       estDebloque,
       vueCount: updatedVueCount,

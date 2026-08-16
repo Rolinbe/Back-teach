@@ -7,7 +7,9 @@ export interface ModuleProps {
   id: string;
   formationId: string;
   titre: string;
+  titreMg: string | null;
   description: string | null;
+  descriptionMg: string | null;
   ordre: number;
   duree: number;
   prerequisIds: string[];
@@ -29,7 +31,9 @@ export class Module {
   public static create(input: {
     formationId: string;
     titre: string;
+    titreMg?: string | null | undefined;
     description?: string | null | undefined;
+    descriptionMg?: string | null | undefined;
     ordre: number;
     duree: number;
     image?: string | null | undefined;
@@ -61,7 +65,9 @@ export class Module {
       id: crypto.randomUUID(),
       formationId: input.formationId,
       titre: input.titre.trim(),
+      titreMg: input.titreMg?.trim() ?? null,
       description: input.description?.trim() ?? null,
+      descriptionMg: input.descriptionMg?.trim() ?? null,
       ordre: input.ordre,
       duree: input.duree,
       prerequisIds: input.prerequisIds ?? [],
@@ -87,7 +93,9 @@ export class Module {
   get id() { return this.props.id; }
   get formationId() { return this.props.formationId; }
   get titre() { return this.props.titre; }
+  get titreMg() { return this.props.titreMg; }
   get description() { return this.props.description; }
+  get descriptionMg() { return this.props.descriptionMg; }
   get ordre() { return this.props.ordre; }
   get duree() { return this.props.duree; }
   get prerequisIds() { return this.props.prerequisIds; }
@@ -157,7 +165,9 @@ export class Module {
   public update(
     props: Partial<{
       titre: string;
+      titreMg: string | null;
       description: string | null;
+      descriptionMg: string | null;
       ordre: number;
       duree: number;
       prerequisIds: string[];
@@ -185,10 +195,12 @@ export class Module {
     return Module.reconstitute({
       ...this.props,
       titre: props.titre?.trim() ?? this.props.titre,
+      titreMg: props.titreMg !== undefined ? props.titreMg?.trim() ?? null : this.props.titreMg,
       description:
         props.description !== undefined
           ? props.description?.trim() ?? null
           : this.props.description,
+      descriptionMg: props.descriptionMg !== undefined ? props.descriptionMg?.trim() ?? null : this.props.descriptionMg,
       ordre: props.ordre ?? this.props.ordre,
       duree: props.duree ?? this.props.duree,
       prerequisIds: props.prerequisIds ?? this.props.prerequisIds,
@@ -207,7 +219,9 @@ export class Module {
       id: this.props.id,
       formationId: this.props.formationId,
       titre: this.props.titre,
+      titreMg: this.props.titreMg,
       description: this.props.description,
+      descriptionMg: this.props.descriptionMg,
       ordre: this.props.ordre,
       duree: this.props.duree,
       prerequisIds: this.props.prerequisIds,

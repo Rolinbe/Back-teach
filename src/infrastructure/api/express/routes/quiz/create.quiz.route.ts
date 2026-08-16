@@ -56,6 +56,7 @@ export class CreateQuizRoute implements Route {
         const result = await this.usecase.execute({
           moduleId: body.moduleId,
           titre: String(body.titre).trim(),
+          titreMg: body.titreMg ? String(body.titreMg).trim() : null,
           type: body.type,
           dureeMinute: body.dureeMinute,
           seuilReussite: body.seuilReussite,

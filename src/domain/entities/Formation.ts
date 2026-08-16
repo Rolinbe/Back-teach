@@ -17,7 +17,9 @@ import {
 export interface FormationProps {
   id: string;
   titre: string;
+  titreMg: string | null;
   description: string;
+  descriptionMg: string | null;
   objectifs: string[];
   volet: Volet;
   niveau: FormationNiveau;
@@ -48,7 +50,9 @@ export class Formation {
   // ─────────────────────────────────────────────
   public static create(input: {
     titre: string;
+    titreMg?: string | null;
     description: string;
+    descriptionMg?: string | null;
     objectifs: string[];
     volet: Volet;
     niveau: FormationNiveau;
@@ -85,7 +89,9 @@ export class Formation {
     return new Formation({
       id: crypto.randomUUID(),
       titre: input.titre.trim(),
+      titreMg: input.titreMg?.trim() ?? null,
       description: input.description.trim(),
+      descriptionMg: input.descriptionMg?.trim() ?? null,
       objectifs: input.objectifs,
       volet: input.volet,
       niveau: input.niveau,
@@ -118,6 +124,8 @@ export class Formation {
   // ─────────────────────────────────────────────
   get id() { return this.props.id; }
   get titre() { return this.props.titre; }
+  get titreMg() { return this.props.titreMg; }
+  get descriptionMg() { return this.props.descriptionMg; }
   get statut() { return this.props.statut; }
   get volet() { return this.props.volet; }
   get niveau() { return this.props.niveau; }
@@ -430,7 +438,9 @@ export class Formation {
   public update(
     props: Partial<{
       titre: string;
+      titreMg: string | null;
       description: string;
+      descriptionMg: string | null;
       objectifs: string[];
       volet: Volet;
       niveau: FormationNiveau;
@@ -468,7 +478,9 @@ export class Formation {
     return Formation.reconstitute({
       id: this.props.id,
       titre: props.titre ?? this.props.titre,
+      titreMg: props.titreMg !== undefined ? props.titreMg?.trim() ?? null : this.props.titreMg,
       description: props.description ?? this.props.description,
+      descriptionMg: props.descriptionMg !== undefined ? props.descriptionMg?.trim() ?? null : this.props.descriptionMg,
       objectifs: props.objectifs ?? this.props.objectifs,
       volet: props.volet ?? this.props.volet,
       niveau: props.niveau ?? this.props.niveau,
@@ -496,7 +508,9 @@ export class Formation {
     return {
       id: this.props.id,
       titre: this.props.titre,
+      titreMg: this.props.titreMg,
       description: this.props.description,
+      descriptionMg: this.props.descriptionMg,
       objectifs: this.props.objectifs,
       volet: this.props.volet,
       niveau: this.props.niveau,
@@ -518,6 +532,7 @@ export class Formation {
     return {
       id: this.props.id,
       titre: this.props.titre,
+      titreMg: this.props.titreMg,
       volet: this.props.volet,
       niveau: this.props.niveau,
       dureeEstimee: this.props.dureeEstimee,

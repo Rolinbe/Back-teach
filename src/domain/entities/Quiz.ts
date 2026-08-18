@@ -62,7 +62,7 @@ export class Quiz {
       id: crypto.randomUUID(),
       moduleId: input.moduleId,
       titre: input.titre.trim(),
-      titreMg: input.titreMg?.trim() ?? null,
+      titreMg: input.titreMg?.trim() || input.titre.trim(),
       type: input.type ?? "QCM",
       dureeMinute: duree,
       seuilReussite: seuil,

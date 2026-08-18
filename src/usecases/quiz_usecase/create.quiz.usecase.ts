@@ -41,7 +41,7 @@ export class CreateQuizUseCase {
     const quiz = Quiz.create({
       moduleId: dto.moduleId,
       titre: dto.titre,
-      titreMg: dto.titreMg ?? null,
+      titreMg: dto.titreMg?.trim() || dto.titre.trim(),
       type: dto.type,
       dureeMinute: dto.dureeMinute,
       seuilReussite: dto.seuilReussite,
@@ -51,7 +51,7 @@ export class CreateQuizUseCase {
       quiz,
       dto.questions.map((q, index) => ({
         question: q.question.trim(),
-        questionMg: q.questionMg?.trim() ?? null,
+        questionMg: q.questionMg?.trim() || q.question.trim(),
         type: q.type ?? "QCM",
         options: q.options ?? [],
         reponseCorrecte: String(q.reponseCorrecte).trim(),

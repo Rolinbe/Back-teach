@@ -89,9 +89,9 @@ export class Formation {
     return new Formation({
       id: crypto.randomUUID(),
       titre: input.titre.trim(),
-      titreMg: input.titreMg?.trim() ?? null,
+      titreMg: input.titreMg?.trim() || input.titre.trim(),
       description: input.description.trim(),
-      descriptionMg: input.descriptionMg?.trim() ?? null,
+      descriptionMg: input.descriptionMg?.trim() || input.description.trim(),
       objectifs: input.objectifs,
       volet: input.volet,
       niveau: input.niveau,
